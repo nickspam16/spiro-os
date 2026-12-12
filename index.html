@@ -443,6 +443,17 @@
   #omni-text { min-height: 72px; line-height: 1.45; }
 }
 
+/* ---- Clients roster (packet roster, 2026-12-11) ---------------------------------------------- */
+.ros-sec { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); margin: 0 0 10px; overflow: hidden; }
+.ros-sec > button.ros-h { width: 100%; display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 10px 14px; background: var(--panel2); border: 0; border-radius: 0; color: var(--ink); font-family: var(--serif); font-size: 18px; text-align: left; cursor: pointer; }
+.ros-sec > button.ros-h .ros-n { font-size: 14px; color: var(--muted); }
+.ros-row { display: block; width: 100%; box-sizing: border-box; text-align: left; background: none; border: 0; border-top: 1px solid var(--line-soft); border-radius: 0; padding: 12px 14px; min-height: 56px; cursor: pointer; color: var(--ink); font-family: var(--sans); }
+.ros-row .ros-name { font-size: 17px; font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
+.ros-row .ros-st { font-size: 12px; font-weight: 400; color: var(--warn); background: var(--warn-soft); border-radius: 10px; padding: 2px 8px; white-space: nowrap; align-self: flex-start; }
+.ros-row .ros-ask { font-size: 14.5px; color: var(--ink-dim); margin-top: 2px; }
+.ros-row .ros-meta { font-size: 13px; color: var(--muted); margin-top: 3px; }
+.ros-row .ros-meta b { color: var(--clay); font-weight: 600; }
+
 /* ---- Bottom tab bar: phones only, never on desktop where the dropdown is fine ---------------- */
 #tabbar { display: none; }
 @media (pointer: coarse) {
@@ -637,6 +648,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
           <button class="refresh" id="more-menu-btn" onclick="event.stopPropagation();toggleMoreMenu()" title="More" style="border:1px solid var(--line);border-radius:var(--radius);width:38px;height:38px;">&#8942;</button>
           <div class="dropdown" id="more-menu" style="display:none;position:absolute;top:46px;right:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-lg);min-width:190px;box-shadow:0 8px 20px rgba(0,0,0,.10);z-index:50;padding:6px;">
             <a href="javascript:void(0)" onclick="goDashboard()" style="display:flex;justify-content:space-between;padding:11px 12px;border-radius:var(--radius);color:var(--ink);font-size:14.5px;text-decoration:none;">Dashboard</a>
+            <a href="javascript:void(0)" onclick="menuShowClients()" style="display:flex;justify-content:space-between;padding:11px 12px;border-radius:var(--radius);color:var(--ink);font-size:14.5px;text-decoration:none;">Clients</a>
             <div style="border-top:1px solid var(--line);margin:4px 2px;"></div>
             <a href="javascript:void(0)" onclick="menuGoReengage()" style="display:flex;justify-content:space-between;padding:11px 12px;border-radius:var(--radius);color:var(--ink);font-size:14.5px;text-decoration:none;">Relationships <span id="more-menu-reengage-n" style="color:var(--muted);font-size:12.5px;"></span></a>
             <a href="javascript:void(0)" onclick="menuGoOffMarket()" style="display:flex;justify-content:space-between;padding:11px 12px;border-radius:var(--radius);color:var(--ink);font-size:14.5px;text-decoration:none;">Off-market <span id="more-menu-om-n" style="color:var(--muted);font-size:12.5px;"></span></a>
@@ -879,6 +891,14 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
       <div id="mt-body"><div class="empty">Loading&hellip;</div></div>
     </div>
 
+    <!-- Clients roster (packet roster): every client relationship in one list, read live from v_client_roster. No client data lives in this file; it loads at runtime behind the signed-in session. -->
+    <div class="card" id="clients-card" style="display:none;">
+      <h2>Clients</h2>
+      <input type="search" id="ros-q" placeholder="Search clients&hellip;" autocomplete="off" oninput="rosRender()" style="width:100%;box-sizing:border-box;margin:0 0 6px;">
+      <div class="hint" id="ros-stamp" style="margin:0 0 10px;"></div>
+      <div id="ros-body"><div class="empty">Loading&hellip;</div></div>
+    </div>
+
     <!-- Buyer Report Card (Packet I): triage inverted. N tells the OS about buyers; the OS shows what it already knows and asks only what it cannot infer. -->
     <div class="card" id="report-card-card" style="display:none;">
       <h2>Buyer check-in</h2>
@@ -1093,6 +1113,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
        a row of generic glyphs would read as borrowed. Icons were rejected deliberately. -->
   <nav id="tabbar" aria-label="Main sections">
     <button class="tb" data-tab="today"    onclick="tabGo('today')"    aria-current="page">Today</button>
+    <button class="tb" data-tab="clients"  onclick="tabGo('clients')">Clients</button>
     <button class="tb" data-tab="buyers"   onclick="tabGo('buyers')">Buyers</button>
     <button class="tb" data-tab="listings" onclick="tabGo('listings')">Listings</button>
     <button class="tb" data-tab="triage"   onclick="tabGo('triage')">Triage<span id="tab-triage-n" class="tb-n"></span></button>
@@ -1122,7 +1143,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
    anyone who loads the URL, logged in or not — Supabase RLS protects the *data*, nothing protects the
    *source*. Keep this to a bare version tag only. Full history now lives outside the shipped app
    (private docs), never here. */
-var APP_VERSION = 'v5.251.0';
+var APP_VERSION = 'v5.252.0';
 
 /* ---------- Spiro theme (light / lamplit-library night) ---------- */
 function applySpiroTheme(t) {
@@ -1185,6 +1206,7 @@ function tabGo(t) {
        because the menu hangs off the page header. */
     if (t === 'more') { var mm = document.getElementById('more-menu'); if (mm && mm.style.display === 'none') window.scrollTo(0, 0); toggleMoreMenu(); return; }
     if (t === 'today') { closePanel(); window.scrollTo(0, 0); }
+    else if (t === 'clients')  { menuShowClients(); }
     else if (t === 'buyers')   { menuGoBuyers(); }
     else if (t === 'listings') { menuGoListings(); }
     else if (t === 'triage')   { menuShowMatchTriage(); }
@@ -1200,7 +1222,7 @@ function tabGo(t) {
 function tabSync() {
   if (!document.getElementById('tabbar')) return;
   if (!PANEL_HOME) { TAB_CUR = 'today'; tabMark('today'); return; }
-  var byCard = { 'match-triage-card': 'triage', 'offmkt-card': 'listings' };
+  var byCard = { 'match-triage-card': 'triage', 'offmkt-card': 'listings', 'clients-card': 'clients' };
   var t = byCard[PANEL_HOME.id];
   /* Records is one card behind two tabs: which one is lit follows browseTab. Any other Records
      view (Contacts, Relationships, Leads...) lights nothing. */
@@ -2574,6 +2596,76 @@ async function dfClose() {
   if (!r || r.error || !r.data || r.data.ok !== true) { dfRender(); saveFailed((r && r.error) || new Error('close not ok'), 'daily-five-close'); return; }
   DF.items.forEach(function (it) { if (!it.action) dfSet(it, 'closed', true); });
   DF.closed = true; DF.closeInfo = r.data; toast('Done for today'); dfRender();
+}
+/* CLIENTS ROSTER (packet roster, 2026-12-11). One list of every client relationship, read at open time from the
+   v_client_roster view (security_invoker: only the signed-in owner session can read it; anon gets nothing). Nothing
+   about any client is stored in this file. Tapping a row opens the existing record. Read-only: no writes anywhere. */
+var ROS = { rows: [], at: 0, loading: false, err: null, open: {}, tick: null };
+var ROS_SECTIONS = ['In escrow', 'Active buyers', 'Renters', 'Sellers & listings', 'Seller prospects', 'On hold', 'Archived (last 90d)'];
+var ROS_COLLAPSED = { 'On hold': 1, 'Archived (last 90d)': 1 };
+function menuShowClients() {
+  openPanel('clients-card');
+  rosLoad();
+  if (!ROS.tick) ROS.tick = setInterval(rosStamp, 20000);
+}
+async function rosLoad() {
+  if (ROS.loading) return;
+  ROS.loading = true; ROS.err = null; rosRender();
+  var r = await withTimeout(sb.from('v_client_roster').select('*').order('section_order', { ascending: true }), 20000, { timedOut: true });
+  ROS.loading = false;
+  if (r && r.timedOut) { ROS.err = 'It took too long to answer. Pull to refresh or tap Retry.'; reportError('clients-load', new Error('v_client_roster timed out'), { toast: false }); rosRender(); return; }
+  if (!r || r.error || !Array.isArray(r.data)) { ROS.err = String((r && r.error && r.error.message) || 'No reply.').slice(0, 140); reportError('clients-load', (r && r.error) || new Error('unexpected roster reply'), { toast: false }); rosRender(); return; }
+  ROS.rows = r.data; ROS.at = Date.now(); rosRender();
+}
+function rosStamp() {
+  var el = document.getElementById('ros-stamp'); if (!el) return;
+  if (!ROS.at) { el.textContent = ''; return; }
+  var s = Math.round((Date.now() - ROS.at) / 1000);
+  var t = s < 20 ? 'just now' : s < 90 ? s + ' seconds ago' : Math.round(s / 60) + ' min ago';
+  el.innerHTML = 'Updated ' + esc(t) + ' &middot; ' + ROS.rows.length + ' clients &middot; <a href="javascript:void(0)" onclick="rosLoad()" style="color:var(--green);">Refresh</a>';
+}
+function rosToggle(i) { var k = ROS_SECTIONS[i]; ROS.open[k] = !rosIsOpen(k); rosRender(); }
+function rosIsOpen(k) {
+  var q = ((document.getElementById('ros-q') || {}).value || '').trim();
+  if (q) return true;                                   /* searching: show every match */
+  if (ROS.open[k] != null) return !!ROS.open[k];
+  return !ROS_COLLAPSED[k];
+}
+function rosWhen(d) {
+  if (!d) return '';
+  var dt = new Date(String(d).slice(0, 10) + 'T12:00:00'); if (isNaN(dt)) return '';
+  return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+function rosOpen(rt, id) { try { jumpToRecord(rt, id); } catch (e) { reportError('clients-open', e); } }
+function rosRender() {
+  var body = document.getElementById('ros-body'); if (!body) return;
+  if (ROS.err) { body.innerHTML = '<div class="empty">' + esc(ROS.err) + '</div><button class="qbtn" style="min-height:44px;padding:0 18px;margin-top:8px;" onclick="rosLoad()">Retry</button>'; rosStamp(); return; }
+  if (!ROS.rows.length) { body.innerHTML = '<div class="empty">' + (ROS.loading ? 'Loading&hellip;' : 'No clients to show.') + '</div>'; rosStamp(); return; }
+  var q = ((document.getElementById('ros-q') || {}).value || '').trim().toLowerCase();
+  var out = '';
+  ROS_SECTIONS.forEach(function (sec, i) {
+    var rows = ROS.rows.filter(function (r) {
+      if (r.section !== sec) return false;
+      if (!q) return true;
+      return (String(r.name || '') + ' ' + String(r.one_line_ask || '') + ' ' + String(r.status || '')).toLowerCase().indexOf(q) !== -1;
+    });
+    if (rows.length === 0) { return; /* silent-ok: a section with no matching rows is simply not drawn */ }
+    var open = rosIsOpen(sec);
+    out += '<div class="ros-sec"><button class="ros-h" aria-expanded="' + (open ? 'true' : 'false') + '" onclick="rosToggle(' + i + ')"><span>' + esc(sec) + '</span><span class="ros-n">' + rows.length + ' ' + (open ? '&#9662;' : '&#9656;') + '</span></button>';
+    if (open) rows.forEach(function (r) {
+      var meta = [];
+      if (r.days_quiet != null) meta.push((r.days_quiet >= 21 ? '<b>' : '') + (r.days_quiet === 0 ? 'in touch today' : 'quiet ' + r.days_quiet + 'd') + (r.days_quiet >= 21 ? '</b>' : ''));
+      else meta.push('no contact logged');
+      if (r.next_followup_text || r.next_followup_date) meta.push('next: ' + esc(String(r.next_followup_text || '').slice(0, 70)) + (r.next_followup_date ? ' (' + esc(rosWhen(r.next_followup_date)) + ')' : ''));
+      out += '<button class="ros-row" onclick="rosOpen(\'' + escJs(r.record_type || '') + '\',\'' + escJs(String(r.record_id || '')) + '\')">'
+        + '<div class="ros-name"><span>' + esc(r.name) + '</span><span class="ros-st">' + esc(r.status || '') + '</span></div>'
+        + (r.one_line_ask ? '<div class="ros-ask">' + esc(r.one_line_ask) + '</div>' : '')
+        + '<div class="ros-meta">' + meta.join(' &middot; ') + '</div></button>';
+    });
+    out += '</div>';
+  });
+  body.innerHTML = out || '<div class="empty">No client matches that search.</div>';
+  rosStamp();
 }
 /* BUYER REPORT CARD (Packet I). Triage inverted: after a triage session the OS asks about the buyers just judged, plus any
    active buyer quiet 21+ days. Shows what it already knows; asks only what data cannot infer. Every question is optional,
