@@ -896,6 +896,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
       <h2>Clients</h2>
       <input type="search" id="ros-q" placeholder="Search clients&hellip;" autocomplete="off" oninput="rosRender()" style="width:100%;box-sizing:border-box;margin:0 0 6px;">
       <div class="hint" id="ros-stamp" style="margin:0 0 10px;"></div>
+      <div id="alerts-box" style="margin:0 0 12px;"></div>
       <div id="ros-body"><div class="empty">Loading&hellip;</div></div>
     </div>
 
@@ -1143,7 +1144,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
    anyone who loads the URL, logged in or not — Supabase RLS protects the *data*, nothing protects the
    *source*. Keep this to a bare version tag only. Full history now lives outside the shipped app
    (private docs), never here. */
-var APP_VERSION = 'v5.252.0';
+var APP_VERSION = 'v5.253.0';
 
 /* ---------- Spiro theme (light / lamplit-library night) ---------- */
 function applySpiroTheme(t) {
@@ -2605,7 +2606,7 @@ var ROS_SECTIONS = ['In escrow', 'Active buyers', 'Renters', 'Sellers & listings
 var ROS_COLLAPSED = { 'On hold': 1, 'Archived (last 90d)': 1 };
 function menuShowClients() {
   openPanel('clients-card');
-  rosLoad();
+  rosLoad(); alertsRender();
   if (!ROS.tick) ROS.tick = setInterval(rosStamp, 20000);
 }
 async function rosLoad() {
@@ -2667,6 +2668,60 @@ function rosRender() {
   body.innerHTML = out || '<div class="empty">No client matches that search.</div>';
   rosStamp();
 }
+/* URGENT PHONE ALERTS (packet roster, step 4). Web Push to this PWA: escrow/closing deadlines, strong fits, building-watch
+   hits, architecturally significant houses. The server caps it at 3 a day with quiet hours 9pm-7am PT. This file only
+   subscribes the phone; the VAPID public key is fetched at runtime and the private key never leaves the server. */
+function alertsB64(b64) {
+  var pad = '='.repeat((4 - b64.length % 4) % 4), raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/')), out = new Uint8Array(raw.length);
+  for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+function alertsIsIos() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function alertsStandalone() { return (window.navigator.standalone === true) || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches); }
+async function alertsRender() {
+  var box = document.getElementById('alerts-box'); if (!box) return;
+  var msg = '', btn = '';
+  if (alertsIsIos() && !alertsStandalone()) {
+    msg = 'To get urgent alerts on iPhone: tap the Share button in Safari, choose Add to Home Screen, then open Spiro OS from the new icon and tap Enable alerts here.';
+  } else if (!('serviceWorker' in navigator) || !('PushManager' in window) || typeof Notification === 'undefined') {
+    msg = 'This browser can’t receive alerts.';
+  } else if (Notification.permission === 'denied') {
+    msg = 'Alerts are blocked. Turn Spiro OS notifications back on in your phone’s Settings, then return here.';
+  } else {
+    var on = false;
+    try { var reg = await navigator.serviceWorker.ready; on = !!(await reg.pushManager.getSubscription()) && Notification.permission === 'granted'; } catch (e) { reportError('alerts-state', e, { toast: false }); }
+    if (on) msg = 'Urgent alerts are on for this phone (3 a day at most, quiet 9pm–7am).';
+    else { msg = 'Get an urgent alert only for closing deadlines, strong fits, Century units and architecturally significant houses. Three a day at most, quiet overnight.'; btn = '<button class="qbtn done" style="min-height:48px;padding:0 20px;font-weight:600;margin-top:8px;" onclick="alertsEnable()">Enable alerts</button>'; }
+  }
+  box.innerHTML = '<div style="padding:12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel2);"><div class="hint" style="margin:0;">' + esc(msg) + '</div>' + btn + '</div>';
+}
+async function alertsEnable() {
+  var box = document.getElementById('alerts-box');
+  try {
+    var perm = await Notification.requestPermission();
+    if (perm !== 'granted') { toast('Alerts not allowed on this phone'); alertsRender(); return; }
+    var kr = await withTimeout(fetch(SUPABASE_URL + '/functions/v1/push?action=key'), 15000, null);
+    if (!kr || !kr.ok) { toast('Alerts aren’t switched on at the server yet'); reportError('alerts-key', new Error('push key unavailable ' + (kr && kr.status)), { toast: false }); return; }
+    var key = (await kr.json()).key;
+    var reg = await navigator.serviceWorker.ready;
+    var sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: alertsB64(key) });
+    var j = sub.toJSON();
+    var r = await sb.from('push_subscriptions').upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_agent: String(navigator.userAgent).slice(0, 200), disabled_at: null }, { onConflict: 'endpoint' });
+    if (r.error) { toast('Couldn’t save the alert setup'); reportError('alerts-save', r.error, { toast: false }); return; }
+    toast('Alerts are on');
+  } catch (e) { reportError('alerts-enable', e); }
+  alertsRender();
+}
+/* Deep link from a tapped alert: #alert=<table>:<id> (or arch:<id>). Runs after sign-in and on later taps. */
+function alertsDeepLink() {
+  var m = /^#alert=([a-z_]+):([0-9a-f-]+)$/i.exec(String(location.hash || ''));
+  if (!m) return;
+  try { history.replaceState(null, '', location.pathname); } catch (e) { reportError('alerts-hash', e, { toast: false }); }
+  if (m[1] === 'arch') menuShowArchitectRegistry(); else jumpToRecord(m[1], m[2]);
+}
+window.addEventListener('hashchange', alertsDeepLink);
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.alertHash) { location.hash = e.data.alertHash; } });
 /* BUYER REPORT CARD (Packet I). Triage inverted: after a triage session the OS asks about the buyers just judged, plus any
    active buyer quiet 21+ days. Shows what it already knows; asks only what data cannot infer. Every question is optional,
    the whole thing is skippable, and it is offered once per app session (inline when the deck ends, or a banner when N
@@ -5504,7 +5559,7 @@ async function loadAll(manual) {
   lastLoadPartial = okCount < res.length; /* some tables refreshed, some didn't */
   bootedFromCache = false;   /* live data on screen now; the staleness banner stands down */
   render();
-  if (!MT_DEEP_DONE) { MT_DEEP_DONE = true; mtDeepLink(); }   /* #triage-deck: first complete load only */
+  if (!MT_DEEP_DONE) { MT_DEEP_DONE = true; mtDeepLink(); alertsDeepLink(); }   /* #triage-deck: first complete load only */
   digestLinkTap();   /* ?src=digest from the morning email: record the tap once (P9 L24/L25) */
   /* Only a COMPLETE load is worth caching. Persisting a partial one would mean a future cold
      open silently presents a snapshot with some tables missing as though it were whole. */
