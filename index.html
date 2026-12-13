@@ -676,6 +676,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
             <div style="border-top:1px solid var(--line);margin:4px 2px;"></div>
             <a href="javascript:void(0)" onclick="menuShowAsk()" style="display:flex;justify-content:space-between;padding:11px 12px;border-radius:var(--radius);color:var(--ink);font-size:14.5px;text-decoration:none;">Ask Spiro</a>
             <a href="javascript:void(0)" onclick="menuShowCoverage()" style="display:flex;justify-content:space-between;padding:11px 12px;border-radius:var(--radius);color:var(--ink);font-size:14.5px;text-decoration:none;">Data Coverage <span id="more-menu-coverage-n" style="color:var(--muted);font-size:12.5px;"></span></a>
+            <a href="javascript:void(0)" id="more-menu-mlsimport" onclick="menuShowMlsImport()" style="display:none;justify-content:space-between;padding:11px 12px;border-radius:var(--radius);color:var(--ink);font-size:14.5px;text-decoration:none;">Import MLS file</a>
             <a href="javascript:void(0)" onclick="menuShowTcTemplates()" style="display:flex;justify-content:space-between;padding:11px 12px;border-radius:var(--radius);color:var(--ink);font-size:14.5px;text-decoration:none;">TC Templates <span id="more-menu-tctemplates-n" style="color:var(--muted);font-size:12.5px;"></span></a>
             <a href="javascript:void(0)" onclick="menuShowClimate()" style="display:flex;justify-content:space-between;padding:11px 12px;border-radius:var(--radius);color:var(--ink);font-size:14.5px;text-decoration:none;">Climate &amp; Rates</a>
             <a href="javascript:void(0)" onclick="menuShowStats()" style="display:flex;justify-content:space-between;padding:11px 12px;border-radius:var(--radius);color:var(--ink);font-size:14.5px;text-decoration:none;">All stats</a>
@@ -1053,6 +1054,8 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
          mini-roadmap, explicitly blocked on his own input) -- this panel doesn't guess at that, it
          just gives him a fast one-tap-per-row way to record "yes, I checked this one" once he does
          the manual review, and surfaces which ones are still unconfirmed. -->
+    <div class="card" id="mls-import-card" style="display:none;"><div id="mls-import-body"></div></div>
+
     <div class="card" id="tc-templates-card" style="display:none;">
       <h2>TC Templates <button class="hbtn" onclick="event.stopPropagation();renderTcTemplates()" title="Refresh">&#8635;</button></h2>
       <div class="hint" style="margin:-6px 0 10px;">The task templates behind every escrow's checklist. "Confirmed" means you've checked it against your real brokerage compliance manual — not yet checked doesn't mean wrong, just means Spiro OS can't vouch for it.</div>
@@ -1144,7 +1147,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
    anyone who loads the URL, logged in or not — Supabase RLS protects the *data*, nothing protects the
    *source*. Keep this to a bare version tag only. Full history now lives outside the shipped app
    (private docs), never here. */
-var APP_VERSION = 'v5.253.0';
+var APP_VERSION = 'v5.254.0';
 
 /* ---------- Spiro theme (light / lamplit-library night) ---------- */
 function applySpiroTheme(t) {
@@ -4858,6 +4861,37 @@ var TC_DEAL_KIND_LABELS = { traditional_sale: 'Traditional sale', trust_sale: 'T
    NOT the CAR form's generic 17-day figure. These are only the pre-filled starting point on the
    Under Contract intake form; every field there is editable per deal from the executed contract. */
 var TC_CONTINGENCY_DEFAULTS = { inspection: 14, appraisal: 14, loan: 14, emd_bdays: 3, disclosure: 7 };
+/* Import MLS file (LOOP-48). Feature switches are read once after sign-in (fn_app_switches); the link and
+   the screen exist only while mls_file_import is on. Any error or missing key = hidden. mls-import.js is
+   fetched on first open only. */
+window.SWITCHES = {};
+function mlsImportOn() { return !!(window.SWITCHES && window.SWITCHES.mls_file_import === true); }
+async function loadSwitches() {
+  try {
+    var r = await sb.rpc('fn_app_switches');
+    if (r && r.error) reportError('switches', r.error, { toast: false });
+    window.SWITCHES = (r && !r.error && r.data && typeof r.data === 'object') ? r.data : {};
+  } catch (e) { window.SWITCHES = {}; reportError('switches', e, { toast: false }); }
+  var a = document.getElementById('more-menu-mlsimport');
+  if (a) a.style.display = mlsImportOn() ? 'flex' : 'none';
+  mlsImportDeepLink();
+}
+function mlsImportDeepLink() { if (String(location.hash).toLowerCase() === '#import-mls') menuShowMlsImport(); }
+window.addEventListener('hashchange', mlsImportDeepLink);
+function menuShowMlsImport() {
+  if (!mlsImportOn()) { return; /* silent-ok: the screen does not exist while the switch is off */ }
+  openPanel('mls-import-card');
+  var body = document.getElementById('mls-import-body');
+  var go = function () { window.MlsImport.mount(body, { sb: sb, esc: esc, toast: toast, reportError: reportError }); };
+  if (window.MlsImport) { go(); return; }
+  if (window.__mlsImportLoading) { return; /* silent-ok: a load is already in flight and will mount */ }
+  window.__mlsImportLoading = true;
+  var sc = document.createElement('script');
+  sc.src = 'mls-import.js?v=' + encodeURIComponent(APP_VERSION);
+  sc.onload = function () { window.__mlsImportLoading = false; go(); };
+  sc.onerror = function () { window.__mlsImportLoading = false; failToast('mls-import', new Error('script load failed'), "Couldn't open the import screen. Please try again."); };
+  document.head.appendChild(sc);
+}
 function menuShowTcTemplates() {
   openPanel('tc-templates-card');
   renderTcTemplates();
@@ -18426,6 +18460,7 @@ async function enterApp() {
   }
   show('screen-app');
   initOmni();
+  loadSwitches();
   /* Fire both: whichever arrives first paints, and hydrateFromCache() stands down if the
      network beat it. On a good connection the user sees nothing different. */
   hydrateFromCache();

@@ -1,0 +1,35 @@
+{
+ "rows": [
+  {
+   "MLS": "1001",
+   "Address": "Dup",
+   "Notes": "new",
+   "Price": "111"
+  },
+  {
+   "MLS": "1002",
+   "Address": "line one\nline two",
+   "Notes": "x ",
+   "Price": "  200"
+  },
+  {
+   "MLS": " 1004 ",
+   "Address": "Pad",
+   "Notes": "",
+   "Price": "400"
+  },
+  {
+   "MLS": "1005",
+   "Address": "Tr\"ail",
+   "Notes": "",
+   "Price": ""
+  }
+ ],
+ "counts": {
+  "listings": 4,
+  "skippedShort": 1,
+  "skippedNoMls": 1,
+  "repeats": 1
+ },
+ "error": null
+}

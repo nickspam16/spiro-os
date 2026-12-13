@@ -1,0 +1,21 @@
+{
+ "rows": [
+  {
+   "MLS #": "1",
+   "MLS": "9001",
+   "Addr": "A"
+  },
+  {
+   "MLS #": "1",
+   "MLS": "9002",
+   "Addr": "B"
+  }
+ ],
+ "counts": {
+  "listings": 2,
+  "skippedShort": 0,
+  "skippedNoMls": 0,
+  "repeats": 0
+ },
+ "error": null
+}
