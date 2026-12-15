@@ -1,0 +1,22 @@
+{
+ "hero": null,
+ "posts": 0,
+ "address": "1605 Lindamere Pl",
+ "signals": 0,
+ "prospect": null,
+ "nick_sold": [
+  {
+   "side": "Buyer",
+   "status": "Closed",
+   "price": 4100000,
+   "closed": "2019-05-02",
+   "client": "TEST CLIENT"
+  }
+ ],
+ "match_state": "one",
+ "nick_listed": null,
+ "property_id": "64e91e25-e6d9-4c25-b421-9af18a5a81a6",
+ "neighborhood": "Bel Air",
+ "market_history": null,
+ "buyers_who_wanted_it": null
+}
