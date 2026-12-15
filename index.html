@@ -1151,7 +1151,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
    anyone who loads the URL, logged in or not — Supabase RLS protects the *data*, nothing protects the
    *source*. Keep this to a bare version tag only. Full history now lives outside the shipped app
    (private docs), never here. */
-var APP_VERSION = 'v5.255.1';
+var APP_VERSION = 'v5.256.0';
 
 /* ---------- Spiro theme (light / lamplit-library night) ---------- */
 function applySpiroTheme(t) {
@@ -5918,11 +5918,13 @@ function convergenceSignals() {
      than areaKeyOf/propPoint, which would silently drop every row Spiro's centroid map doesn't
      recognize the area name for. Deduped against Nick's own transactions by address so a deal he
      closed himself doesn't get counted twice — once as his, once as market. */
-  var txAddrKeys = {};
-  (DATA.transactions || []).forEach(function (tx) { if (tx.address) txAddrKeys[propKey(tx.address)] = true; });
+  /* Records, not text (row 109): a sold is "his own deal" only when its property_id is one of his transactions' property_ids.
+     No id on either side = unknown, so both are counted (an address that merely reads the same never drops a row). */
+  var txPropIds = {};
+  (DATA.transactions || []).forEach(function (tx) { if (tx.property_id) txPropIds[String(tx.property_id)] = true; });
   (DATA.market_solds || []).forEach(function (e) {
     if (!e.sold_price || !e.neighborhood) return;
-    if (e.address && txAddrKeys[propKey(e.address)]) return;
+    if (e.property_id && txPropIds[String(e.property_id)]) return;
     add(e.neighborhood, 'deals', { id: e.mls_number, address: e.address, label: Number(e.sold_price).toLocaleString('en-US'), source: 'market' });
   });
   reactivationSignals().forEach(function (r) {
@@ -7385,16 +7387,24 @@ function captureMatchExisting(p) {
     var ak = identityKey(pl.name); (DATA.agents || []).forEach(function (x) { if (!hit && identityKey(x.name) === ak) hit = { table: 'agents', id: x.id, label: x.name }; });
     return hit;
   }
+  /* Records, not text (row 109): a captured payload rarely carries a property_id. Where it does, ids decide (equal = match,
+     different = never a match). Where it does not, address text only PROPOSES a candidate, with a unit mismatch (#17C vs #17D)
+     rejected; every caller shows it as a "possible match" and asks Nick, nothing is merged on text alone. */
+  function capSame(x, xAddr, pAddr) {
+    var byId = sameHouseIds(pl, x);
+    if (byId !== null) return byId;
+    return !!xAddr && addrTextCandidate(xAddr, pAddr);
+  }
   if (p.table === 'offmarket' && pl.address_area) {
-    var lk = propKey(pl.address_area);
-    (DATA.listings || []).forEach(function (x) { if (!hit && x.address && (propKey(x.address) === lk || propVariant(propKey(x.address), lk))) hit = { table: 'listings', id: x.id, label: x.address }; });
-    (DATA.transactions || []).forEach(function (x) { if (!hit && x.address && (propKey(x.address) === lk || propVariant(propKey(x.address), lk))) hit = { table: 'transactions', id: x.id, label: x.address }; });
-    (DATA.offmarket || []).forEach(function (x) { if (!hit && x.address_area && (propKey(x.address_area) === lk || propVariant(propKey(x.address_area), lk))) hit = { table: 'offmarket', id: x.id, label: x.address_area }; });
+    var la = pl.address_area;
+    (DATA.listings || []).forEach(function (x) { if (!hit && capSame(x, x.address, la)) hit = { table: 'listings', id: x.id, label: x.address, possible: true }; });
+    (DATA.transactions || []).forEach(function (x) { if (!hit && capSame(x, x.address, la)) hit = { table: 'transactions', id: x.id, label: x.address, possible: true }; });
+    (DATA.offmarket || []).forEach(function (x) { if (!hit && capSame(x, x.address_area, la)) hit = { table: 'offmarket', id: x.id, label: x.address_area, possible: true }; });
     if (!hit && hasStreetNumber(pl.address_area)) hit = matchWithheldLead(p); /* #15: fill a withheld lead */
     return hit;
   }
   if (p.table === 'prospects' && pl.address) {
-    var pk = propKey(pl.address); (DATA.prospects || []).forEach(function (x) { if (!hit && x.address && (propKey(x.address) === pk || propVariant(propKey(x.address), pk))) hit = { table: 'prospects', id: x.id, label: x.address }; });
+    (DATA.prospects || []).forEach(function (x) { if (!hit && capSame(x, x.address, pl.address)) hit = { table: 'prospects', id: x.id, label: x.address, possible: true }; });
     return hit;
   }
   return null;
@@ -7570,7 +7580,7 @@ async function aiApply(i) {
       }
       p._forceNew = true;
     } else if (mx) {
-      if (window.confirm('This looks like a record you already have:\n' + mx.label + '\n\nOK = add this as a note there (no duplicate).\nCancel = create a new record anyway.')) {
+      if (window.confirm('Possible match (same address text, not confirmed as the same house):\n' + mx.label + '\n\nOK = add this as a note there (no duplicate).\nCancel = create a new record anyway.')) {
         var curM = await sb.from(mx.table).select('activity').eq('id', mx.id).single();
         if (curM.error) { p.pending = false; p.error = curM.error.message; renderProposals(); return; }
         var actsM = (curM.data && curM.data.activity) || [];
@@ -14171,7 +14181,7 @@ function buildProposals(table, sid, exclude, excludeAddr) {
   /* Pure: ranks candidates, skips excluded pairs, returns insert-ready rows — up to 3 real
      area matches plus up to 2 qualifying outliers (see qualifiesAsOutlier above).
      Payload shape is exactly {buyer_id,target_type,target_id,score,rationale,status} — defaults cover the rest.
-     excludeAddr (buyers side only): addresses already matched/dismissed for this buyer under ANY row
+     excludeAddr (buyers side only; keyed by property_id since row 109): houses already matched/dismissed for this buyer under ANY row
      id — see the comment in proposeMatches for why id-only exclusion isn't sufficient on its own. */
   excludeAddr = excludeAddr || {};
   var out = [];
@@ -14183,8 +14193,8 @@ function buildProposals(table, sid, exclude, excludeAddr) {
       (g[1] || []).forEach(function (p) {
         if (exclude[g[0] + ':' + String(p.id)]) return;
         var addr = String(p.address || p.address_area || '').trim();
-        var ak = addrKey(addr);
-        if (ak && excludeAddr[ak]) return;
+        /* Records, not text (row 109): "already passed on" follows the house record (property_id), never the address text. */
+        if (p.property_id && excludeAddr[String(p.property_id)]) return;
         var s = scoreMatch(buyer, p);
         /* _hasAddr is sort-only, stripped before insert below — an address-less property isn't
            actionable (nothing to show the buyer, nothing to drive to), so it shouldn't beat out an
@@ -14241,13 +14251,12 @@ async function proposeMatches(table, id) {
          this still works even if the property was later archived out of DATA) and exclude by that
          too — an address a buyer already passed on stays passed-on regardless of row id. */
       var addrLookups = [];
-      if (ids.offmarket.length) addrLookups.push(sb.from('offmarket').select('id,address_area').in('id', ids.offmarket));
-      if (ids.listings.length) addrLookups.push(sb.from('listings').select('id,address').in('id', ids.listings));
+      if (ids.offmarket.length) addrLookups.push(sb.from('offmarket').select('id,address_area,property_id').in('id', ids.offmarket));
+      if (ids.listings.length) addrLookups.push(sb.from('listings').select('id,address,property_id').in('id', ids.listings));
       var addrRes = await Promise.all(addrLookups);
       addrRes.forEach(function (res) {
         (res && res.data || []).forEach(function (row) {
-          var k = addrKey(row.address || row.address_area);
-          if (k) excludeAddr[k] = 1;
+          if (row.property_id) excludeAddr[String(row.property_id)] = 1;   /* no property_id = unknown, never excluded on text */
         });
       });
     } else {
@@ -16059,19 +16068,28 @@ async function farmStreet(street, city, anchor) {
   if (!res || res.error || !res.parcels) { toast('Could not pull that street — try again'); logEvent('system', null, 'farm.street.error', street + ': ' + ((res && res.error) || 'no response')); return; }
   var parcels = res.parcels || [];
   if (!parcels.length) { toast('No parcels found on ' + street + (city ? ' in ' + city : '') + ' — check the street name'); return; }
-  var seen = {};
-  (DATA.prospects || []).forEach(function (p) { var k = addrKey(p.address); if (k) seen[k] = true; });
-  var fresh = [], freshKeys = {};
+  /* Records, not text (row 109): a parcel is "already in your list" only when its APN matches a prospect's stored APN (a record
+     id). A parcel whose address merely reads like a prospect's is still offered, and counted as a possible match in the
+     confirmation so Nick sees it; nothing is skipped on text. Within one pull, parcels dedupe by APN only. */
+  var seenApn = {}, prospectKeys = {};
+  (DATA.prospects || []).forEach(function (p) {
+    var a = p.extra && p.extra.apn; if (a) seenApn[String(a)] = true;
+    var k = addrKey(p.address); if (k) prospectKeys[k] = true;
+  });
+  var fresh = [], freshApn = {}, possible = 0;
   parcels.forEach(function (pc) {
-    var k = addrKey(pc.address);
-    if (!k || seen[k] || freshKeys[k]) return;
-    freshKeys[k] = true; fresh.push(pc);
+    var a = pc.apn ? String(pc.apn) : '';
+    if (a && (seenApn[a] || freshApn[a])) return;
+    if (a) freshApn[a] = true;
+    var k = addrKey(pc.address); if (k && prospectKeys[k]) possible++;
+    fresh.push(pc);
   });
   var dupes = parcels.length - fresh.length;
   if (!fresh.length) { toast('All ' + parcels.length + ' parcels on ' + street + ' are already in your list'); return; }
   var capped = res.count && res.count >= 300;
   var msg = 'Add ' + fresh.length + ' address' + (fresh.length === 1 ? '' : 'es') + ' on ' + street + (city ? ', ' + city : '')
-    + ' to To-review?' + (dupes ? '\n\n(' + dupes + ' already in your list — skipped.)' : '')
+    + ' to To-review?' + (dupes ? '\n\n(' + dupes + ' already in your list by parcel number — skipped.)' : '')
+    + (possible ? '\n\n(' + possible + ' have an address that looks like one already in your list, but the parcel isn\u2019t linked, so they are included. Check them in To-review.)' : '')
     + (capped ? '\n\n(This is a long street; showing the first ' + parcels.length + '.)' : '')
     + '\n\nThis is FREE — owner names & phone numbers come later, when you skip-trace the ones you like.';
   if (!window.confirm(msg)) return;
@@ -17781,8 +17799,9 @@ function docsToAnchor() {
     var addr = esignAddr(e.doc_name); if (!docStreetOk(addr)) return;
     var k = propKey(addr); if (!k) return;
     var g = null;
-    for (var i = 0; i < groups.length; i++) { if (groups[i].key === k || propVariant(groups[i].key, k)) { g = groups[i]; break; } }
-    if (!g) { g = { key: k, address: addr, count: 0, ids: [], client: '' }; groups.push(g); }
+    var un = addrUnit(addr);   /* row 109: two different stated units are two houses; text only groups docs for Nick to confirm */
+    for (var i = 0; i < groups.length; i++) { if ((groups[i].unit || '') === un && (groups[i].key === k || propVariant(groups[i].key, k))) { g = groups[i]; break; } }
+    if (!g) { g = { key: k, address: addr, count: 0, ids: [], client: '', unit: un }; groups.push(g); }
     if (propTokens(k).length > propTokens(g.key).length) g.key = k;   /* keep the most complete spelling */
     if (addr.length > g.address.length) g.address = addr;
     g.count++; g.ids.push(e.id);
@@ -17839,14 +17858,25 @@ function envClient(e) {
 }
 function closedDealsToLog() {
   var logged = {}; (DATA.transactions || []).forEach(function (t) { if (t.envelope_id) logged[String(t.envelope_id)] = 1; });
-  var txAddr = {}; (DATA.transactions || []).forEach(function (t) { var k = addrKey(t.address); if (k) txAddr[k] = 1; });
+  /* Records, not text (row 109): an envelope is "already a logged deal" only through record ids: its own transaction_id/envelope_id
+     (above) or an envelope property_id equal to a transaction's property_id. An address that merely reads like an existing deal
+     is still listed, tagged as a possible match (never skipped). Text grouping keeps the unit, so #17C and #17D stay two. */
+  var txByProp = {}; (DATA.transactions || []).forEach(function (t) { if (t.property_id) txByProp[String(t.property_id)] = t; });
+  var txText = {}; (DATA.transactions || []).forEach(function (t) { var k = addrKey(t.address); if (k) (txText[k] = txText[k] || []).push(t); });
   var byAddr = {};
   (DATA.esign_envelopes || []).forEach(function (e) {
     if (e.source !== 'docusign' || !CLOSE_RX.test(e.doc_name || '')) return;
     if (logged[String(e.envelope_id)]) return;
+    if (e.transaction_id) return;
+    if (e.property_id && txByProp[String(e.property_id)]) return;
     var addr = scanAddress(e.doc_name); if (!addr) return;
-    var k = addrKey(addr); if (!k || txAddr[k]) return;
-    var g = byAddr[k] || (byAddr[k] = { key: k, address: addr, envelope_id: e.envelope_id, client: '', last: '' });
+    var ak = addrKey(addr); if (!ak) return;
+    var k = e.property_id ? 'p:' + String(e.property_id) : 'a:' + ak + '|' + addrUnit(addr);
+    var g = byAddr[k] || (byAddr[k] = { key: k, address: addr, envelope_id: e.envelope_id, client: '', last: '', possible: '' });
+    if (!e.property_id && !g.possible) {
+      var cand = (txText[ak] || []).filter(function (t) { return addrTextCandidate(t.address, addr); })[0];
+      if (cand) g.possible = cand.address || '';
+    }
     if (String(e.completed_at || '') >= g.last) { g.last = String(e.completed_at || ''); g.envelope_id = e.envelope_id; }
     if (addr.length > g.address.length) g.address = addr;
     if (!g.client) g.client = envClient(e);
@@ -17858,12 +17888,35 @@ function closedDealsToLogHtml() {
   if (!deals.length) return '';
   var h = '<div class="flabel" style="margin-top:4px;">Closed deals to log <span class="hint" style="font-weight:400;text-transform:none;letter-spacing:0;">&mdash; found in your DocuSign, not yet in the OS. Log one to anchor it and farm the block.</span></div>';
   h += deals.slice(0, 12).map(function (g, i) {
-    return '<div class="qi"><div class="txt"><div class="t1">' + esc(g.address) + '</div><div class="t2">' + esc([g.client, g.last ? 'closed ' + fmtDate(g.last.slice(0, 10)) : ''].filter(Boolean).join(' · ')) + '</div></div>'
+    return '<div class="qi"><div class="txt"><div class="t1">' + esc(g.address) + '</div><div class="t2">' + esc([g.client, g.last ? 'closed ' + fmtDate(g.last.slice(0, 10)) : '', g.possible ? 'possible match: ' + g.possible : ''].filter(Boolean).join(' · ')) + '</div></div>'
       + '<button class="qbtn done" onclick="event.stopPropagation();logClosedDeal(' + i + ')">Log closed deal</button></div>';
   }).join('');
   return '<div style="margin-bottom:10px;">' + h + '</div>';
 }
 function propKey(a) { return String(a || '').toLowerCase().split(',')[0].replace(/\s+#.*$/, '').replace(/\s+/g, ' ').trim(); }
+/* Records, not text (CLAUDE.md §2, row 109). propKey drops the unit, so "1 W Century Dr #17C" and "#17D" read the same;
+   text is only ever a CANDIDATE finder. sameHouseIds() answers from property_id: true / false when both sides carry
+   one, null when either is missing (unknown, never "same"). addrUnit() lets a text candidate be rejected when the two
+   units are stated and differ; it never makes anything the same. */
+function addrUnit(a) {
+  /* silent-ok: pure string helper, no I/O */
+  var m = String(a || '').match(/(?:#|\b(?:apt|apartment|unit|suite|ste)\.?\s*#?)\s*([a-z0-9-]+)/i);
+  return m ? m[1].toUpperCase() : '';
+}
+function sameHouseIds(a, b) {
+  /* silent-ok: pure predicate over in-memory rows */
+  var x = a && a.property_id, y = b && b.property_id;
+  if (!x || !y) return null;
+  return String(x) === String(y);
+}
+function addrTextCandidate(a, b) {
+  /* silent-ok: pure predicate; a CANDIDATE only, callers must not merge, link, hide or dedupe on it */
+  var ka = propKey(a), kb = propKey(b);
+  if (!ka || !kb) return false;
+  var ua = addrUnit(a), ub = addrUnit(b);
+  if (ua && ub && ua !== ub) return false;
+  return ka === kb || propVariant(ka, kb);
+}
 /* ===== Self-maintaining spines: resolve a new/edited record to its canonical Contact and
    Property so the People/Property arms never decay. The one-time migration was a snapshot;
    this keeps every record created in the app joined to a person and a parcel going forward.
@@ -18009,7 +18062,7 @@ async function reconcileSpines() {
       var patch = {};
       var cfk = SPINE_CFK[tbl];
       if (cfk && !rec[cfk] && rec[SPINE_CNAME[tbl]]) { var cid = conByKey[contactKey(rec[SPINE_CNAME[tbl]])]; if (cid) patch[cfk] = cid; }
-      if (!rec.property_id) { var ad = rec[SPINE_PADDR[tbl]]; if (ad && hasStreetNumber(ad)) { var pid = propByKey[propKey(ad)]; if (pid) patch.property_id = pid; } }
+      if (!rec.property_id) { var ad = rec[SPINE_PADDR[tbl]]; if (ad && hasStreetNumber(ad) && !addrUnit(ad)) { var pid = propByKey[propKey(ad)]; if (pid) patch.property_id = pid; } }   /* row 109: propKey drops the unit, so a unit address is never auto-linked on text (#17C would join #17D's building record) */
       if (Object.keys(patch).length) jobs.push({ tbl: tbl, id: rec.id, patch: patch });
     });
   });
