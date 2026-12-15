@@ -1151,7 +1151,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
    anyone who loads the URL, logged in or not — Supabase RLS protects the *data*, nothing protects the
    *source*. Keep this to a bare version tag only. Full history now lives outside the shipped app
    (private docs), never here. */
-var APP_VERSION = 'v5.256.0';
+var APP_VERSION = 'v5.257.0';
 
 /* ---------- Spiro theme (light / lamplit-library night) ---------- */
 function applySpiroTheme(t) {
@@ -6293,7 +6293,7 @@ function renderStats() {
     [open, 'To-dos', 'todos'],
     [hot, 'Hot leads', 'hot'],
     [DATA.buyers.length, 'Buyers', 'buyers'],
-    [DATA.listings.length, 'Listings', 'listings']
+    [DATA.listings.filter(isShownListing).length, 'Listings', 'listings']
   ];
   document.getElementById('stats').innerHTML = s.map(function (x) {
     return '<div class="stat" onclick="jumpStat(' + "'" + x[2] + "'" + ')"><div class="num">' + x[0] + '</div><div class="lbl">' + x[1] + '</div></div>';
@@ -6685,7 +6685,8 @@ function renderQueue() {
   if (!h) h = '<div class="empty">All clear. Nothing due.</div>';
   /* Prepend, not append: a dark feed outranks any individual to-do, because it means the rest
      of this list may itself be incomplete. */
-  h = feedHealthHtml() + addrCandidatesHtml() + dupContactsHtml() + h;
+  /* v5.257.0: the Automation health block (job names, http codes) no longer shows on Today. Real alarms still reach N through the plain-English "Needs fixing" line (renderSystemLine / systemLineHtml). */
+  h = addrCandidatesHtml() + dupContactsHtml() + h;
   if (DATA.graveyard.length) {
     h += '<button class="quiet" onclick="toggleGraveyard()">&#129702; Graveyard · ' + DATA.graveyard.length + ' auto-archived</button>';
     if (gShow) {
@@ -14390,7 +14391,8 @@ async function fetchOffMarket(force) {
   OM.loading = true;
   try {
     var all = [], from = 0, step = 1000;
-    for (var guard = 0; guard < 5; guard++) {
+    /* v5.257.0: page until a short page comes back (was a 5-page guard that silently dropped rows past 5,000). 200 pages = hard stop, never an endless loop. */
+    for (var guard = 0; guard < 200; guard++) {
       var r = await withTimeout(sb.from('off_market_listings').select(OM_COLS).order('id', { ascending: true }).range(from, from + step - 1), 20000, { error: { message: 'timeout' }, data: null });
       if (r.error || !r.data) { OM.err = (r.error && r.error.message) || 'no data'; OM.loading = false; omRender(); return; }
       all = all.concat(r.data);
@@ -14453,7 +14455,7 @@ function omAgentLabel(r) { /* Rebingy rows carry the agent's EMAIL in list_agent
   return r.list_agent || '';
 }
 function omHere(r) { return [r.neighborhood, r.city].filter(function (x, i, a) { return x && a.indexOf(x) === i; }).join(', '); }
-function omSrcLabel(r) { return r.source === 'rebingy' ? 'Pocket' : r.source === 'tan' ? 'TAN' : (r.source || ''); }
+function omSrcLabel(r) { return r.source === 'rebingy' ? 'Pocket' : r.source === 'tan' ? 'TAN' : r.source === 'mls_lease' ? 'MLS lease' : String(r.source || '').replace(/_/g, ' '); }
 function omStatusLabel(r) {
   var s = omState(r);
   if (s === 'expired') return 'Expired';
@@ -14476,6 +14478,7 @@ function omRows() {
   var rows = OM.rows.filter(omMatches);
   if (OM.seg === 'pocket') rows = rows.filter(function (r) { return r.source === 'rebingy'; });
   else if (OM.seg === 'tan') rows = rows.filter(function (r) { return r.source === 'tan'; });
+  else if (OM.seg === 'lease') rows = rows.filter(function (r) { return r.source === 'mls_lease'; });
   if (OM.stat === 'live') rows = rows.filter(function (r) { return omState(r) === 'live'; });
   else if (OM.stat === 'notlive') rows = rows.filter(function (r) { return omState(r) !== 'live'; });
   if (OM.addr === 'known') rows = rows.filter(function (r) { return !r.address_withheld; });
@@ -14521,7 +14524,7 @@ function omRowHtml(r, opts) {
   var agentLine = [agent, r.brokerage].filter(Boolean).join(' · ');
   var det = '';
   function line(k, v) { return v ? '<div class="om-kv"><span>' + esc(k) + '</span><span>' + esc(v) + '</span></div>' : ''; }
-  det += line('Source', r.source === 'rebingy' ? 'Rebingy pocket listing' : r.source === 'tan' ? 'TAN broadcast' : r.source);
+  det += line('Source', r.source === 'rebingy' ? 'Rebingy pocket listing' : r.source === 'tan' ? 'TAN broadcast' : r.source === 'mls_lease' ? 'MLS lease' : String(r.source || '').replace(/_/g, ' '));
   det += line('Status', (r.status_raw || r.status || '') + (st !== 'live' ? '' : ''));
   det += line('Listed', r.list_date ? fmtDate(omIso(r.list_date)) : '');
   det += line('Expires', r.listing_expires ? fmtDate(omIso(r.listing_expires)) : '');
@@ -14623,9 +14626,10 @@ function omRender() {
   }
   function seg(k, lab, n) { return '<span class="filter-chip om-seg' + (OM.seg === k ? ' on' : '') + '" onclick="omSet(\'seg\',\'' + k + '\')">' + lab + (n != null ? ' ' + n : '') + '</span>'; }
   var pocketN = OM.rows.filter(function (r) { return r.source === 'rebingy'; }).length;
-  var tanN = OM.rows.length - pocketN;
+  var tanN = OM.rows.filter(function (r) { return r.source === 'tan'; }).length;
+  var leaseN = OM.rows.filter(function (r) { return r.source === 'mls_lease'; }).length;
   var dateN = OM.rows.filter(function (r) { return r.expected_mls_date; }).length;
-  var h = '<div class="chip-row">' + seg('all', 'All', OM.rows.length) + seg('pocket', 'Pockets', pocketN) + seg('tan', 'TAN', tanN) + seg('debut', 'MLS debuts', dateN) + '</div>';
+  var h = '<div class="chip-row">' + seg('all', 'All', OM.rows.length) + seg('pocket', 'Pockets', pocketN) + seg('tan', 'TAN', tanN) + (leaseN ? seg('lease', 'Leases', leaseN) : '') + seg('debut', 'MLS debuts', dateN) + '</div>';
   h += '<div class="om-bar"><input type="search" id="om-q" placeholder="Search area, street, agent&hellip;" value="' + esc(OM.q) + '" oninput="omQ(this.value)" autocomplete="off">';
   function sel(key, opts) {
     return '<select class="om-sel" aria-label="' + key + '" onchange="omSet(\'' + key + '\',this.value)">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (OM[key] === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>';
@@ -15512,7 +15516,9 @@ function isDocAnchorTx(t) {
   if (t.contract_price_num > 0 || String(t.contract_price || '').trim()) return false;
   return !!(t.extra && t.extra.reconstructed);
 }
-function isLiveEscrowTx(t) { return !isPastTx(t) && !isDocAnchorTx(t); }
+/* v5.257.0: a lost offer (status Lost / extra.outcome lost_offer) is not an escrow. */
+function isLostTx(t) { return !!t && (/^lost/i.test(String(t.status || '').trim()) || !!(t.extra && t.extra.outcome === 'lost_offer')); }
+function isLiveEscrowTx(t) { return !isPastTx(t) && !isDocAnchorTx(t) && !isLostTx(t); }
 /* Lease listings (2026-09-09): a listing can be a Sale or a Lease. Lease price is per month and is
    shown with "/mo"; lease listings stay out of purchase-buyer matching (DB side) and out of sale-only
    surfaces here. isLease() tolerates the older rows that have no listing_type. */
@@ -15529,11 +15535,13 @@ function listingStatusRank(status) {
   var r = LISTING_STATUS_ORDER[status];
   return r == null ? 99 : r;
 }
+/* v5.257.0: the one definition of a row in the Listings list; chip, stat tile and list all use it. */
+function isShownListing(l) { return !isPrepListing(l) && !isClosedListing(l); }
 function setPropSeg(s) { propSeg = s; openRids = {}; renderTabs(); renderBrowse(); }
 function propNav() {
   function seg(k, lab, n) { return '<span class="filter-chip" onclick="setPropSeg(\'' + k + '\')" style="cursor:pointer;' + (propSeg === k ? 'font-weight:600;border-color:var(--ink);' : '') + '">' + lab + (n != null ? ' ' + n : '') + '</span>'; }
   var prepN = (DATA.listings || []).filter(isPrepListing).length;
-  var activeN = (DATA.listings || []).filter(function (l) { return !isPrepListing(l); }).length;
+  var activeN = (DATA.listings || []).filter(isShownListing).length;
   var escN = (DATA.transactions || []).filter(isLiveEscrowTx).length;
   var pastN = (DATA.transactions || []).filter(isPastTx).length;
   var docN = (DATA.transactions || []).filter(isDocAnchorTx).length;
@@ -15751,7 +15759,8 @@ function renderLeadsGrouped(rows, q, chip, dupBanner) {
 /* ---------- Prospect triage: pursue / pass / review, with quick filters + propensity sort ---------- */
 var prospectSeg = 'new';                 /* 'new' (to review) | 'pursue' | 'pass' */
 var prospectFilters = { probate: false, absentee: false, clean: false, walk: false, underbuilt: false, Hot: false, Warm: false, Cold: false };
-function triageOf(x) { return (x.extra && x.extra.triage) || 'new'; }
+/* v5.257.0: only pursue / pass are decisions; anything else (new, watch, unknown) is still To review, so the three segments always add up. */
+function triageOf(x) { var t = x.extra && x.extra.triage; return (t === 'pursue' || t === 'pass') ? t : 'new'; }
 function propScore(x) { var e = x.extra || {}; return Number(e.sell_propensity || 0); }
 function propValue(x) { var e = x.extra || {}; return Number(e.est_value || 0); }
 /* Propensity display (2026-07-24, "AI ADOPT #2" per the roadmap -- a thin consume-the-score
@@ -18451,7 +18460,7 @@ function renderBrowse() {
     if (propSeg === 'docs' && !(DATA.transactions || []).some(isDocAnchorTx)) propSeg = 'escrow';
     rowTable = (propSeg === 'active' || propSeg === 'prep') ? 'listings' : 'transactions';
     rows = (propSeg === 'prep') ? (DATA.listings || []).filter(isPrepListing)
-         : (propSeg === 'active') ? (DATA.listings || []).filter(function (l) { return !isPrepListing(l) && !isClosedListing(l); })
+         : (propSeg === 'active') ? (DATA.listings || []).filter(isShownListing)
          : (propSeg === 'escrow') ? (DATA.transactions || []).filter(isLiveEscrowTx)
          : (propSeg === 'docs') ? (DATA.transactions || []).filter(isDocAnchorTx)
                                     .sort(function (a, b) { return String(a.address || '').localeCompare(String(b.address || '')); })
