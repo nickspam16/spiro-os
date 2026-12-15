@@ -236,7 +236,7 @@
       s.unchanged = Math.max(0, s.unchanged - carry.added - carry.changed);
       s.added += carry.added; s.changed += carry.changed;
       l.carry = s.error ? { added: s.added, changed: s.changed } : null;
-      api.last = api.last.filter(function (x) { return x.file !== l.name; });
+      api.last = (api.last || []).filter(function (x) { return x.file !== l.name; });
       api.last.push({ file: s.file, run_tag: s.run_tag, listings: s.listings, added: s.added, changed: s.changed, unchanged: s.unchanged, run_total: s.run_total, error: s.error });
       if (s.error) {
         l.state = 'error'; l.text = s.error; l.retry = true;
