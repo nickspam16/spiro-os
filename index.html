@@ -1151,7 +1151,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
    anyone who loads the URL, logged in or not — Supabase RLS protects the *data*, nothing protects the
    *source*. Keep this to a bare version tag only. Full history now lives outside the shipped app
    (private docs), never here. */
-var APP_VERSION = 'v5.257.0';
+var APP_VERSION = 'v5.258.0';
 
 /* ---------- Spiro theme (light / lamplit-library night) ---------- */
 function applySpiroTheme(t) {
@@ -15518,6 +15518,17 @@ function isDocAnchorTx(t) {
 }
 /* v5.257.0: a lost offer (status Lost / extra.outcome lost_offer) is not an escrow. */
 function isLostTx(t) { return !!t && (/^lost/i.test(String(t.status || '').trim()) || !!(t.extra && t.extra.outcome === 'lost_offer')); }
+/* v5.258.0 (N 12/14: "lost offers lane should be invisible but able to be viewed or turned on by will"):
+   the Lost offers lane is hidden by default; one small link in the Listings chips turns it on or off,
+   remembered on this device. It is never counted in any other chip or tile. */
+function isLostLaneTx(t) { return isLostTx(t) && !isPastTx(t) && !isDocAnchorTx(t); }
+function lostLaneOn() { try { return localStorage.getItem('spiro_show_lost') === '1'; } catch (e) { return false; } }
+function setLostLane(on) {
+  try { if (on) localStorage.setItem('spiro_show_lost', '1'); else localStorage.removeItem('spiro_show_lost'); } catch (e) { /* silent-ok: preference just isn't remembered */ }
+  if (!on && propSeg === 'lost') propSeg = 'escrow';
+  renderTabs(); renderBrowse();
+}
+function lostTxDate(t) { return (t && (t.escrow_open_date || t.closing_date || (t.extra && t.extra.lost_date) || t.created_at)) || ''; }
 function isLiveEscrowTx(t) { return !isPastTx(t) && !isDocAnchorTx(t) && !isLostTx(t); }
 /* Lease listings (2026-09-09): a listing can be a Sale or a Lease. Lease price is per month and is
    shown with "/mo"; lease listings stay out of purchase-buyer matching (DB side) and out of sale-only
@@ -15554,7 +15565,9 @@ function propNav() {
     + '<span class="filter-chip" onclick="menuGoOffMarket()" style="cursor:pointer;">Off-market' + (OM.rows.length ? ' ' + OM.rows.length : '') + ' &rsaquo;</span>'
     /* Only rendered when the bucket is non-empty — once Nick has triaged them the chip disappears
        on its own rather than sitting there forever as an empty fifth tab. */
-    + (docN ? seg('docs', 'Unconfirmed', docN) : '') + '</div>';
+    + (docN ? seg('docs', 'Unconfirmed', docN) : '')
+    + (lostLaneOn() ? seg('lost', 'Lost offers', (DATA.transactions || []).filter(isLostLaneTx).length) : '')
+    + '<span class="hint" onclick="setLostLane(' + (lostLaneOn() ? 'false' : 'true') + ')" style="cursor:pointer;text-decoration:underline;margin-left:6px;font-size:12px;">' + (lostLaneOn() ? 'Hide lost offers' : 'Show lost offers') + '</span></div>';
 }
 function setTab(t) {
   /* 2026-07-23: switching tabs can be triggered from inside a panel now too (e.g. "Who to call"'s
@@ -18457,11 +18470,14 @@ function renderBrowse() {
        triage the last unconfirmed row and the Unconfirmed chip correctly disappears, but propSeg
        was still 'docs' — an empty list, an explanation of a bucket with nothing in it, and no chip
        highlighted to tap back from). Fall through to Escrows, which is where they were headed. */
+    if (propSeg === 'lost' && !lostLaneOn()) propSeg = 'escrow';
     if (propSeg === 'docs' && !(DATA.transactions || []).some(isDocAnchorTx)) propSeg = 'escrow';
     rowTable = (propSeg === 'active' || propSeg === 'prep') ? 'listings' : 'transactions';
     rows = (propSeg === 'prep') ? (DATA.listings || []).filter(isPrepListing)
          : (propSeg === 'active') ? (DATA.listings || []).filter(isShownListing)
          : (propSeg === 'escrow') ? (DATA.transactions || []).filter(isLiveEscrowTx)
+         : (propSeg === 'lost') ? (DATA.transactions || []).filter(isLostLaneTx)
+                                    .sort(function (a, b) { return String(lostTxDate(b)).localeCompare(String(lostTxDate(a))); })
          : (propSeg === 'docs') ? (DATA.transactions || []).filter(isDocAnchorTx)
                                     .sort(function (a, b) { return String(a.address || '').localeCompare(String(b.address || '')); })
          : (DATA.transactions || []).filter(isPastTx);
@@ -18569,6 +18585,11 @@ function renderBrowse() {
          tell one from another (the same nameless-row problem the Market tab had). Substitute the
          only facts these rows actually carry: how many documents are filed here and when the last
          one was signed — which is also exactly what Nick needs to recognise the deal. */
+      if (propSeg === 'lost') {
+        var ld = lostTxDate(x);
+        sub = [x.client_name, ld ? fmtDate(String(ld).slice(0, 10)) : ''].filter(Boolean).join(' · ');
+        det = x.notes || '';
+      }
       if (propSeg === 'docs') {
         var envs = (DATA.esign_envelopes || []).filter(function (e) { return String(e.transaction_id) === String(x.id); });
         var lastDoc = envs.map(function (e) { return String(e.completed_at || ''); }).sort().pop() || '';
