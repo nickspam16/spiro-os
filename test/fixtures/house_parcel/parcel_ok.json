@@ -1,0 +1,106 @@
+{
+    "state": "ok",
+    "address": "1605 Lindamere Pl",
+    "parcels": [
+        {
+            "ain": "4370010020",
+            "data": {
+                "ain": "4370010020",
+                "beds": 5,
+                "zone": null,
+                "baths": 5,
+                "lot_sqft": 15782,
+                "base_year": 2006,
+                "roll_year": "2026",
+                "year_built": 1965,
+                "owned_years": 21.0,
+                "building_sqft": 4502,
+                "assessed_total": 4080710,
+                "changed_hands_to": "2006-06-30",
+                "changed_hands_from": "2005-07-01"
+            },
+            "link": "house_record",
+            "facts": [
+                {
+                    "key": "parcel_number",
+                    "known": true,
+                    "label": "Parcel number",
+                    "value": "4370-010-020"
+                },
+                {
+                    "key": "lot_size",
+                    "known": true,
+                    "label": "Lot size",
+                    "value": "15,782 sq ft (0.36 acres)"
+                },
+                {
+                    "key": "year_built",
+                    "known": true,
+                    "label": "Year built",
+                    "value": "1965"
+                },
+                {
+                    "key": "use",
+                    "known": true,
+                    "label": "Use",
+                    "value": "Residential · Single"
+                },
+                {
+                    "key": "beds_baths",
+                    "known": true,
+                    "label": "Beds / baths",
+                    "value": "5 bed / 5 bath"
+                },
+                {
+                    "key": "home_size",
+                    "known": true,
+                    "label": "Home size",
+                    "value": "4,502 sq ft"
+                },
+                {
+                    "key": "assessed_value",
+                    "note": "Land $2,611,637 · building $1,469,073",
+                    "known": true,
+                    "label": "Assessed value",
+                    "value": "$4,080,710 (2026 tax roll)"
+                },
+                {
+                    "key": "last_changed_hands",
+                    "note": "County estimate from the tax roll. The county record carries no sale date or price.",
+                    "known": true,
+                    "label": "Last changed hands",
+                    "value": "Between Jul 2005 and Jun 2006"
+                },
+                {
+                    "key": "zoning",
+                    "known": false,
+                    "label": "Zoning",
+                    "value": "Not on file yet"
+                }
+            ],
+            "county_address": "1605 LINDAMERE PL, LOS ANGELES CA",
+            "county_checked": "2026-09-12"
+        }
+    ],
+    "apn_note": null,
+    "apn_on_file": "4370-010-020",
+    "empty_facts": null,
+    "house_facts": [
+        {
+            "key": "owner",
+            "note": "Public record, Mar 4, 2021",
+            "known": true,
+            "label": "Owner of record",
+            "value": "TEST OWNER"
+        },
+        {
+            "key": "owned_for",
+            "note": "County estimate: last changed hands between Jul 2005 and Jun 2006.",
+            "known": true,
+            "label": "Owned for",
+            "value": "About 21 years"
+        }
+    ],
+    "property_id": "64e91e25-e6d9-4c25-b421-9af18a5a81a6",
+    "parcel_count": 1
+}

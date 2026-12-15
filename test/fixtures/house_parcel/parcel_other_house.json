@@ -1,0 +1,85 @@
+{
+    "state": "no_parcel",
+    "address": "7 Other Ln",
+    "parcels": [
+    ],
+    "apn_note": {
+        "kind": "other_house",
+        "text": "Parcel number on file (4370-010-020) belongs to a different house: 1605 Lindamere Pl.",
+        "address": "1605 Lindamere Pl",
+        "property_id": "64e91e25-e6d9-4c25-b421-9af18a5a81a6"
+    },
+    "apn_on_file": "4370-010-020",
+    "empty_facts": [
+        {
+            "key": "parcel_number",
+            "known": false,
+            "label": "Parcel number",
+            "value": "Not on county record"
+        },
+        {
+            "key": "lot_size",
+            "known": false,
+            "label": "Lot size",
+            "value": "Not on county record"
+        },
+        {
+            "key": "year_built",
+            "known": false,
+            "label": "Year built",
+            "value": "Not on county record"
+        },
+        {
+            "key": "use",
+            "known": false,
+            "label": "Use",
+            "value": "Not on county record"
+        },
+        {
+            "key": "beds_baths",
+            "known": false,
+            "label": "Beds / baths",
+            "value": "Not on county record"
+        },
+        {
+            "key": "home_size",
+            "known": false,
+            "label": "Home size",
+            "value": "Not on county record"
+        },
+        {
+            "key": "assessed_value",
+            "known": false,
+            "label": "Assessed value",
+            "value": "Not on county record"
+        },
+        {
+            "key": "last_changed_hands",
+            "known": false,
+            "label": "Last changed hands",
+            "value": "Not on county record"
+        },
+        {
+            "key": "zoning",
+            "known": false,
+            "label": "Zoning",
+            "value": "Not on file yet"
+        }
+    ],
+    "house_facts": [
+        {
+            "key": "owner",
+            "known": false,
+            "label": "Owner of record",
+            "value": "Not on file yet"
+        },
+        {
+            "key": "owned_for",
+            "known": false,
+            "label": "Owned for",
+            "value": "Not on county record"
+        }
+    ],
+    "property_id": "11111111-1111-1111-1111-111111111111",
+    "parcel_count": 0
+}

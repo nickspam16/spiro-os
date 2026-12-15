@@ -204,6 +204,17 @@
 #panel-slot .flabel span{letter-spacing:0;text-transform:none;font-weight:400;font-size:12.5px}
 #panel-slot .card{font-size:15px;line-height:1.55}
 #panel-slot .hint{font-size:13px}
+/* House page > Parcel (v5.259.0): spaced taupe labels, serif values, hairlines between parcels; one column, label above value, so it never scrolls sideways. */
+.hp-parcel{padding:4px 0 8px;border-bottom:1px solid var(--line)}
+.hp-ph{font-size:12.5px;color:var(--faint);padding:10px 0 2px;overflow-wrap:anywhere}
+.hp-row{padding:9px 0;min-width:0}
+.hp-l{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);font-weight:600}
+.hp-v{font-family:var(--serif);font-size:17px;color:var(--ink);line-height:1.4;margin-top:2px;overflow-wrap:anywhere}
+.hp-v.hp-unk{color:var(--faint)}
+.hp-n{font-size:12.5px;color:var(--faint);margin-top:2px;line-height:1.5;overflow-wrap:anywhere}
+.hp-warn{font-size:13.5px;color:var(--clay);line-height:1.5;padding:10px 0;overflow-wrap:anywhere}
+.hp-warn a{color:var(--clay);text-decoration:underline;display:inline-block;min-height:44px;line-height:44px}
+.hp-foot{font-size:12px;color:var(--faint);padding:10px 0 2px}
 .row{padding:15px 18px}
 .row .r1{font-size:16px}
 .row .r2{font-size:13px;margin-top:4px;font-weight:400;color:var(--ink-dim)}
@@ -1151,7 +1162,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
    anyone who loads the URL, logged in or not — Supabase RLS protects the *data*, nothing protects the
    *source*. Keep this to a bare version tag only. Full history now lives outside the shipped app
    (private docs), never here. */
-var APP_VERSION = 'v5.258.0';
+var APP_VERSION = 'v5.259.0';
 
 /* ---------- Spiro theme (light / lamplit-library night) ---------- */
 function applySpiroTheme(t) {
@@ -6715,11 +6726,15 @@ function findFu(id) { var f = null; DATA.followups.forEach(function (x) { if (x.
 /* Event bus: every meaningful action appends to the immutable cloud event log (fire-and-forget). */
 function logEvent(entityType, entityId, eventType, summary, meta) {
   try {
-    sb.from('events').insert({
+    var row = {
       entity_type: entityType, entity_id: entityId ? String(entityId) : null,
       event_type: eventType, actor: 'nick', source: 'pwa',
       summary: String(summary || '').slice(0, 200), meta: meta || {}
-    }).then(function () {});
+    };
+    /* v5.259.0: a caller that already knows the house passes meta.property_id, and the row carries it in its own column, so the events
+       trigger never has to guess the house from address text. No other caller passes it, so no other row changes. */
+    if (meta && meta.property_id) row.property_id = String(meta.property_id);
+    sb.from('events').insert(row).then(function () {});
   } catch (e) { reportError('logEvent', e, {toast:false}); }
 }
 async function fuDone(btn) {
@@ -11726,14 +11741,12 @@ function menuShowPhotos() { openPanel('photos-card'); if (PHOTOS) renderPhotos()
    'posted', and writes the tll.post signal. Nothing here touches Instagram. */
 /* HOUSE PAGE (2026-09-10): one place every address opens. fn_house_memory + fn_house_timeline over the
    property spine — what Nick sold/listed here, buyers who wanted it, market history, the hero row and
-   Canyon Line posts, the prospect, and the full timeline. Any address in the app should route here. */
-async function openHousePage(address) {
-  if (!address) return; openPanel('house-card');
-  var t = document.getElementById('house-title'), b = document.getElementById('house-body');
-  t.textContent = String(address).split(',')[0]; b.innerHTML = '<div class="empty">Loading&hellip;</div>';
-  var mem = await sb.rpc('fn_house_memory', { p_address: address }); var tl = await sb.rpc('fn_house_timeline', { p_address: address });
-  var m = (mem.data || {}), rows = tl.data || [];
-  var html = '';
+   Canyon Line posts, the prospect, and the full timeline. Any address in the app should route here.
+   v5.259.0 (packet house_parcel): with switch house_parcel ON the page opens by the house RECORD (id) and adds a Parcel
+   section (county facts, ready-to-show from fn_house_parcel). OFF = openHousePageLegacy, the page exactly as before. */
+function houseParcelOn() { return !!(window.SWITCHES && window.SWITCHES.house_parcel === true); }
+function openHousePage(address) { return openHouse(null, address); }
+function houseMemoryHtml(m) {
   var sold = m.nick_sold || [], listed = m.nick_listed || [], buyers = m.buyers_who_wanted_it || [], mh = m.market_history || [];
   var facts = [];
   if (sold.length) facts.push('<b>You sold this</b> — ' + sold.map(function (x) { return esc((x.side || '') + (x.closed ? ' · ' + fmtDate(String(x.closed)) : '') + (x.price ? ' · $' + Number(x.price).toLocaleString() : '')); }).join('; '));
@@ -11742,10 +11755,115 @@ async function openHousePage(address) {
   if (mh.length) facts.push('Market: ' + mh.slice(0, 4).map(function (x) { return esc((x.type || '') + (x.date ? ' ' + fmtDate(String(x.date)) : '') + (x.price ? ' $' + Number(x.price).toLocaleString() : '')); }).join(' · '));
   if (m.hero) facts.push('Canyon Line: ' + esc((m.hero.architect ? 'by ' + m.hero.architect + ' · ' : '') + ((m.hero.styles || []).join(', ') || '') + (m.hero.vault ? ' · vault' : '') + ' · ' + (m.hero.posted || 0) + ' post' + ((m.hero.posted || 0) === 1 ? '' : 's')));
   if (m.prospect) facts.push('Prospect: ' + esc((m.prospect.status || '') + (m.prospect.owner ? ' · ' + m.prospect.owner : '') + (m.prospect.tier ? ' · ' + m.prospect.tier : '')) + ' <a href="javascript:void(0)" onclick="jumpToRecord(\'prospects\',\'' + escJs(String(m.prospect.id)) + '\')">open</a>');
-  html += '<div class="flabel">Memory</div>' + (facts.length ? facts.map(function (f) { return '<div class="qi"><div class="txt"><div class="t1">' + f + '</div></div></div>'; }).join('') : '<div class="hint">Nothing on record for this house yet. It starts remembering the moment anything happens here.</div>');
-  html += '<div class="flabel" style="margin-top:14px;">Timeline</div>' + (rows.length ? rows.slice(0, 60).map(function (r) { return '<div class="qi"><div class="txt"><div class="t1">' + esc(r.detail || r.kind) + '</div><div class="t2">' + esc(r.ts ? fmtDate(String(r.ts).slice(0, 10)) : '') + ' · ' + esc(r.kind) + '</div></div></div>'; }).join('') : '<div class="hint">No events yet.</div>');
+  return '<div class="flabel">Memory</div>' + (facts.length ? facts.map(function (f) { return '<div class="qi"><div class="txt"><div class="t1">' + f + '</div></div></div>'; }).join('') : '<div class="hint">Nothing on record for this house yet. It starts remembering the moment anything happens here.</div>');
+}
+function houseTimelineHtml(rows) {
+  return '<div class="flabel" style="margin-top:14px;">Timeline</div>' + (rows.length ? rows.slice(0, 60).map(function (r) { return '<div class="qi"><div class="txt"><div class="t1">' + esc(r.detail || r.kind) + '</div><div class="t2">' + esc(r.ts ? fmtDate(String(r.ts).slice(0, 10)) : '') + ' · ' + esc(r.kind) + '</div></div></div>'; }).join('') : '<div class="hint">No events yet.</div>');
+}
+async function openHousePageLegacy(address) {
+  if (!address) return; openPanel('house-card');
+  var t = document.getElementById('house-title'), b = document.getElementById('house-body');
+  t.textContent = String(address).split(',')[0]; b.innerHTML = '<div class="empty">Loading&hellip;</div>';
+  var mem = await sb.rpc('fn_house_memory', { p_address: address }); var tl = await sb.rpc('fn_house_timeline', { p_address: address });
+  var m = (mem.data || {}), rows = tl.data || [];
+  var html = '';
+  html += houseMemoryHtml(m);
+  html += houseTimelineHtml(rows);
   b.innerHTML = html;
   logEvent('properties', m.property_id || '', 'house.opened', 'Opened house page: ' + String(address).split(',')[0]);
+}
+/* ---- house_parcel (switch ON): open by house id; address text only finds candidates and never merges ---- */
+var HOUSE_SEQ = 0; /* a later open wins: a slow earlier answer never paints over it */
+async function houseRpc(name, args) {
+  try { var r = await sb.rpc(name, args); return (r && typeof r === 'object') ? r : { data: null, error: { message: 'no answer' } }; }
+  catch (e) { return { data: null, error: { message: String((e && e.message) || e) } }; }
+}
+async function openHouse(pid, address) {
+  if (!houseParcelOn()) return openHousePageLegacy(address);
+  pid = pid ? String(pid) : ''; address = address ? String(address) : '';
+  if (!pid && !address) return;
+  openPanel('house-card');
+  var seq = ++HOUSE_SEQ, t = document.getElementById('house-title'), b = document.getElementById('house-body');
+  t.textContent = address ? address.split(',')[0] : 'House'; b.innerHTML = '<div class="empty">Loading&hellip;</div>';
+  var via = 'id';
+  if (!pid) {
+    via = 'address';
+    var c = await houseRpc('fn_house_candidates', { p_address: address });
+    if (seq !== HOUSE_SEQ) return; /* silent-ok: a newer open of the house page replaced this one; it paints instead */
+    var cd = c.data || {};
+    if (c.error || !cd.state) { b.innerHTML = '<div class="hint">Couldn\'t look up that address.</div><button class="qbtn" style="min-height:44px;margin-top:10px;" onclick="openHouse(\'\',\'' + escJs(address) + '\')">Retry</button>'; return; }
+    if (cd.state === 'none') { b.innerHTML = '<div class="hint">No house record for this address yet.</div>'; return; }
+    if (cd.state === 'several') {
+      var cs = Array.isArray(cd.candidates) ? cd.candidates : [];
+      b.innerHTML = '<div class="hint">' + cs.length + ' houses match this address. Pick the one you mean.</div>' + cs.map(function (x) {
+        var sub = [x.area, x.zip].filter(Boolean).join(' · ');
+        return '<div class="qi hp-pick" role="button" tabindex="0" style="min-height:44px;cursor:pointer;" onclick="openHouse(\'' + escJs(String(x.property_id)) + '\',\'' + escJs(x.address || '') + '\')"><div class="txt"><div class="t1">' + esc(x.address || '') + '</div>' + (sub ? '<div class="t2">' + esc(sub) + '</div>' : '') + '</div></div>';
+      }).join('');
+      return;
+    }
+    pid = String(cd.property_id || '');
+    if (!pid) { b.innerHTML = '<div class="hint">No house record for this address yet.</div>'; return; }
+  }
+  var rs = await Promise.all([houseRpc('fn_house_memory_id', { p_property_id: pid }), houseRpc('fn_house_timeline_id', { p_property_id: pid }), houseRpc('fn_house_parcel', { p_property_id: pid })]);
+  if (seq !== HOUSE_SEQ) return; /* silent-ok: a newer open of the house page replaced this one; it paints instead */
+  var mem = rs[0], tl = rs[1], pj = rs[2];
+  var m = (mem.data || {}), rows = Array.isArray(tl.data) ? tl.data : [];
+  var recAddr = m.address || address || 'House';
+  t.textContent = String(recAddr).split(',')[0];
+  var html = mem.error ? '<div class="flabel">Memory</div><div class="hint">Couldn\'t load this part.</div>' : houseMemoryHtml(m);
+  html += '<div id="hp-parcel">' + houseParcelHtml(pj.error ? null : pj.data, pid) + '</div>';
+  html += tl.error ? '<div class="flabel" style="margin-top:14px;">Timeline</div><div class="hint">Couldn\'t load this part.</div>' : houseTimelineHtml(rows);
+  b.innerHTML = html;
+  var ps = (!pj.error && pj.data && pj.data.state) ? pj.data.state : 'error';
+  logEvent('properties', pid, 'house.opened', 'Opened house page: ' + String(recAddr).split(',')[0], { property_id: pid, via: via, parcel: ps });
+}
+async function houseParcelRetry(pid) {
+  var el = document.getElementById('hp-parcel'); if (!el) return;
+  var seq = HOUSE_SEQ;
+  el.innerHTML = '<div class="flabel">Parcel</div><div class="hint">Loading&hellip;</div>';
+  var r = await houseRpc('fn_house_parcel', { p_property_id: pid });
+  if (seq !== HOUSE_SEQ) return; /* silent-ok: a newer open of the house page replaced this one; it paints instead */
+  el = document.getElementById('hp-parcel'); if (!el) return;
+  el.innerHTML = houseParcelHtml(r.error ? null : r.data, pid);
+}
+function houseParcelMore(btn) {
+  var more = btn && btn.previousElementSibling; if (more) more.style.display = ''; if (btn) btn.style.display = 'none';
+}
+/* One fact row. The server words every label and every "not known" value; this only lays them out. */
+function houseFactHtml(f) {
+  var val = (f && f.value != null && String(f.value).trim()) ? String(f.value) : 'Not on county record';
+  var known = !!(f && f.known === true);
+  return '<div class="hp-row"><div class="hp-l">' + esc((f && f.label) || '') + '</div><div class="hp-v' + (known ? '' : ' hp-unk') + '">' + esc(val) + '</div>' + (known && f.note ? '<div class="hp-n">' + esc(f.note) + '</div>' : '') + '</div>';
+}
+function houseParcelHtml(j, pid) {
+  var h = '<div class="flabel" style="margin-top:14px;">Parcel</div>';
+  if (!j || typeof j !== 'object' || j.error) {
+    return h + '<div class="hint">Couldn\'t load the parcel record.</div><button class="qbtn" style="min-height:44px;margin-top:10px;" onclick="houseParcelRetry(\'' + escJs(pid) + '\')">Retry</button>';
+  }
+  if (j.state === 'no_house') return h + '<div class="hint">No house record found.</div>';
+  var parcels = Array.isArray(j.parcels) ? j.parcels : [];
+  var checked = '';
+  if (!parcels.length) {
+    h += (Array.isArray(j.empty_facts) ? j.empty_facts : []).map(houseFactHtml).join('');
+  } else {
+    var one = function (p) {
+      var hd = (parcels.length > 1 && p.county_address) ? '<div class="hp-ph">' + esc(p.county_address) + '</div>' : '';
+      return '<div class="hp-parcel">' + hd + (Array.isArray(p.facts) ? p.facts : []).map(houseFactHtml).join('') + '</div>';
+    };
+    h += parcels.slice(0, 3).map(one).join('');
+    if (parcels.length > 3) h += '<div style="display:none;">' + parcels.slice(3).map(one).join('') + '</div><button class="qbtn" style="min-height:44px;margin:8px 0;" onclick="houseParcelMore(this)">Show ' + (parcels.length - 3) + ' more</button>';
+    var ds = parcels.map(function (p) { return p.county_checked; }).filter(Boolean).sort();
+    if (ds.length) { var d = String(ds[0]).split('-'); if (d.length === 3) checked = MO[+d[1] - 1] + ' ' + (+d[2]) + ', ' + d[0]; }
+  }
+  var hf = Array.isArray(j.house_facts) ? j.house_facts : [];
+  if (hf.length) h += '<div class="hp-parcel">' + hf.map(houseFactHtml).join('') + '</div>';
+  var an = j.apn_note;
+  if (an && an.text) {
+    if (an.kind === 'other_house' && an.property_id) h += '<div class="hp-warn">' + esc(an.text) + ' <a href="javascript:void(0)" onclick="openHouse(\'' + escJs(String(an.property_id)) + '\',\'' + escJs(an.address || '') + '\')">Open that house</a></div>';
+    else h += '<div class="hint">' + esc(an.text) + '</div>';
+  }
+  if (checked) h += '<div class="hp-foot">County record · checked ' + esc(checked) + '</div>';
+  return h;
 }
 var TCL_LAST = [];
 function menuShowContent() { openPanel('content-card'); setTimeout(function () { var q = document.getElementById('tcl-q'); if (q) q.focus(); }, 50); }
@@ -15631,7 +15749,7 @@ function renderListingPage() {
   });
   var counts = {}; Object.keys(groups).forEach(function (k) { counts[k] = groups[k].filter(function (n) { return n.nodeType === 1 && n.classList && n.classList.contains('flabel'); }).length; });
   if (!groups[LISTING_TAB] || (!groups[LISTING_TAB].length && LISTING_TAB !== 'overview')) LISTING_TAB = 'overview';
-  var h = '<div class="lphero"><div class="lphero-main"><h1 class="lpaddr">' + esc(x.address || 'Listing') + '</h1><div class="lpsub">' + esc(sub) + ' · <a href="javascript:void(0)" onclick="openHousePage(\'' + escJs(x.address || '') + '\')" title="Everything the OS remembers about this house">house memory</a></div></div><div class="lpprice">' + esc(listingPrice(x)) + (isLease(x) ? '' : '') + '</div></div>';
+  var h = '<div class="lphero"><div class="lphero-main"><h1 class="lpaddr">' + esc(x.address || 'Listing') + '</h1><div class="lpsub">' + esc(sub) + ' · <a href="javascript:void(0)" onclick="openHouse(\'' + escJs(x.property_id || '') + '\',\'' + escJs(x.address || '') + '\')" title="Everything the OS remembers about this house">house memory</a></div></div><div class="lpprice">' + esc(listingPrice(x)) + (isLease(x) ? '' : '') + '</div></div>';
   if (det) h += '<div class="lpnotes">' + esc(det) + '</div>';
   h += '<div id="listing-page-actions" class="lpactions"><button class="qbtn done" onclick="openListingPhotos(\'' + escJs(String(id)) + '\')">Photos &amp; staging</button><button class="qbtn" onclick="openFloorplansForListing(\'' + escJs(String(id)) + '\')">Floorplan</button><button class="qbtn" onclick="openInviteListForListing(\'' + escJs(String(id)) + '\')">Invite list</button></div>';
   h += '<div class="lptabs">' + LISTING_TAB_DEFS.map(function (d) { var k = d[0]; if (k !== 'overview' && !groups[k].length) return ''; return '<button class="lptab' + (LISTING_TAB === k ? ' on' : '') + '" onclick="LISTING_TAB=\'' + k + '\';renderListingPage()">' + d[1] + (k !== 'overview' && counts[k] ? ' <span class="lpn">' + counts[k] + '</span>' : '') + '</button>'; }).join('') + '</div>';

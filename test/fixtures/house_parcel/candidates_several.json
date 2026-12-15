@@ -1,0 +1,24 @@
+{
+ "state": "several",
+ "property_id": null,
+ "candidates": [
+  {
+   "property_id": "c1000000-0000-0000-0000-000000000001",
+   "address": "1501 N Beverly Dr",
+   "area": "Beverly Hills",
+   "zip": "90210"
+  },
+  {
+   "property_id": "c1000000-0000-0000-0000-000000000002",
+   "address": "1501 S Beverly Dr",
+   "area": "Beverly Hills",
+   "zip": "90212"
+  },
+  {
+   "property_id": "c1000000-0000-0000-0000-000000000003",
+   "address": "1501 Beverly Dr",
+   "area": "Los Angeles",
+   "zip": "90035"
+  }
+ ]
+}

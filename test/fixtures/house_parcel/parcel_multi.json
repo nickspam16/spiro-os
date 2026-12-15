@@ -1,0 +1,411 @@
+{
+    "state": "ok",
+    "address": "50 Multi Ct",
+    "parcels": [
+        {
+            "ain": "7000000001",
+            "data": {
+                "ain": "7000000001",
+                "beds": 2,
+                "zone": null,
+                "baths": 2,
+                "lot_sqft": 24005,
+                "base_year": 1975,
+                "roll_year": null,
+                "year_built": 1980,
+                "owned_years": null,
+                "building_sqft": 1800,
+                "assessed_total": 300,
+                "changed_hands_to": null,
+                "changed_hands_from": null
+            },
+            "link": "house_record",
+            "facts": [
+                {
+                    "key": "parcel_number",
+                    "known": true,
+                    "label": "Parcel number",
+                    "value": "7000-000-001"
+                },
+                {
+                    "key": "lot_size",
+                    "known": true,
+                    "label": "Lot size",
+                    "value": "24,005 sq ft (0.55 acres)"
+                },
+                {
+                    "key": "year_built",
+                    "known": true,
+                    "label": "Year built",
+                    "value": "1980"
+                },
+                {
+                    "key": "use",
+                    "known": true,
+                    "label": "Use",
+                    "value": "Condo · 3 units"
+                },
+                {
+                    "key": "beds_baths",
+                    "known": true,
+                    "label": "Beds / baths",
+                    "value": "2 bed / 2 bath"
+                },
+                {
+                    "key": "home_size",
+                    "known": true,
+                    "label": "Home size",
+                    "value": "1,800 sq ft"
+                },
+                {
+                    "key": "assessed_value",
+                    "known": true,
+                    "label": "Assessed value",
+                    "value": "$300 (tax roll year not stated)"
+                },
+                {
+                    "key": "last_changed_hands",
+                    "note": "County estimate from the tax roll. The county record carries no sale date or price.",
+                    "known": true,
+                    "label": "Last changed hands",
+                    "value": "Before 1976"
+                },
+                {
+                    "key": "zoning",
+                    "known": false,
+                    "label": "Zoning",
+                    "value": "No zoning source for this city yet"
+                }
+            ],
+            "county_address": "50 MULTI CT A, SANTA MONICA CA",
+            "county_checked": "2026-09-11"
+        },
+        {
+            "ain": "7000000002",
+            "data": {
+                "ain": "7000000002",
+                "beds": 2,
+                "zone": null,
+                "baths": 2,
+                "lot_sqft": 24005,
+                "base_year": null,
+                "roll_year": null,
+                "year_built": 1980,
+                "owned_years": null,
+                "building_sqft": 1800,
+                "assessed_total": 300,
+                "changed_hands_to": null,
+                "changed_hands_from": null
+            },
+            "link": "house_record",
+            "facts": [
+                {
+                    "key": "parcel_number",
+                    "known": true,
+                    "label": "Parcel number",
+                    "value": "7000-000-002"
+                },
+                {
+                    "key": "lot_size",
+                    "known": true,
+                    "label": "Lot size",
+                    "value": "24,005 sq ft (0.55 acres)"
+                },
+                {
+                    "key": "year_built",
+                    "known": true,
+                    "label": "Year built",
+                    "value": "1980"
+                },
+                {
+                    "key": "use",
+                    "known": true,
+                    "label": "Use",
+                    "value": "Condo"
+                },
+                {
+                    "key": "beds_baths",
+                    "known": true,
+                    "label": "Beds / baths",
+                    "value": "2 bed / 2 bath"
+                },
+                {
+                    "key": "home_size",
+                    "known": true,
+                    "label": "Home size",
+                    "value": "1,800 sq ft"
+                },
+                {
+                    "key": "assessed_value",
+                    "known": true,
+                    "label": "Assessed value",
+                    "value": "$300 (tax roll year not stated)"
+                },
+                {
+                    "key": "last_changed_hands",
+                    "known": false,
+                    "label": "Last changed hands",
+                    "value": "Not on county record"
+                },
+                {
+                    "key": "zoning",
+                    "known": false,
+                    "label": "Zoning",
+                    "value": "No zoning source for this city yet"
+                }
+            ],
+            "county_address": "50 MULTI CT B, SANTA MONICA CA",
+            "county_checked": "2026-09-11"
+        },
+        {
+            "ain": "7000000003",
+            "data": {
+                "ain": "7000000003",
+                "beds": 2,
+                "zone": null,
+                "baths": 2,
+                "lot_sqft": 24005,
+                "base_year": null,
+                "roll_year": null,
+                "year_built": 1980,
+                "owned_years": null,
+                "building_sqft": 1800,
+                "assessed_total": 300,
+                "changed_hands_to": null,
+                "changed_hands_from": null
+            },
+            "link": "house_record",
+            "facts": [
+                {
+                    "key": "parcel_number",
+                    "known": true,
+                    "label": "Parcel number",
+                    "value": "7000-000-003"
+                },
+                {
+                    "key": "lot_size",
+                    "known": true,
+                    "label": "Lot size",
+                    "value": "24,005 sq ft (0.55 acres)"
+                },
+                {
+                    "key": "year_built",
+                    "known": true,
+                    "label": "Year built",
+                    "value": "1980"
+                },
+                {
+                    "key": "use",
+                    "known": true,
+                    "label": "Use",
+                    "value": "Condo"
+                },
+                {
+                    "key": "beds_baths",
+                    "known": true,
+                    "label": "Beds / baths",
+                    "value": "2 bed / 2 bath"
+                },
+                {
+                    "key": "home_size",
+                    "known": true,
+                    "label": "Home size",
+                    "value": "1,800 sq ft"
+                },
+                {
+                    "key": "assessed_value",
+                    "known": true,
+                    "label": "Assessed value",
+                    "value": "$300 (tax roll year not stated)"
+                },
+                {
+                    "key": "last_changed_hands",
+                    "known": false,
+                    "label": "Last changed hands",
+                    "value": "Not on county record"
+                },
+                {
+                    "key": "zoning",
+                    "known": false,
+                    "label": "Zoning",
+                    "value": "No zoning source for this city yet"
+                }
+            ],
+            "county_address": "50 MULTI CT C, SANTA MONICA CA",
+            "county_checked": "2026-09-11"
+        },
+        {
+            "ain": "7000000004",
+            "data": {
+                "ain": "7000000004",
+                "beds": 2,
+                "zone": null,
+                "baths": 2,
+                "lot_sqft": 24005,
+                "base_year": null,
+                "roll_year": null,
+                "year_built": 1980,
+                "owned_years": null,
+                "building_sqft": 1800,
+                "assessed_total": 300,
+                "changed_hands_to": null,
+                "changed_hands_from": null
+            },
+            "link": "house_record",
+            "facts": [
+                {
+                    "key": "parcel_number",
+                    "known": true,
+                    "label": "Parcel number",
+                    "value": "7000-000-004"
+                },
+                {
+                    "key": "lot_size",
+                    "known": true,
+                    "label": "Lot size",
+                    "value": "24,005 sq ft (0.55 acres)"
+                },
+                {
+                    "key": "year_built",
+                    "known": true,
+                    "label": "Year built",
+                    "value": "1980"
+                },
+                {
+                    "key": "use",
+                    "known": true,
+                    "label": "Use",
+                    "value": "Condo"
+                },
+                {
+                    "key": "beds_baths",
+                    "known": true,
+                    "label": "Beds / baths",
+                    "value": "2 bed / 2 bath"
+                },
+                {
+                    "key": "home_size",
+                    "known": true,
+                    "label": "Home size",
+                    "value": "1,800 sq ft"
+                },
+                {
+                    "key": "assessed_value",
+                    "known": true,
+                    "label": "Assessed value",
+                    "value": "$300 (tax roll year not stated)"
+                },
+                {
+                    "key": "last_changed_hands",
+                    "known": false,
+                    "label": "Last changed hands",
+                    "value": "Not on county record"
+                },
+                {
+                    "key": "zoning",
+                    "known": false,
+                    "label": "Zoning",
+                    "value": "No zoning source for this city yet"
+                }
+            ],
+            "county_address": "50 MULTI CT D, SANTA MONICA CA",
+            "county_checked": "2026-09-11"
+        },
+        {
+            "ain": "7000000005",
+            "data": {
+                "ain": "7000000005",
+                "beds": 2,
+                "zone": null,
+                "baths": 2,
+                "lot_sqft": 24005,
+                "base_year": null,
+                "roll_year": null,
+                "year_built": 1980,
+                "owned_years": null,
+                "building_sqft": 1800,
+                "assessed_total": 300,
+                "changed_hands_to": null,
+                "changed_hands_from": null
+            },
+            "link": "house_record",
+            "facts": [
+                {
+                    "key": "parcel_number",
+                    "known": true,
+                    "label": "Parcel number",
+                    "value": "7000-000-005"
+                },
+                {
+                    "key": "lot_size",
+                    "known": true,
+                    "label": "Lot size",
+                    "value": "24,005 sq ft (0.55 acres)"
+                },
+                {
+                    "key": "year_built",
+                    "known": true,
+                    "label": "Year built",
+                    "value": "1980"
+                },
+                {
+                    "key": "use",
+                    "known": true,
+                    "label": "Use",
+                    "value": "Condo"
+                },
+                {
+                    "key": "beds_baths",
+                    "known": true,
+                    "label": "Beds / baths",
+                    "value": "2 bed / 2 bath"
+                },
+                {
+                    "key": "home_size",
+                    "known": true,
+                    "label": "Home size",
+                    "value": "1,800 sq ft"
+                },
+                {
+                    "key": "assessed_value",
+                    "known": true,
+                    "label": "Assessed value",
+                    "value": "$300 (tax roll year not stated)"
+                },
+                {
+                    "key": "last_changed_hands",
+                    "known": false,
+                    "label": "Last changed hands",
+                    "value": "Not on county record"
+                },
+                {
+                    "key": "zoning",
+                    "known": false,
+                    "label": "Zoning",
+                    "value": "No zoning source for this city yet"
+                }
+            ],
+            "county_address": "50 MULTI CT E, SANTA MONICA CA",
+            "county_checked": "2026-09-11"
+        }
+    ],
+    "apn_note": null,
+    "apn_on_file": null,
+    "empty_facts": null,
+    "house_facts": [
+        {
+            "key": "owner",
+            "known": false,
+            "label": "Owner of record",
+            "value": "Not on file yet"
+        },
+        {
+            "key": "owned_for",
+            "known": false,
+            "label": "Owned for",
+            "value": "Not on county record"
+        }
+    ],
+    "property_id": "44444444-4444-4444-4444-444444444444",
+    "parcel_count": 5
+}
