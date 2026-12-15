@@ -246,6 +246,10 @@
 .om-dayh.soon{color:var(--clay);border-bottom-color:var(--clay)}
 .om-dayh.hot{color:var(--paper);background:var(--clay);border-bottom:0;padding:8px 10px;border-radius:var(--radius)}
 .om-dayh.past{color:var(--muted);border-bottom-style:dashed}
+details.om-passed>summary{cursor:pointer;list-style:none}
+details.om-passed>summary::-webkit-details-marker{display:none}
+details.om-passed[open]>summary .om-chev{transform:rotate(90deg)}
+.om-chev{display:inline-block;transition:transform .15s;margin-right:6px}
 .om-date{font-size:11px;color:var(--muted)}
 .om-assigned{margin-top:6px;font-size:13.5px;color:var(--green);line-height:1.4;overflow-wrap:anywhere}
 .om-assign{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;font-size:14px;color:var(--green);border-color:var(--green)}
@@ -1147,7 +1151,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
    anyone who loads the URL, logged in or not — Supabase RLS protects the *data*, nothing protects the
    *source*. Keep this to a bare version tag only. Full history now lives outside the shipped app
    (private docs), never here. */
-var APP_VERSION = 'v5.254.0';
+var APP_VERSION = 'v5.255.0';
 
 /* ---------- Spiro theme (light / lamplit-library night) ---------- */
 function applySpiroTheme(t) {
@@ -14355,7 +14359,21 @@ function renderTabs() {
    Honesty rules, each from the brief: a withheld address says so (never blank); a lease is priced per
    month and labelled; expired / on hold / already-on-MLS rows stay visible but are labelled and dimmed
    so they cannot read as live pocket inventory. */
-var OM = { rows: [], at: 0, err: '', loading: false, seg: 'all', deal: 'all', stat: 'all', addr: 'all', sort: 'new', q: '', shown: 40 };
+var OM = { rows: [], at: 0, err: '', loading: false, seg: 'all', deal: 'all', stat: 'all', addr: 'all', sort: 'new', q: '', shown: 40, ds: null, dsTried: false, passedOpen: false };
+/* Dated items: one shared time state (2026-12-14). With switch date_state ON the MLS-debuts order and labels come from the server
+   (fn_date_state_debuts) and passed dates collapse under "Date passed - check"; OFF or any error = the old client-side date sort. */
+function dateStateOn() { return !!(window.SWITCHES && window.SWITCHES.date_state === true); }
+async function fetchDateState() {
+  OM.dsTried = true;
+  try {
+    var r = await withTimeout(sb.rpc('fn_date_state_debuts'), 15000, { error: { message: 'timeout' }, data: null });
+    if (r.error || !Array.isArray(r.data)) { OM.ds = null; reportError('fetchDateState', r.error || new Error('no data'), { toast: false }); return; }
+    var m = {};
+    r.data.forEach(function (x) { m[String(x.id)] = { state: x.time_state, key: Number(x.sort_key), label: x.age_label || '', delta: x.days_delta, backlog: !!x.backlog }; });
+    OM.ds = m;
+  } catch (e) { OM.ds = null; reportError('fetchDateState', e, { toast: false }); }
+  omRender();
+}
 var OM_COLS = 'id,source,deal_type,price_period,address,address_withheld,address_partial,property_id,city,neighborhood,zip,list_price,list_price_max,price_is_range,beds,baths,sqft,lot_sqft,property_type,status,status_raw,on_mls,expected_mls_date,list_agent,list_agent_phone,brokerage,list_date,listing_expires,description,image_count,first_image_url,parse_notes,first_seen_at';
 async function fetchOffMarket(force) {
   if (OM.loading) return;
@@ -14371,6 +14389,7 @@ async function fetchOffMarket(force) {
       from += step;
     }
     OM.rows = all; OM.at = Date.now(); OM.err = '';
+    if (dateStateOn()) { OM.dsTried = false; OM.ds = null; }   /* rows reloaded: refetch the server order */
   } catch (e) { OM.err = 'Couldn’t load'; reportError('fetchOffMarket', e, {toast:false}); }
   OM.loading = false;
   omRender();
@@ -14528,6 +14547,47 @@ function omToggle(domId) {
 /* The debut calendar: soonest first, grouped by day, imminent (within a week) called out. A date that has
    already passed is NOT dropped -- the listing should be public by now, so it goes first as "check MLS". */
 function omDebutHtml() {
+  if (dateStateOn()) {
+    if (!OM.ds && !OM.dsTried) { fetchDateState(); return '<div class="empty">Loading&hellip;</div>'; }
+    if (OM.ds) return omDebutHtmlServer();
+  }
+  return omDebutHtmlLegacy();
+}
+/* Server-ordered debut list: live debuts (today first, then soonest) with day headers; then ONE collapsed group for
+   dates that have passed without an MLS row (newest first); already-on-MLS rows last, collapsed. */
+function omDebutHtmlServer() {
+  var rows = OM.rows.filter(function (r) { return r.expected_mls_date && omMatches(r) && OM.ds[String(r.id)]; });
+  if (!rows.length) return '<div class="empty">No MLS debut dates match.</div>';
+  function ds(r) { return OM.ds[String(r.id)]; }
+  rows.sort(function (a, b) { return (ds(a).key - ds(b).key) || (Number(b.list_price) || 0) - (Number(a.list_price) || 0); });
+  var live = rows.filter(function (r) { var s = ds(r).state; return s === 'upcoming' || s === 'due_today'; });
+  var passed = rows.filter(function (r) { var s = ds(r).state; return s === 'lapsed' || s === 'expired' || s === 'overdue'; });
+  var onmls = rows.filter(function (r) { return ds(r).state === 'done'; });
+  var soon = live.filter(function (r) { var n = ds(r).delta; return n !== null && n >= 0 && n <= 7; }).length;
+  var h = '<div class="hint" style="margin:0 0 12px;">' + live.length + ' off-market listings with an upcoming MLS debut' + (soon ? ' &mdash; <b>' + soon + ' within a week</b>' : '') + '. Soonest first.'
+    + (passed.length ? ' ' + passed.length + ' more have a date that has passed (below).' : '') + '</div>';
+  if (!live.length) h += '<div class="empty">No upcoming debut dates match.</div>';
+  var last = '';
+  live.forEach(function (r) {
+    var d = omIso(r.expected_mls_date), n = ds(r).delta;
+    if (d !== last) {
+      last = d;
+      var cls = n <= 1 ? ' hot' : n <= 7 ? ' soon' : '';
+      h += '<div class="om-dayh' + cls + '"><span>' + esc(omDow(d) + ' ' + fmtDate(d)) + '</span><span>' + esc(ds(r).label) + '</span></div>';
+    }
+    h += omRowHtml(r, { inDebut: true });
+  });
+  function group(rowsIn, title, open, key) {
+    if (!rowsIn.length) return '';
+    var g = '<details class="om-passed"' + (open ? ' open' : '') + ' ontoggle="OM.' + key + '=this.open"><summary class="om-dayh past"><span><span class="om-chev">&rsaquo;</span>' + esc(title) + '</span><span>' + rowsIn.length + '</span></summary>';
+    rowsIn.forEach(function (r) { g += omRowHtml(r, { inDebut: true, dateTag: ds(r).label }); });
+    return g + '</details>';
+  }
+  h += group(passed, 'Date passed \u2014 check', !!OM.passedOpen, 'passedOpen');
+  h += group(onmls, 'Already on MLS', !!OM.onmlsOpen, 'onmlsOpen');
+  return h;
+}
+function omDebutHtmlLegacy() {
   var rows = OM.rows.filter(function (r) { return r.expected_mls_date && omMatches(r); });
   if (!rows.length) return '<div class="empty">No MLS debut dates match.</div>';
   rows.sort(function (a, b) { return omIso(a.expected_mls_date).localeCompare(omIso(b.expected_mls_date)) || (Number(b.list_price) || 0) - (Number(a.list_price) || 0); });
@@ -18079,15 +18139,17 @@ async function toggleVip(id) {
   logEvent('buyers', String(id), 'buyer.vip', r.extra.vip ? 'Marked VIP' : 'Removed VIP');
   renderBrowse();
 }
-/* #11: surface addresses that appear on more than one active record (the "repeating addresses"
-   Nick hit) so he can archive the redundant one. Groups across leads/listings/prospects/escrows by
-   the same parcel key. Archive is reversible (just hides it). */
+/* #11: surface houses that appear twice IN THE SAME ROLE (two listings, two prospects...) so he can
+   archive the redundant one. Records, not text (CLAUDE.md §2, 2026-12-14): sameness is property_id,
+   never how an address reads. A card with no property_id is never grouped or flagged. One house
+   holding different roles (listing + prospect + escrow) is NOT a duplicate: it is shown as one house
+   with its roles, no warning. Different units (#17C / #17D) have different property_ids, so never meet.
+   Archive is reversible (just hides it). */
 function dupeAddrKey(rec, table) {
-  var a = table === 'offmarket' ? rec.address_area : rec.address;
-  if (!a || !hasStreetNumber(a)) return '';
-  return propKey(a);
+  /* silent-ok: pure predicate over in-memory rows — no I/O anywhere in this function */
+  return rec && rec.property_id ? String(rec.property_id) : '';
 }
-function findDuplicateGroups() {
+function dupeGroupsByProperty() {
   var map = {};
   [['offmarket', DATA.offmarket], ['listings', DATA.listings], ['prospects', DATA.prospects], ['transactions', DATA.transactions]].forEach(function (g) {
     (g[1] || []).forEach(function (r) {
@@ -18095,7 +18157,28 @@ function findDuplicateGroups() {
       (map[k] = map[k] || []).push({ table: g[0], id: r.id, label: (g[0] === 'offmarket' ? r.address_area : r.address), src: (g[0] === 'transactions' ? (r.source_listing_id || null) : null) });
     });
   });
-  return Object.keys(map).map(function (k) { return map[k]; }).filter(function (grp) { return dupDistinctDeals(grp) > 1; });
+  return Object.keys(map).map(function (k) { return map[k]; });
+}
+/* True duplicate = same property_id AND same role (table) twice, after a listing's own escrow is collapsed. */
+function dupHasSameRole(grp) {
+  var seen = {};
+  for (var i = 0; i < grp.length; i++) {
+    if (dupLinkedEscrow(grp[i], grp)) continue;
+    if (seen[grp[i].table]) return true;
+    seen[grp[i].table] = true;
+  }
+  return false;
+}
+function findDuplicateGroups() {
+  return dupeGroupsByProperty().filter(dupHasSameRole);
+}
+/* One house, several roles: no warning, just one grouped entry listing the roles. */
+function findRoleGroups() {
+  return dupeGroupsByProperty().filter(function (grp) {
+    if (dupHasSameRole(grp)) return false;
+    var t = {}; grp.forEach(function (r) { if (!dupLinkedEscrow(r, grp)) t[r.table] = 1; });
+    return Object.keys(t).length > 1;
+  });
 }
 /* A listing and its auto-created escrow (transaction.source_listing_id === listing.id) are ONE deal in
    two stages, not a duplicate address. Collapse those before deciding whether an address truly repeats. */
@@ -18112,6 +18195,24 @@ function dupDistinctDeals(grp) {
 var dupExpanded = false;
 function toggleDupes() { dupExpanded = !dupExpanded; renderBrowse(); }
 function duplicatesBannerHtml() {
+  return dupWarningHtml() + houseRolesHtml();
+}
+var rolesExpanded = false;
+function toggleRoles() { rolesExpanded = !rolesExpanded; renderBrowse(); }
+function houseRolesHtml() {
+  var groups = findRoleGroups(); if (!groups.length) return '';
+  var n = groups.length;
+  var h = '<div class="hint" style="cursor:pointer;display:block;margin-bottom:8px;" onclick="toggleRoles()">' + n + ' house' + (n === 1 ? '' : 's') + ' held in more than one role &mdash; ' + (rolesExpanded ? 'hide' : 'show') + '</div>';
+  if (!rolesExpanded) return h;
+  return h + groups.map(function (grp) {
+    var seen = {}, roles = [];
+    grp.forEach(function (r) { if (dupLinkedEscrow(r, grp) || seen[r.table]) return; seen[r.table] = 1; roles.push(esc(TITLES[r.table] || r.table)); });
+    var first = grp[0];
+    return '<div style="border:1px solid var(--line);border-radius:2px;padding:8px;margin-bottom:8px;"><div class="qi"><div class="txt"><div class="t2">' + esc(first.label || '') + ' <span class="hint">' + roles.join(' &middot; ') + '</span></div></div>'
+      + '<button class="qbtn" onclick="event.stopPropagation();jumpToRecord(\'' + first.table + '\',\'' + escJs(String(first.id)) + '\')">Open</button></div></div>';
+  }).join('');
+}
+function dupWarningHtml() {
   var groups = findDuplicateGroups(); if (!groups.length) return '';
   var n = groups.length;
   var h = '<div class="filter-chip" style="cursor:pointer;display:block;margin-bottom:8px;" onclick="toggleDupes()">&#9888; ' + n + ' address' + (n === 1 ? '' : 'es') + ' appear' + (n === 1 ? 's' : '') + ' on more than one record &mdash; tap to ' + (dupExpanded ? 'hide' : 'review') + '</div>';
