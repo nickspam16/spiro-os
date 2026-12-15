@@ -3,10 +3,10 @@
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
-import { pathToFileURL } from 'node:url';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 
-const APP = process.env.APP || '/home/claude/work/spiro-os-dup/index.html';
+const APP = process.env.APP || fileURLToPath(new URL('../index.html', import.meta.url));
 const browser = await chromium.launch();
 const page = await browser.newPage();
 const errs = [];
