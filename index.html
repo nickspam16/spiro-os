@@ -1162,7 +1162,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
    anyone who loads the URL, logged in or not — Supabase RLS protects the *data*, nothing protects the
    *source*. Keep this to a bare version tag only. Full history now lives outside the shipped app
    (private docs), never here. */
-var APP_VERSION = 'v5.259.0';
+var APP_VERSION = 'v5.260.0';
 
 /* ---------- Spiro theme (light / lamplit-library night) ---------- */
 function applySpiroTheme(t) {
@@ -2028,28 +2028,24 @@ function mtdShowings() {
   });
 }
 var MTD_OUT = [['loved', 'Loved'], ['fine', 'Fine'], ['pass', 'Pass'], ['no_show', 'Didn’t happen']];
-var MTD_OUT_VERDICT = { loved: 'positive', fine: 'neutral', pass: 'negative', no_show: 'neutral' };
+var MTD_OUT_VERDICT = { loved: 'positive', fine: 'neutral', pass: 'negative', no_show: 'neutral', unknown: 'neutral' };
+/* Packet showing_outcomes: every showing answer goes through ONE door, fn_showing_outcome (owner-guarded). The server hands it to the capture
+   function, which writes the outcome, the signal against buyer + house, the activity touch and the learner refresh in one transaction, so a
+   failed save leaves nothing half-written and this file no longer writes showings or signals itself. */
+async function showingDoor(showingId, outcome, source) {
+  var r = await withTimeout(sb.rpc('fn_showing_outcome', { p_showing: showingId, p_outcome: outcome, p_source: source }), 20000, { timedOut: true });
+  if (r && r.timedOut) return { ok: false, timedOut: true };
+  if (!r || r.error) return { ok: false, err: (r && r.error) || new Error('showing door returned nothing') };
+  if (!r.data || r.data.ok !== true) return { ok: false, err: new Error(String((r.data && (r.data.why || r.data.error)) || 'door refused').slice(0, 160)), why: r.data && r.data.why };
+  return { ok: true, data: r.data };
+}
 async function mtdShowing(idx, outcome) {
   var sh = mtdShowings()[idx];
   if (!sh || MT_DECK.shBusy[sh.id] || !MTD_OUT_VERDICT[outcome]) return;
   MT_DECK.shBusy[sh.id] = 1; MT_DECK.shMsg[sh.id] = ''; renderMatchTriage();
-  /* Claim only a buy-side row with no outcome yet, so a retry can never double-count. */
-  var u = await withTimeout(sb.from('showings').update({ outcome: outcome, outcome_at: nowStamp() }).eq('id', sh.id).is('outcome', null).eq('side', 'buy').select('id,buyer_id,property_ref,showing_ts'), 20000, { timedOut: true });
-  if (u && u.timedOut) { delete MT_DECK.shBusy[sh.id]; MT_DECK.shMsg[sh.id] = 'Couldn’t confirm that saved. Tap again.'; renderMatchTriage(); await reportUnconfirmedWrite(); return; }
-  if (!u || u.error) { delete MT_DECK.shBusy[sh.id]; MT_DECK.shMsg[sh.id] = 'Couldn’t save. Tap again to retry.'; renderMatchTriage(); saveFailed((u && u.error) || 'showing outcome returned nothing', 'deck-showing'); return; }
-  if ((u.data || []).length) {
-    var claimed = u.data[0];
-    var sg = await sb.from('signals').insert({ actor: 'nick', subject_type: 'buyers', subject_id: claimed.buyer_id ? String(claimed.buyer_id) : null,
-      object_type: 'showings', object_id: sh.id, signal: 'showing.outcome', verdict: MTD_OUT_VERDICT[outcome], source: 'showing-followup',
-      meta: { outcome: outcome, property_ref: sh.address, showing_ts: claimed.showing_ts } });
-    if (sg.error) {
-      /* Undo the claim so a retry can write both halves, rather than leaving an outcome with no signal. */
-      var undoClaim = await sb.from('showings').update({ outcome: null, outcome_at: null }).eq('id', sh.id);
-      if (undoClaim.error) reportError('deck-showing-undo', undoClaim.error);
-      delete MT_DECK.shBusy[sh.id]; MT_DECK.shMsg[sh.id] = 'Couldn’t save. Tap again to retry.'; renderMatchTriage();
-      saveFailed(sg.error, 'deck-showing-signal'); return;
-    }
-  }
+  var d = await showingDoor(sh.id, outcome, 'deck');
+  if (d.timedOut) { delete MT_DECK.shBusy[sh.id]; MT_DECK.shMsg[sh.id] = 'Couldn\u2019t confirm that saved. Tap again.'; renderMatchTriage(); await reportUnconfirmedWrite(); return; }
+  if (!d.ok) { delete MT_DECK.shBusy[sh.id]; MT_DECK.shMsg[sh.id] = 'Couldn\u2019t save. Tap again to retry.'; renderMatchTriage(); saveFailed(d.err, 'deck-showing'); return; }
   sh.row.outcome = outcome; MT_DECK.shDone[sh.id] = 1; delete MT_DECK.shBusy[sh.id];
   toast('Noted'); renderMatchTriage();
 }
@@ -2564,25 +2560,16 @@ async function dfShowing(it, outcome) {
   var p = it.payload || {}, sid = p.showing_id;
   if (!MTD_OUT_VERDICT[outcome]) { reportError('daily-five-showing', new Error('bad outcome ' + outcome), { toast: false }); return; }
   DF.busy[it.item_key] = 1; DF.msg[it.item_key] = ''; dfRender();
-  /* The deck strip's exact write: claim only a buy-side row with no outcome, then one signal; undo the claim if the signal fails. */
-  var u = await withTimeout(sb.from('showings').update({ outcome: outcome, outcome_at: nowStamp() }).eq('id', sid).is('outcome', null).eq('side', 'buy').select('id,buyer_id,property_ref,showing_ts'), 20000, { timedOut: true });
-  if (u && u.timedOut) { delete DF.busy[it.item_key]; DF.msg[it.item_key] = 'Couldn’t confirm that saved. Tap again.'; dfRender(); await reportUnconfirmedWrite(); return; }
-  if (!u || u.error) { delete DF.busy[it.item_key]; DF.msg[it.item_key] = 'Couldn’t save. Tap again to retry.'; dfRender(); saveFailed((u && u.error) || new Error('showing outcome returned nothing'), 'daily-five-showing'); return; }
-  if ((u.data || []).length) {
-    var c = u.data[0];
-    var sg = await sb.from('signals').insert({ actor: 'nick', subject_type: 'buyers', subject_id: c.buyer_id ? String(c.buyer_id) : null, object_type: 'showings', object_id: sid,
-      signal: 'showing.outcome', verdict: MTD_OUT_VERDICT[outcome], source: 'showing-followup', meta: { outcome: outcome, property_ref: p.property_ref || it.title, showing_ts: c.showing_ts } });
-    if (sg.error) {
-      var undoClaim = await sb.from('showings').update({ outcome: null, outcome_at: null }).eq('id', sid);
-      if (undoClaim.error) reportError('daily-five-showing-undo', undoClaim.error);
-      delete DF.busy[it.item_key]; DF.msg[it.item_key] = 'Couldn’t save. Tap again to retry.'; dfRender(); saveFailed(sg.error, 'daily-five-showing-signal'); return;
-    }
-  }
+  /* One door (packet showing_outcomes). "Don't remember" (unknown) closes the question for good and carries no lean; the five logs it as Done. */
+  var d = await showingDoor(sid, outcome, p.backlog ? 'daily-five-old' : 'daily-five');
+  if (d.timedOut) { delete DF.busy[it.item_key]; DF.msg[it.item_key] = 'Couldn\u2019t confirm that saved. Tap again.'; dfRender(); await reportUnconfirmedWrite(); return; }
+  if (!d.ok) { delete DF.busy[it.item_key]; DF.msg[it.item_key] = 'Couldn\u2019t save. Tap again to retry.'; dfRender(); saveFailed(d.err, 'daily-five-showing'); return; }
   (DATA.showings || []).forEach(function (s) { if (String(s.id) === String(sid)) s.outcome = outcome; });
-  var l = await dfLog(it, outcome, null);
+  var logAs = outcome === 'unknown' ? 'done' : outcome;
+  var l = await dfLog(it, logAs, outcome === 'unknown' ? 'dont_remember' : null);
   delete DF.busy[it.item_key];
   if (!l.ok) { reportError('daily-five-log', new Error(l.err || 'showing log failed'), { toast: false }); }
-  dfSet(it, outcome, false); toast('Noted'); dfRender(); renderMatchTriage(); dfMaybeAutoClose();
+  dfSet(it, logAs, false); toast('Noted'); dfRender(); renderMatchTriage(); dfMaybeAutoClose();
 }
 async function dfAnswer(it, value) {
   var v = String(value == null ? '' : value).trim();
@@ -15988,7 +15975,7 @@ function prospectControls(all) {
     + '<button class="tab' + (prospectSeg === 'archived' ? ' on' : '') + '" onclick="prospectSetSeg(\'archived\')">Archived ' + archN + '</button></div>'
     + '<div class="chip-row"><span class="chip-label">Priority</span>' + chip('Hot', 'Hot') + chip('Warm', 'Warm') + chip('Cold', 'Cold')
     + '<span class="chip-sep"></span><span class="chip-label">Only</span>' + chip('walk', 'Found on walks') + chip('underbuilt', 'Underbuilt') + chip('probate', 'Probate') + chip('absentee', 'Absentee') + chip('clean', 'Has clean phone') + '</div>' + exportBtn
-    + '<button class="qbtn" onclick="scanUnderbuilt()" title="Estimate buildable potential across your farm and flag underbuilt lots">&#128506; Scan farm for underbuilt</button>'
+    + (underbuiltWiringOn() ? '' : '<button class="qbtn" onclick="scanUnderbuilt()" title="Estimate buildable potential across your farm and flag underbuilt lots">&#128506; Scan farm for underbuilt</button>')
     + walkByPocketsHtml();
 }
 /* ---- Walk-by pockets: a street you keep photographing is a farm signal, not just a house ----
@@ -16524,7 +16511,56 @@ function buildableSummary(b) {
   if (ctx.length) sub += ' · ' + ctx.join(' · ') + ' — expect added review';
   return { head: head, sub: sub };
 }
+/* ===== Room to build, one answer from the database (packet underbuilt_wiring, switch underbuilt_wiring, OFF by default) =====
+   With the switch on, a listing's "Buildable" panel stops calculating: fn_listing_build_read(listing id) returns the headline,
+   the lines and whether it is underbuilt, worded by the server (one estimator, by house record). This code only asks and lays out.
+   No Estimate / Recalculate / Print buttons and no farm scan in this mode. Off = the panel above, exactly as before. */
+function underbuiltWiringOn() { return !!(window.SWITCHES && window.SWITCHES.underbuilt_wiring === true); }
+var BLD_READ = {}; /* listing id -> { loading } | { j } | { error } */
+var BLD_TASK = 'Room to build: confirm with the City or an architect before it goes in the marketing';
+function buildableDbBody(sid) {
+  var c = BLD_READ[sid] || {};
+  if (c.loading) return '<div class="hint">Loading&hellip;</div>';
+  if (c.error || !c.j || typeof c.j !== 'object') {
+    return '<div class="hint">Couldn\'t load room to build.</div><button class="qbtn" style="min-height:44px;margin-top:8px;" onclick="event.stopPropagation();buildableDbRetry(\'' + escJs(sid) + '\')">Retry</button>';
+  }
+  var j = c.j, head = (j.headline != null && String(j.headline).trim()) ? String(j.headline) : 'Not on file yet';
+  var lines = (Array.isArray(j.lines) ? j.lines : []).map(String).filter(function (l) { return l && l !== head; });
+  return '<div class="qi' + (j.underbuilt === true ? ' deadline' : '') + '"><div class="txt"><div class="t1">' + esc(head) + '</div>'
+    + lines.map(function (l) { return '<div class="t2">' + esc(l) + '</div>'; }).join('') + '</div></div>';
+}
+function buildableDbPanel(id) {
+  var sid = String(id);
+  if (!BLD_READ[sid]) { BLD_READ[sid] = { loading: true }; buildableDbLoad(sid); }
+  return '<div class="flabel" style="margin-top:12px;">Room to build <span class="hint" style="font-weight:400;text-transform:none;letter-spacing:0;">&mdash; estimate, verify with the City or an architect</span></div>'
+    + '<div id="bldr-' + esc(sid) + '">' + buildableDbBody(sid) + '</div>';
+}
+async function buildableDbLoad(sid) {
+  var res;
+  try { res = await sb.rpc('fn_listing_build_read', { p_listing_id: sid }); }
+  catch (e) { reportError('buildableDbLoad', e, { toast: false }); res = { data: null, error: { message: String((e && e.message) || e) } }; }
+  var ok = !!(res && !res.error && res.data && typeof res.data === 'object' && res.data.state);
+  if (!ok) reportError('buildableDbLoad', new Error((res && res.error && res.error.message) || 'no answer'), { toast: false });
+  BLD_READ[sid] = ok ? { j: res.data } : { error: true };
+  var el = document.getElementById('bldr-' + sid); if (el) el.innerHTML = buildableDbBody(sid);
+  if (ok && res.data.underbuilt === true) buildableDbPrepTask(sid);
+}
+function buildableDbRetry(sid) {
+  BLD_READ[sid] = { loading: true };
+  var el = document.getElementById('bldr-' + sid); if (el) el.innerHTML = buildableDbBody(sid);
+  buildableDbLoad(sid);
+}
+/* The prep checklist gets one task, once, when the read says underbuilt (room 1,000+ sq ft or 30%+ of allowed). Removing it keeps it removed. */
+function buildableDbPrepTask(sid) {
+  var l = recOf('listings', sid); if (!l) return;
+  if (l.status !== 'Prep' && !prepTasksOf(l)) return;
+  if (l.extra && l.extra.room_task) return;
+  l.extra = Object.assign({}, l.extra || {}, { room_task: true });
+  var tasks = prepEnsureSeeded(l);
+  prepSaveTasks(sid, tasks.concat([{ id: 'p-room', cat: 'marketing', label: BLD_TASK, due: null, done: false }]));
+}
 function buildablePanel(table, id) {
+  if (table === 'listings' && underbuiltWiringOn()) return buildableDbPanel(id); /* switch underbuilt_wiring: the database answers, this only lays it out */
   var x = recOf(table, id); if (!x) return '';
   var e = x.extra || {}, b = e.buildable, q = "'" + esc(table) + "','" + esc(String(id)) + "'";
   var h = '<div class="flabel" style="margin-top:12px;">Buildable <span class="hint" style="font-weight:400;text-transform:none;letter-spacing:0;">&mdash; LA estimate, verify with the City</span></div>';
