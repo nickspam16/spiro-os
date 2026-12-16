@@ -1,0 +1,14 @@
+{
+  "flat": {"state":"ok","underbuilt":true,"headline":"About 1,900 sq ft more could be added",
+    "lines":["About 1,900 sq ft more could be added","Lot 7,500 sq ft, zone R1-1 (City zoning map), about 3,375 sq ft allowed, 1,475 built","May say: room to expand, buyer to verify.","Estimate: verify with the City or an architect."],
+    "parcels":[{"ain":"1111111111","county_address":"1 TEST ST, LOS ANGELES CA","buildable":{"state":"estimate"}}]},
+  "builtout": {"state":"ok","underbuilt":false,"headline":"Built out: little or no room to add (zoning not confirmed)",
+    "lines":["Built out: little or no room to add (zoning not confirmed)","Lot 15,782 sq ft, zone RE40-1-H-HCR (nearby lots, not confirmed), about 3,867 sq ft allowed, 4,502 built","Leave room to build out of the marketing.","Estimate: verify with the City or an architect."],
+    "parcels":[{"ain":"2222222222","county_address":"2 TEST ST","buildable":{"state":"estimate"}}]},
+  "unit": {"state":"ok","underbuilt":false,"headline":"Belongs to the building, not this unit",
+    "lines":["Belongs to the building, not this unit","Leave room to build out of the marketing: a unit does not own the lot."],
+    "parcels":[{"ain":"3333333333","county_address":"3 TEST ST","buildable":{"state":"unit"}}]},
+  "noparcel": {"state":"no_parcel","underbuilt":false,"headline":"No county parcel tied to this house yet","lines":["The next fix is the parcel link, not the estimate."],"parcels":[]},
+  "nohouse": {"state":"no_house","underbuilt":false,"headline":"No house record on this listing yet","lines":["Link this listing to a house to see room to build."],"parcels":[]},
+  "xss": {"state":"ok","underbuilt":false,"headline":"<img src=x onerror=window.__pwned=1>","lines":["<script>window.__pwned=2</script>"],"parcels":[]}
+}

@@ -91,7 +91,7 @@ assert.ok(!/Automation health/.test(T.today), 'no Automation health block');
 assert.ok(!/cron-load-guard|bldg-watch-daily|http 500/.test(T.queue), 'no raw job names outside the plain-English alarm line');
 
 // ---- version + phone width ----
-const ver = await page.evaluate(() => APP_VERSION); assert.equal(ver, 'v5.259.0');
+const ver = await page.evaluate(() => APP_VERSION); assert.equal(ver, 'v5.260.0');
 const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 assert.ok(overflow <= 0, 'no sideways scroll at 390px, overflow=' + overflow);
 assert.deepEqual(errs, [], 'page errors: ' + errs.join('; '));
