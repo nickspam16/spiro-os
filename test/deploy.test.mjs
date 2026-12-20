@@ -47,3 +47,20 @@ test('the app registers the worker and offers an update prompt', { skip: hasSw ?
   assert.ok(/updatefound/.test(app),
     'no updatefound handler — a user sitting on an open session would never be told a new build is ready');
 });
+
+// SELF-UPDATE (B0, 2026-12-20). A deploy must ship version.json equal to APP_VERSION, or phones never learn a
+// newer build exists (sw.js does not change on a deploy, so 'updatefound' never fires).
+import { readFileSync as _rf, existsSync as _ex } from 'node:fs';
+import { ROOT as _ROOT } from './_lib.mjs';
+test('version.json exists and equals APP_VERSION', () => {
+  const p = _ROOT + '/version.json';
+  assert.ok(_ex(p), 'version.json is missing — the app cannot learn a newer build exists');
+  const v = JSON.parse(_rf(p, 'utf8')).version;
+  const m = /var APP_VERSION = '([^']+)'/.exec(app);
+  assert.ok(m, 'APP_VERSION not found');
+  assert.equal(v, m[1], 'version.json (' + v + ') != APP_VERSION (' + m[1] + ') — deploy both files together');
+});
+test('sw.js never answers version.json from cache, and the app polls it with no-store', { skip: hasSw ? false : 'no sw.js in repo' }, () => {
+  assert.match(sw, /version\.json[\s\S]{0,80}return;/, 'sw.js must let version.json go to the network');
+  assert.match(app, /fetch\('version\.json\?t='[\s\S]{0,60}cache:\s*'no-store'/, 'index.html must fetch version.json with cache no-store');
+});

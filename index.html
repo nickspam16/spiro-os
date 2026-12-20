@@ -1162,7 +1162,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
    anyone who loads the URL, logged in or not — Supabase RLS protects the *data*, nothing protects the
    *source*. Keep this to a bare version tag only. Full history now lives outside the shipped app
    (private docs), never here. */
-var APP_VERSION = 'v5.260.0';
+var APP_VERSION = 'v5.261.0';
 
 /* ---------- Spiro theme (light / lamplit-library night) ---------- */
 function applySpiroTheme(t) {
@@ -5716,7 +5716,7 @@ function render() {
      in depth, so that if anything is ever appended, only the leading "vX.Y.Z" token can reach the
      DOM. Do not re-add changelog text there: this whole file is public via view-source, so the
      split protects the DOM but would NOT protect the string itself. */
-  document.getElementById('ver').textContent = 'Spiro OS ' + (String(APP_VERSION).split(' - ')[0] || '');
+  document.getElementById('ver').textContent = 'Spiro OS ' + (String(APP_VERSION).split(' - ')[0] || '') + (typeof UPD_NOTE === 'string' && UPD_NOTE ? ' \u00b7 ' + UPD_NOTE : '');
   if (sy) window.scrollTo(0, sy);
 }
 
@@ -18839,6 +18839,106 @@ if ('serviceWorker' in navigator) {
     });
   }).catch(function () {});
 }
+
+/* SELF-UPDATE (B0, 2026-12-20). Cause of "the app does not show my fixes": sw.js is stale-while-revalidate with an
+   unversioned cache, so a deploy never changes sw.js and 'updatefound' never fires; an iPhone home-screen app resumes
+   from memory for days with no real page load, so it never asks for the new build. N's phone was on v5.254.0 while
+   v5.260.0 was deployed. This check does not depend on sw.js changing: it fetches the tiny deploy-written
+   version.json with the HTTP cache bypassed (sw.js lets that URL through to the network), on start, on every return
+   to the foreground and every 30 minutes while open. Newer -> refresh the cached shell, then reload when it is safe
+   (nothing typed, no open form or panel), otherwise show the bar. One automatic reload per version at most. */
+var UPD_NOTE = '', UPD_PENDING = '', UPD_DEPLOYED = '', UPD_LAST = 0, UPD_BUSY = false;
+function verParts(v) { var m = /^v?(\d+)\.(\d+)\.(\d+)/.exec(String(v || '')); return m ? [+m[1], +m[2], +m[3]] : null; }
+function verNewer(a, b) { var x = verParts(a), y = verParts(b); if (!x || !y) return false; for (var i = 0; i < 3; i++) { if (x[i] !== y[i]) return x[i] > y[i]; } return false; }
+function updSafeToReload() {
+  try {
+    var a = document.activeElement, tag = a && a.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (a && a.isContentEditable)) return false;
+    if (typeof editing !== 'undefined' && editing && editing.table) return false;
+    if (typeof PANEL_HOME !== 'undefined' && PANEL_HOME) return false;
+    return true;
+  } catch (e) { return false; }
+}
+function updShowBar(v) {
+  UPD_NOTE = 'newer ' + v + ' ready';
+  var el = document.getElementById('ver'); if (el) el.textContent = 'Spiro OS ' + String(APP_VERSION).split(' - ')[0] + ' \u00b7 ' + UPD_NOTE;
+  if (document.getElementById('upd-bar')) return;
+  var b = document.createElement('div'); b.id = 'upd-bar';
+  b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#222;color:#fff;padding:12px 14px;border-radius:12px;font-size:15px;text-align:center;';
+  b.innerHTML = 'New version ready \u2014 <span id="upd-go" style="text-decoration:underline;font-weight:600;cursor:pointer;">Refresh</span>';
+  document.body.appendChild(b);
+  document.getElementById('upd-go').addEventListener('click', function () { updReload(); });
+}
+/* updReload(want): fetch the deployed index.html straight from the network (a one-off ?upd= URL the service worker has no
+   cached answer for, so an old worker cannot hand back the stale shell), check it really is build `want`, store it under
+   the two keys the worker serves the shell from, then reload. With `want` given and the fetched file not that build
+   (CDN still stale, offline), it does NOT reload and returns false, so the caller shows the bar instead of looping. */
+async function updReload(want) {
+  var fresh = false;
+  try {
+    var u = new URL('index.html', location.href); u.searchParams.set('upd', String(Date.now()));
+    var res = await fetch(u.href, { cache: 'no-store' });
+    if (res && res.ok) {
+      var txt = await res.text();
+      fresh = !want || txt.indexOf("APP_VERSION = '" + want + "'") >= 0;
+      if (fresh && window.caches) {
+        var c = await caches.open('spiro-os');
+        var init = { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } };
+        await c.put(new Request(location.origin + location.pathname), new Response(txt, init));
+        await c.put(new Request(new URL('index.html', location.href).href), new Response(txt, init));
+        try { await c.delete(u.href); } catch (e2) { /* silent-ok: a leftover probe entry is harmless */ }
+      }
+    }
+  } catch (e) { /* silent-ok: offline or cache unavailable; handled by the return value below */ }
+  if (want && !fresh) return false;
+  location.reload();
+  return true;
+}
+async function updCheck(reason) {
+  if (UPD_BUSY) return; UPD_BUSY = true;
+  try {
+    var r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return; /* silent-ok: no version file yet or offline; retried at the next foreground return */
+    var j = await r.json(); var v = j && j.version;
+    UPD_LAST = Date.now(); if (verParts(v)) UPD_DEPLOYED = String(v);
+    if (!verNewer(v, APP_VERSION)) { if (UPD_NOTE) { UPD_NOTE = ''; } return; }
+    UPD_PENDING = v;
+    var tried = ''; try { tried = localStorage.getItem('spiro_upd_tried') || ''; } catch (e) { /* silent-ok */ }
+    if (tried !== v && updSafeToReload()) {
+      /* The "tried" mark is the loop guard: reload automatically only if the mark was really stored. */
+      var marked = false;
+      try { localStorage.setItem('spiro_upd_tried', v); marked = localStorage.getItem('spiro_upd_tried') === v; } catch (e) { /* silent-ok: no storage = no automatic reload */ }
+      if (marked) {
+        if (await updReload(v)) return;
+        /* The deployed file was not yet build v (CDN catching up, or offline): nothing reloaded, so drop the mark and try again at the next check. */
+        try { localStorage.removeItem('spiro_upd_tried'); } catch (e) { /* silent-ok */ }
+      }
+    }
+    updShowBar(v);
+  } catch (e) { /* silent-ok: offline or no version file; try again at the next foreground return */ }
+  finally { UPD_BUSY = false; }
+}
+/* Heartbeat: tells the system which build N's devices run (fn_app_heartbeat, closed, owner-guarded). Max once an hour. */
+function hbDevice() {
+  var ua = navigator.userAgent || '', st = (window.navigator.standalone === true) || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  return (/iPhone|iPad/.test(ua) ? 'ios' : /Android/.test(ua) ? 'android' : 'desktop') + (st ? '-app' : '-browser');
+}
+async function hbSend() {
+  try {
+    if (!sb || !lastLoad) return;
+    var t = 0; try { t = +localStorage.getItem('spiro_hb_ts') || 0; } catch (e) { /* silent-ok */ }
+    if (Date.now() - t < 3600000) return;
+    var r = await sb.rpc('fn_app_heartbeat', { p_version: String(APP_VERSION).split(' - ')[0], p_device: hbDevice(), p_deployed: UPD_DEPLOYED || null });
+    if (r && !r.error) { try { localStorage.setItem('spiro_hb_ts', String(Date.now())); } catch (e) { /* silent-ok */ } }
+  } catch (e) { /* silent-ok: a heartbeat must never disturb the app */ }
+}
+function updTick(reason) { updCheck(reason).then(hbSend, hbSend); }
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') updTick('foreground'); });
+window.addEventListener('pageshow', function (e) { if (e.persisted) updTick('pageshow'); });
+window.addEventListener('focus', function () { if (Date.now() - UPD_LAST > 60000) updTick('focus'); });
+setInterval(function () { if (document.visibilityState === 'visible') updTick('timer'); }, 30 * 60000);
+setTimeout(function () { updTick('start'); }, 4000);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(function (reg) { try { reg.update(); } catch (e) { /* silent-ok */ } }).catch(function () {});
 </script>
 </body>
 </html>

@@ -29,6 +29,9 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
+  // version.json is the self-update probe (index.html updTick): never answer it from cache.
+  // ?upd= is the self-update's one-off fetch of the freshly deployed index.html: network only, never cached.
+  if (url.pathname.endsWith('/version.json') || url.searchParams.has('upd')) return;
   if (url.origin === location.origin && url.pathname.startsWith(SCOPE_PATH) && e.request.method === 'GET') {
     e.respondWith(caches.open(CACHE).then(cache => cache.match(e.request).then(hit => {
       const net = fetch(e.request).then(res => {
