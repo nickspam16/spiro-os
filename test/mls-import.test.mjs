@@ -74,7 +74,7 @@ test('the MLS import tests can actually run (playwright resolvable)', () => {
 const STUB = `window.supabase = { createClient: function () {
   var q = function () { return chain; };
   var chain = { select:q, insert:q, update:q, delete:q, upsert:q, eq:q, neq:q, in:q, is:q, not:q, gte:q, lte:q, gt:q, lt:q,
-    or:q, order:q, limit:q, single:q, maybeSingle:q, then: function (res) { return Promise.resolve({ data: [], error: null }).then(res); } };
+    or:q, order:q, limit:q, range:q, single:q, maybeSingle:q, then: function (res) { return Promise.resolve({ data: [], error: null }).then(res); } };
   window.__calls = []; window.__n = 0;
   return { from: function () { return chain; },
     rpc: function (name, args) {

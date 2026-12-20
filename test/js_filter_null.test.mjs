@@ -12,7 +12,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const JS = readFileSync(process.env.MLS_JS || new URL('../mls-import.js', import.meta.url).pathname, 'utf8');
 const STUB = `window.supabase = { createClient: function () {
   var q = function () { return chain; };
-  var chain = { select:q, insert:q, update:q, eq:q, order:q, limit:q, single:q, then: function (r) { return Promise.resolve({ data: [], error: null }).then(r); } };
+  var chain = { select:q, insert:q, update:q, eq:q, order:q, limit:q, range:q, single:q, then: function (r) { return Promise.resolve({ data: [], error: null }).then(r); } };
   return { from: function () { return chain; }, rpc: function () { return Promise.resolve({ data: null, error: null }); } };
 } };`;
 const CHROME = process.env.PLAYWRIGHT_CHROMIUM_PATH;

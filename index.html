@@ -1162,7 +1162,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
    anyone who loads the URL, logged in or not — Supabase RLS protects the *data*, nothing protects the
    *source*. Keep this to a bare version tag only. Full history now lives outside the shipped app
    (private docs), never here. */
-var APP_VERSION = 'v5.261.0';
+var APP_VERSION = 'v5.262.0';
 
 /* ---------- Spiro theme (light / lamplit-library night) ---------- */
 function applySpiroTheme(t) {
@@ -4473,6 +4473,15 @@ async function clLoadLaunch(sid, slug) {
 }
 
 function mtGateHtml() { var g = BELIEFS_G && BELIEFS_G.ai_autonomy_ready; if (!g || !g.value) return ''; var v = g.value; return '<div class="hint" style="margin:0 0 8px;">AI pre-flag agrees with you ' + Math.round((v.agreement || 0) * 100) + '% over ' + (v.decisions_21d || 0) + ' decisions (21d) · ' + (v.ready ? '<b>ready to act on its own</b>' : 'needs 85% over 50 to act alone') + '</div>'; }
+/* T4 (12/20): one line of what a buyer wants, from the whole record. A rental buyer's budget reads "/mo" (it read "to $11,000", which looks like a purchase),
+   areas fall back to the structured criteria when the free-text field is empty, and a buyer who is also renting says so. */
+function buyerCritLine(b) {
+  var ex = b.extra || {}, cr = ex.criteria || {}, lease = ex.lane === 'lease';
+  var bud = b.budget_max ? 'to ' + money(b.budget_max) + (lease ? '/mo' : '') : '';
+  var areas = b.areas || (Array.isArray(cr.areas) ? cr.areas.join(', ') : '');
+  var rent = (!lease && ex.lease_search && Number(ex.lease_search.rent_max)) ? 'also renting to ' + money(ex.lease_search.rent_max) + '/mo' : '';
+  return [lease ? 'Rental' : '', bud, areas, rent, b.timeline || ''].filter(Boolean).join(' \u00b7 ');
+}
 function renderMatchTriage() {
   mtSeedAi();
   var body = document.getElementById('mt-body'), bar = document.getElementById('mt-bulkbar');
@@ -4553,7 +4562,7 @@ function renderMatchTriage() {
   };
   body.innerHTML = mtGateHtml() + order.map(function (k) {
     var ms = groups[k]; var b = recOf('buyers', k); var name = recLabel('buyers', k) || 'Unknown buyer';
-    var crit = b ? [b.budget_max ? 'to ' + money(b.budget_max) : '', b.areas || '', b.timeline || ''].filter(Boolean).join(' · ') : '';
+    var crit = b ? buyerCritLine(b) : '';
     var ids = ms.map(function (m) { return String(m.id); });
     return '<div class="mtgrp"><div class="mtgrp-h"><div style="min-width:0;"><a href="javascript:void(0)" onclick="jumpToRecord(\'buyers\',\'' + escJs(k) + '\')" class="mtgrp-name">' + esc(name) + '</a><span class="mtgrp-n">' + ms.length + '</span>' + (crit ? '<div class="hint" style="margin:2px 0 0;">' + esc(crit) + '</div>' : '') + '</div><button class="qbtn" onclick=\'mtSelectVisible(' + JSON.stringify(ids) + ')\'>Select ' + ms.length + '</button></div>' + ms.map(mtRow).join('') + '</div>';
   }).join('');
@@ -5138,14 +5147,40 @@ var _errSeen = {}, _errCount = 0, _toastSeen = {};
    VISIBLE server-side, and returns a display string that names the real cause when the cause is a
    configuration problem the user can act on. Transport blips still read as transport blips —
    the distinction is the whole point. */
+/* v5.262 (T1, 12/20): on a non-2xx answer supabase-js hides the function's own JSON body behind the
+   generic text "Edge Function returned a non-2xx status code", so the provider's reason never reached
+   N or client_errors. askErrorBody() reads the body from error.context; askReasonText() turns what the
+   server said into ONE plain line; askFailureAsync() is askFailure() plus that read. */
+async function askErrorBody(r) {
+  try {
+    var c = r && r.error && r.error.context;
+    var status = c && c.status ? Number(c.status) : 0;
+    var msg = '';
+    if (c && typeof c.clone === 'function') { var j = await c.clone().json(); msg = j && j.error ? String(j.error) : ''; }
+    return { status: status, msg: msg };
+  } catch (e) { return { status: 0, msg: '' }; }
+}
+function askReasonText(raw, status, fallback) {
+  raw = String(raw || '');
+  /* Order matters: a rate-limit message can mention a model or a workspace, so "busy" is tested before "credit", "key" and "model". */
+  if (/overloaded|rate.?limit|too many requests/i.test(raw) || status === 429 || status === 529) return 'The AI is busy right now. Try again in a few minutes.';
+  if (/credit|billing|balance|usage limit|spend limit|quota|plans & billing/i.test(raw)) return 'The AI is paused: its account is out of credit or at its usage limit. Your lists below are unaffected.';
+  if (/api key|x-api-key|authentication_error|invalid.*key/i.test(raw)) return 'The AI is off: its key was rejected. Your lists below are unaffected.';
+  if (/not_found_error|^model:\s|model.{0,40}(not found|does not exist|not supported|deprecated)/i.test(raw)) return 'The AI is off: its model name is not recognised. Your lists below are unaffected.';
+  if (/timeout|timed out|network|fetch|connection/i.test(raw)) return fallback;
+  if (status >= 500 && !raw) return 'The AI service returned an error (' + status + '). Your lists below are unaffected.';
+  return fallback + ' (' + raw.slice(0, 80) + ')';
+}
+async function askFailureAsync(mode, r, fallback) {
+  var b = await askErrorBody(r);
+  var raw = b.msg || String((r && ((r.data && r.data.error) || (r.error && (r.error.message || r.error)))) || 'unknown');
+  reportError('ask:' + mode, new Error((b.status ? 'HTTP ' + b.status + ': ' : '') + raw));
+  return askReasonText(b.msg || (r && r.data && r.data.error) || '', b.status, fallback);
+}
 function askFailure(mode, r, fallback) {
   var raw = String((r && ((r.data && r.data.error) || (r.error && (r.error.message || r.error)))) || 'unknown');
   reportError('ask:' + mode, new Error(raw));
-  if (/api key|unauthorized|401|invalid.*key|quota|credit|billing/i.test(raw)) {
-    return 'The AI is switched off — its API key is rejected (' + raw.slice(0, 80) + '). This needs a new key; nothing else in the app is affected.';
-  }
-  if (/timeout|timed out|network|fetch|connection/i.test(raw)) return fallback;
-  return fallback + ' (' + raw.slice(0, 80) + ')';
+  return askReasonText(raw, 0, fallback);
 }
 function reportError(source, err, page) {
   /* Third arg is the page name, or an options object. Internal failures go to the console and to
@@ -5462,6 +5497,42 @@ function buyerGapBtn(x) {
   if (!BUYER_GAPS[String(x.id)]) return '';
   return '<button class="qbtn" style="color:var(--clay);border-color:var(--clay);" onclick="event.stopPropagation();openEdit(\'buyers\',\'' + escJs(String(x.id)) + '\')">Fix</button>';
 }
+/* T2 (12/20): the data API returns at most 1000 rows per call (verified 12/20: GET spatial_ref_sys answered
+   content-range 0-999/8500). A single unpaged select therefore silently drops everything past row 1000.
+   sbPageAll() pages with a stable order until a short page, like fetchOffMarket (v5.257.0). */
+async function sbPageAll(build, max) {
+  var out = [], step = 1000, cap = max || 20000;
+  try {
+    for (var from = 0; from < cap; from += step) {
+      var r = await withTimeout(build().range(from, from + step - 1), 15000, { error: { message: 'timeout' }, data: null });
+      if (r.error || !r.data) return { error: r.error || { message: 'no data' }, data: null };
+      out = out.concat(r.data);
+      if (r.data.length < step) break;
+    }
+  } catch (e) { return { error: { message: String((e && e.message) || e) }, data: null }; }
+  return { data: out, error: null };
+}
+/* T2 (12/20): DATA.properties used to be a single unpaged read of the whole table (146,110 rows). The API
+   returns 1000 rows, so N's records (852 distinct property ids) mostly had no property row on the phone and
+   Comps nearby / linked-house lookups silently missed. Now: only the properties his own records point to,
+   fetched in chunks by id, and only the ids not already held. */
+async function loadReferencedProperties() {
+  var want = {};
+  ['listings', 'offmarket', 'prospects', 'esign_envelopes', 'listing_agents', 'transactions', 'offmarket_archived', 'prospects_archived'].forEach(function (t) {
+    (DATA[t] || []).forEach(function (r) { if (r && r.property_id) want[String(r.property_id)] = 1; });
+  });
+  var have = {}; (DATA.properties || []).forEach(function (p) { have[String(p.id)] = 1; });
+  var need = Object.keys(want).filter(function (id) { return !have[id]; });
+  if (!need.length) return;
+  var chunks = []; for (var i = 0; i < need.length; i += 60) chunks.push(need.slice(i, i + 60));
+  var rs = await Promise.all(chunks.map(function (c) {
+    return withTimeout(sb.from('properties').select('id,address_key,display_address,lat,lng').in('id', c), 15000, { error: { message: 'timeout' }, data: null });
+  }));
+  var got = [], failed = 0;
+  rs.forEach(function (r) { if (r.error || !r.data) failed++; else got = got.concat(r.data); });
+  DATA.properties = (DATA.properties || []).concat(got);
+  if (failed) { lastLoadPartial = true; reportError('loadReferencedProperties', new Error(failed + ' of ' + rs.length + ' chunks failed'), {toast:false}); }
+}
 async function loadAll(manual) {
   var myToken = ++loadToken;
   var t = document.getElementById('today-line');
@@ -5480,13 +5551,13 @@ async function loadAll(manual) {
        its table's select. The one-line fix is not the fix; the test is. */
     sb.from('offmarket').select('id,address_area,price,price_num,priority,source,beds,baths,sqft,lot_sqft,follow_up_date,converted,notes,list_agent_id,property_id,updated_at,extra').not('archived', 'is', true).not('converted', 'is', true).order('created_at', { ascending: false }),
     sb.from('transactions').select('*').not('archived', 'is', true),
-    sb.from('prospects').select('id,address,type,priority,status,owner_name,owner_contact,connection,target_owner,target_reason,follow_up_date,notes,extra,property_id,owner_contact_id').not('archived', 'is', true).not('converted', 'is', true).order('created_at', { ascending: false }),
+    sbPageAll(function () { return sb.from('prospects').select('id,address,type,priority,status,owner_name,owner_contact,connection,target_owner,target_reason,follow_up_date,notes,extra,property_id,owner_contact_id').not('archived', 'is', true).not('converted', 'is', true).order('created_at', { ascending: false }).order('id', { ascending: true }); }),
     sb.from('capture_inbox').select('id,text,status,routed_to,created_at').order('created_at', { ascending: false }).limit(5),
     sb.from('events').select('ts,entity_type,entity_id,event_type,actor,source,summary').order('ts', { ascending: false }).limit(120),
     sb.from('memories').select('id,entity_type,entity_id,kind,content,confidence').eq('active', true),
     sb.from('followups').select('id,action_text,record_label,updated_at').eq('status', 'archived').order('updated_at', { ascending: false }).limit(50),
     sb.from('offmarket_potential_buyers').select('offmarket_id,buyer_id,sent_at,response,response_notes,response_at'),
-    sb.from('matches').select('id,buyer_id,target_type,target_id,score,rationale,status,sent_at,response,response_notes,response_at,target_ref,target_address,urgency,match_source,created_at,ai_action,ai_reason,ai_reason_code,ai_at,outcome,outcome_at,features').neq('status', 'dismissed'),
+    sbPageAll(function () { return sb.from('matches').select('id,buyer_id,target_type,target_id,score,rationale,status,sent_at,response,response_notes,response_at,target_ref,target_address,urgency,match_source,created_at,ai_action,ai_reason,ai_reason_code,ai_at,outcome,outcome_at,features').neq('status', 'dismissed').order('id', { ascending: true }); }),
     sb.from('transaction_deadlines').select('*'),
     sb.from('esign_envelopes').select('*'),
     sb.from('showings').select('*'),
@@ -5499,7 +5570,7 @@ async function loadAll(manual) {
     /* lat/lng added 2026-07-30: 213 of 273 properties were geocoded to rooftop coordinates and the
        app was never selecting the columns, so every distance calculation fell back to a
        neighborhood centroid even where a real position existed. compsPoint() uses them. */
-    sb.from('properties').select('id,address_key,display_address,lat,lng'),
+    Promise.resolve({ data: DATA.properties || [], error: null }),   /* T2: the whole table (146,110 rows) cannot be read through a 1000-row API; see loadReferencedProperties() */
     sb.from('offmarket').select('id,address_area,list_agent_id,converted,archived,price').not('list_agent_id', 'is', null),
     sb.from('property_photos').select('*').order('sort_order', { ascending: true }),
     sb.from('property_listing_agents').select('property_id,agent_id,is_primary'),
@@ -5535,10 +5606,10 @@ async function loadAll(manual) {
        renders. At ~22/day a year is ~8k rows and the whole table would be several MB on a phone;
        this caps it near 180KB, in line with the other arrays already in the boot cache. A comp
        older than a year is not a comp anyway. */
-    sb.from('market_events').select('id,mls_number,event_date,neighborhood,address,sold_price,sqft,beds,baths,extra')
+    sbPageAll(function () { return sb.from('market_events').select('id,mls_number,event_date,neighborhood,address,sold_price,sqft,beds,baths,extra')
       .eq('event_type', 'sold')
       .gte('event_date', new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10))
-      .order('event_date', { ascending: false }).limit(1200),
+      .order('event_date', { ascending: false }).order('id', { ascending: true }); }, 4000),   /* T2: was .limit(1200), which the API cut to 1000 (1,557 exist) */
     /* TC Week 1, document manifest (2026-07-31): tasks track what to DO; this tracks the actual
        required-DOCUMENT list per deal. Small per-deal row counts (~15-22), same safe-to-load-in-
        full reasoning as transaction_tasks/tc_task_templates above. */
@@ -5558,7 +5629,7 @@ async function loadAll(manual) {
        load in full every time, same as tc_task_templates. The sale/tenure columns come from a
        one-time public-records backfill (prompt_registry.architect-registry-v1, v3) — not live data,
        refreshed by re-running that research, not by anything in this app. */
-    sb.from('architect_registry').select('id,architect,address,neighborhood,city,status,year_built,landmark_status,notes,prospecting_tier,norm_address,last_sale_date,last_sale_date_text,last_sale_price,sale_count,current_owner_tenure_years,sales_data_status,ig_status,ig_caption,ig_queued_at,ig_posted_at'),
+    sbPageAll(function () { return sb.from('architect_registry').select('id,architect,address,neighborhood,city,status,year_built,landmark_status,notes,prospecting_tier,norm_address,last_sale_date,last_sale_date_text,last_sale_price,sale_count,current_owner_tenure_years,sales_data_status,ig_status,ig_caption,ig_queued_at,ig_posted_at').order('id', { ascending: true }); }),
     /* Architect IG pipeline (2026-08-15): architect-level bio/hook/image content, backfilled from
        the "Architect Image & IG Catalog" research doc. Small table (55 rows), safe to load in full
        every time same as tc_task_templates. Joined client-side to architect_registry by architect
@@ -5575,6 +5646,7 @@ async function loadAll(manual) {
   for (var i = 0; i < res.length; i++) {
     if (!res[i].error && res[i].data) { DATA[names[i]] = res[i].data; okCount++; }
   }
+  if (okCount > 0) { try { await loadReferencedProperties(); } catch (e) { reportError('loadReferencedProperties', e, {toast:false}); } }
   if (okCount === 0) {
     /* Total failure: keep any previously-loaded data on screen (stale-but-usable) and flag it, rather than wiping the UI. */
     lastLoadPartial = true;
@@ -7505,7 +7577,7 @@ async function aiCapture() {
      button was removed in the omnibox simplification pass. Now it does what the other two failure
      paths above already do (offline / timeout): queue it on-device automatically so nothing is
      lost, instead of pointing at a control that no longer exists. */
-  if (!r.data || r.data.error) { AI_BUSY = false; omniBusy(false); queueOffline(text); el.value = ''; omniGrow(el); omniHint(); note.textContent = askFailure('capture', r, 'Couldn’t reach the AI — saved, it’ll retry automatically.'); return; }
+  if (!r.data || r.data.error) { AI_BUSY = false; omniBusy(false); queueOffline(text); el.value = ''; omniGrow(el); omniHint(); note.textContent = await askFailureAsync('capture', r, 'Couldn’t reach the AI — saved, it’ll retry automatically.'); return; }
   note.textContent = humanizeNote(r.data.note);
   AI_PROPOSALS = (r.data.actions || []).map(function (a) {
     var m = aiActionToPayload(a);
@@ -11514,7 +11586,7 @@ async function fetchBrief(force) {
   try {
     var r = await withTimeout(sb.functions.invoke('ask', { body: { mode: 'brief', text: 'morning brief' } }), 20000, { error: { message: 'timeout' } });
     if (r.error || !r.data || r.data.error || !r.data.brief) {
-      body.textContent = askFailure('brief', r, 'Brief unavailable right now — your Focus list below is live as always.');
+      body.textContent = await askFailureAsync('brief', r, 'Brief unavailable right now — your Focus list below is live as always.');
     } else {
       body.textContent = r.data.brief;
       try { localStorage.setItem('spiro_brief_date', today); localStorage.setItem('spiro_brief_text', r.data.brief); } catch (e) { reportError('fetchBrief', e, {toast:false}); }
@@ -11572,7 +11644,7 @@ async function fetchAiFocus(force) {
   try {
     var r = await withTimeout(sb.functions.invoke('ask', { body: { mode: 'focus', text: JSON.stringify(sections) } }), 20000, { error: { message: 'timeout' } });
     if (r.error || !r.data || r.data.error || !r.data.focus) {
-      el.textContent = askFailure('focus', r, 'AI triage unavailable right now — the sections below are still live as always.');
+      el.textContent = await askFailureAsync('focus', r, 'AI triage unavailable right now — the sections below are still live as always.');
     } else {
       el.textContent = r.data.focus;
       try { localStorage.setItem('spiro_focus_date', today); localStorage.setItem('spiro_focus_text', r.data.focus); } catch (e) { reportError('fetchAiFocus', e, {toast:false}); }
@@ -11873,7 +11945,12 @@ async function tclDraft(i) {
   var h = TCL_LAST[i]; if (!h) return;
   var pillar = h.hooks && h.hooks.indexOf('then/now') >= 0 ? 'then_now' : (h.market_status === 'active' ? 'curated' : 'architect');
   var r = await sb.rpc('fn_hero_post', { p_hero: h.id, p_pillar: pillar, p_status: 'draft' });
-  if (r.error || !(r.data && r.data.ok)) { failToast('draft', (r.error && r.error.message) || (r.data && r.data.error) || 'draft failed', 'Could not write that draft — try again'); return; }
+  if (r.error || !(r.data && r.data.ok)) {
+    var dm = (r.error && r.error.message) || (r.data && r.data.error) || 'draft failed';
+    /* T4 (12/20): a held house is refused on purpose by the database (canyon_hold). "try again" told N to retry a deliberate stop. */
+    if (/canyon_hold/.test(String(dm))) { reportError('draft', new Error(String(dm)), { toast: false }); toast('Held: you are pursuing this house, so it stays out of Canyon Line drafts'); return; }
+    failToast('draft', dm, 'Could not write that draft — try again'); return;
+  }
   toast('Draft created · prospect linked'); logEvent('prospects', r.data.prospect_id, 'tcl.drafted', 'Drafted a ' + pillar + ' post for ' + (h.address || ''));
   if (typeof fetchAll === 'function') fetchAll();
 }
@@ -13130,7 +13207,7 @@ function buyerSuggestedHtml(bid) {
 var BELIEFS = null, BELIEFS_AT = 0, BELIEFS_G = {}, CRIT_PROPS = {};
 async function loadBeliefs(force) {
   if (BELIEFS && !force && Date.now() - BELIEFS_AT < 5 * 60 * 1000) return BELIEFS;
-  var r = await sb.from('beliefs').select('scope_type,scope_id,key,value,weight,evidence,confidence');
+  var r = await sbPageAll(function () { return sb.from('beliefs').select('scope_type,scope_id,key,value,weight,evidence,confidence').order('scope_type').order('scope_id').order('key'); });
   var all = r.error ? [] : (r.data || []);
   BELIEFS = all.filter(function (b) { return b.scope_type !== 'global'; }); BELIEFS_AT = Date.now();
   BELIEFS_G = {}; all.filter(function (b) { return b.scope_type === 'global'; }).forEach(function (b) { BELIEFS_G[b.key] = b; });
@@ -18274,6 +18351,10 @@ async function ensureProperty(address) {
     else if (!variant && propVariant(p.address_key, key)) variant = p;
   });
   var reuse = exact || variant;
+  if (!reuse) { /* T2: the phone holds only the properties N's records point to, so ask the server before minting */
+    var srv = await sb.from('properties').select('id,address_key,display_address,lat,lng').eq('address_key', key).limit(1);
+    if (srv.data && srv.data[0]) { reuse = srv.data[0]; DATA.properties = DATA.properties || []; if (!DATA.properties.some(function (p) { return p.id === reuse.id; })) DATA.properties.push(reuse); }
+  }
   if (reuse) {
     if (propTokens(key).length > propTokens(reuse.address_key).length && String(address).length > String(reuse.display_address || '').length) {
       sb.from('properties').update({ display_address: address, updated_at: nowStamp() }).eq('id', reuse.id);
