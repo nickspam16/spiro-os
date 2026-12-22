@@ -1162,7 +1162,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
    anyone who loads the URL, logged in or not — Supabase RLS protects the *data*, nothing protects the
    *source*. Keep this to a bare version tag only. Full history now lives outside the shipped app
    (private docs), never here. */
-var APP_VERSION = 'v5.262.0';
+var APP_VERSION = 'v5.263.0';
 
 /* ---------- Spiro theme (light / lamplit-library night) ---------- */
 function applySpiroTheme(t) {
@@ -2006,6 +2006,7 @@ async function mtdLoad(n) {
   if (r && r.timedOut) { MT_DECK.err = 'It took too long to answer.'; reportError('deck-load', new Error('fn_pull_deck timed out')); renderMatchTriage(); return; }
   if (!r || r.error || !r.data) { MT_DECK.err = String((r && r.error && r.error.message) || 'No reply.').slice(0, 120); reportError('deck-load', (r && r.error) || new Error('empty deck reply')); renderMatchTriage(); return; }
   var d = r.data;
+  fetchOmLinks(false);
   MT_DECK.cards = d.cards || []; MT_DECK.reasons = d.reasons || []; MT_DECK.reasonsPos = d.reasons_positive || [];
   MT_DECK.groups = d.groups || []; MT_DECK.waitTotal = Number(d.waiting_total) || 0; MT_DECK.slots = slots; MT_DECK.base = mtdDayCount();
   MT_DECK.open = {}; MT_DECK.houses = {}; MT_DECK.gErr = {}; MT_DECK.gBusy = {}; MT_DECK.wcard = null;
@@ -2133,6 +2134,7 @@ function mtdHtml() {
     + (bits.length ? '<div style="margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:4px 20px;font-size:15px;">' + bits.join('') + '</div>' : '')
     + (c.why ? '<div class="hint" style="margin:14px 0 0;padding:10px 12px;background:var(--panel2);border-left:2px solid var(--green);border-radius:0 var(--radius) var(--radius) 0;">' + esc(c.why) + '</div>' : '')
     + (c.mls ? '<div class="hint" style="margin:10px 0 0;font-variant-numeric:tabular-nums;">MLS ' + esc(c.mls) + '</div>' : '')
+    + '<div style="margin:8px 0 0;">' + cardLinkForMatch(c.match_id) + '</div>'
     + '<div id="dismiss-' + esc(c.match_id) + '"></div>'
     + (D.sheet && !D.wcard ? mtdSheetHtml(c)
       : '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:16px;">' + V.map(function (v) {
@@ -2391,6 +2393,7 @@ async function dfLoad() {
     DF.err = String((r && r.error && r.error.message) || 'No reply.').slice(0, 120);
     reportError('daily-five-load', (r && r.error) || new Error('empty daily five reply'), { toast: false }); dfRender(); return;
   }
+  fetchOmLinks(false);
   DF.items = r.data.items || []; DF.day = r.data.day; DF.closed = !!r.data.closed_at; DF.loaded = true; dfRender();
 }
 function dfRender() { var host = document.getElementById('df-host'); if (host) host.innerHTML = dfHtml(); }
@@ -2434,6 +2437,7 @@ function dfItemHtml(it, idx) {
     + '<div style="font-family:var(--serif);font-size:19px;line-height:1.25;overflow-wrap:anywhere;">' + esc(it.title || '') + '</div>'
     + (it.subtitle ? '<div style="font-size:14.5px;margin-top:2px;overflow-wrap:anywhere;">' + esc(it.subtitle) + '</div>' : '')
     + (it.why ? '<div class="hint" style="margin:6px 0 0;font-size:13px;line-height:1.4;">' + esc(it.why) + '</div>' : '')
+    + (it.kind === 'house' && p.match_id ? '<div style="margin-top:6px;">' + cardLinkForMatch(p.match_id) + '</div>' : '')
     + '</div></div>'
     + (btns ? '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">' + btns + '</div>' : '')
     + extra
@@ -14581,6 +14585,7 @@ async function fetchOffMarket(force) {
       if (r.data.length < step) break;
       from += step;
     }
+    fetchOmLinks(force);
     OM.rows = all; OM.at = Date.now(); OM.err = '';
     if (dateStateOn()) { OM.dsTried = false; OM.ds = null; }   /* rows reloaded: refetch the server order */
   } catch (e) { OM.err = 'Couldn’t load'; reportError('fetchOffMarket', e, {toast:false}); }
@@ -14637,6 +14642,39 @@ function omAgentLabel(r) { /* Rebingy rows carry the agent's EMAIL in list_agent
   return r.list_agent || '';
 }
 function omHere(r) { return [r.neighborhood, r.city].filter(function (x, i, a) { return x && a.indexOf(x) === i; }).join(', '); }
+/* T1 (12/20, board row 178): every listing card opens the listing, or says plainly why it cannot.
+   Links come only from the server view v_om_card_link (the TAN page address the TAN run stored). Nothing is built from a pattern here. */
+var OMLINK = { map: {}, at: 0, loading: false, ok: false };
+async function fetchOmLinks(force) {
+  if (OMLINK.loading || (!force && OMLINK.at && Date.now() - OMLINK.at < 30 * 60 * 1000)) return;
+  OMLINK.loading = true;
+  try {
+    var r = await sbPageAll(function () { return sb.from('v_om_card_link').select('id,source,link_url,link_kind').order('id', { ascending: true }); });
+    if (r && r.data) { var m = {}; r.data.forEach(function (x) { m[String(x.id)] = x; }); OMLINK.map = m; OMLINK.at = Date.now(); OMLINK.ok = true; }
+  } catch (e) { reportError('fetchOmLinks', e, { toast: false }); }
+  OMLINK.loading = false;
+  try { if (OMLINK.ok) { dfRender(); if (typeof renderMatchTriage === 'function' && MT_DECK.loaded) renderMatchTriage(); } } catch (e2) { reportError('fetchOmLinks', e2, { toast: false }); }
+}
+function cardLinkHtml(omId, kindHint) {
+  var x = omId != null ? OMLINK.map[String(omId)] : null, k = x ? x.link_kind : (kindHint || '');
+  if (!OMLINK.ok) return '';   /* links not loaded yet: say nothing rather than a wrong "no page" */
+  if (x && x.link_url && /^https:\/\//.test(x.link_url)) return '<a class="qbtn om-open" href="' + esc(x.link_url) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">Open on TAN &#8599;</a>';
+  var why = k === 'tan_no_page' ? 'No TAN page was saved for this listing.'
+    : k === 'private_pocket' ? 'Pocket listing: private, there is no web page to open.'
+    : k === 'mls' ? 'No MLS page address on file for this listing.'
+    : 'No page address on file for this listing.';
+  return '<span class="hint om-nolink" style="margin:0;">' + esc(why) + '</span>';
+}
+/* a match (deck card, Today card) -> its listing link, through the match's own target record */
+function cardLinkForMatch(matchId) {
+  var m = (DATA.matches || []).filter(function (x) { return String(x.id) === String(matchId); })[0];
+  if (m && m.target_type === 'off_market_listings' && m.target_id != null) {
+    var o = OMLINK.map[String(m.target_id)];
+    if (o) return cardLinkHtml(m.target_id);
+    return cardLinkHtml(m.target_id, /lease/.test(String(m.match_source || '')) ? 'mls' : '');
+  }
+  return cardLinkHtml(null, 'mls');
+}
 function omSrcLabel(r) { return r.source === 'rebingy' ? 'Pocket' : r.source === 'tan' ? 'TAN' : r.source === 'mls_lease' ? 'MLS lease' : String(r.source || '').replace(/_/g, ' '); }
 function omStatusLabel(r) {
   var s = omState(r);
@@ -14702,6 +14740,7 @@ function omRowHtml(r, opts) {
   var acts = '<button class="qbtn om-assign" onclick="event.stopPropagation();omPickOpen(\'' + escJs(String(r.id)) + '\',\'' + escJs(domId) + '\',\'' + escJs(String(opts.bid || '')) + '\')">Assign to buyer</button>';
   if (ph) acts += '<a class="qbtn om-call" href="tel:' + ph + '" onclick="event.stopPropagation()">Call ' + esc(omPhoneFmt(ph)) + '</a>';
   if (em) acts += '<a class="qbtn om-mail" href="mailto:' + esc(em) + '" onclick="event.stopPropagation()">Email</a>';
+  acts += cardLinkHtml(r.id, r.source === 'mls_lease' ? 'mls' : '');
   var agent = omAgentLabel(r);
   var agentLine = [agent, r.brokerage].filter(Boolean).join(' · ');
   var det = '';

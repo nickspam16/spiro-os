@@ -25,7 +25,7 @@ const om = await page.evaluate(async () => {
   const rows = [];
   for (let i = 0; i < 6200; i++) rows.push({ id: 'id' + String(i).padStart(5, '0'), source: i % 4 === 0 ? 'tan' : i % 4 === 1 ? 'rebingy' : 'mls_lease', address: i + ' Test St', status: 'off_mls', deal_type: i % 4 === 2 || i % 4 === 3 ? 'lease' : 'sale', price_period: i % 4 >= 2 ? 'month' : null, list_price: 5000 });
   const pages = [];
-  sb = { from: () => { const o = {}; ['select', 'order'].forEach(m => o[m] = () => o); o.range = (a, b) => { pages.push([a, b]); return Promise.resolve({ data: rows.slice(a, Math.min(b, a + 999) + 1).slice(0, 1000), error: null }); }; return o; } };
+  sb = { from: (t) => { const o = {}; ['select', 'order'].forEach(m => o[m] = () => o); o.range = (a, b) => { if (t === 'v_om_card_link') return Promise.resolve({ data: [], error: null }); pages.push([a, b]); return Promise.resolve({ data: rows.slice(a, Math.min(b, a + 999) + 1).slice(0, 1000), error: null }); }; return o; } };
   OM.rows = []; OM.at = 0;
   document.getElementById('offmkt-card').style.display = '';
   await fetchOffMarket(true);
