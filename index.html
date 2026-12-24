@@ -4700,7 +4700,7 @@ async function confirmCalendarSuggestion(id) {
      without one there's nowhere to file it, so fall through to the normal showing path instead. */
   if (s.event_type === 'open_house' && lst) {
     var ohRow = { listing_key: String(lst.id), start_ts: s.start_ts, end_ts: s.end_ts || null, oh_type: 'Public', remarks: s.title || null };
-    var rOh = await sb.from('open_houses').insert(ohRow).select('*');
+    var rOh = await insertOnce('open_houses', ohRow, '*');
     if (rOh.error) { saveFailed(rOh.error, 'confirmCalendarSuggestion'); return; }
     if (rOh.data && rOh.data[0]) DATA.open_houses.push(rOh.data[0]);
     var r2oh = await sb.from('calendar_suggestions').update({ status: 'confirmed' }).eq('id', id).select('id');
@@ -4728,7 +4728,7 @@ async function confirmCalendarSuggestion(id) {
     status: 'scheduled',
     notes: [s.title, txn ? ('Tied to transaction: ' + txn.address + (txn.client_name ? ' — ' + txn.client_name : '')) : null].filter(Boolean).join(' — ')
   };
-  var r = await sb.from('showings').insert(row).select('*');
+  var r = await insertOnce('showings', row, '*');
   if (r.error) return saveFailed(r.error, 'confirmCalendarSuggestion');
   var newShowing = r.data && r.data[0];
   if (newShowing) DATA.showings.push(newShowing);
@@ -4988,7 +4988,7 @@ async function saveTcTemplateNote(templateKey, taId) {
   var ta = document.getElementById(taId); if (!ta) return;
   var note = (ta.value || '').trim();
   if (!note) { toast('Enter a note first'); return; }
-  var r = await sb.from('tc_template_feedback').insert({ template_key: templateKey, note: note, source: 'nick' }).select('*');
+  var r = await insertOnce('tc_template_feedback', { template_key: templateKey, note: note, source: 'nick' }, '*');
   if (r.error || !r.data || !r.data[0]) { saveFailed(r.error || new Error('no row returned'), 'saveTcTemplateNote'); return; }
   DATA.tc_template_feedback = [r.data[0]].concat(DATA.tc_template_feedback || []);
   logEvent('tc_task_templates', templateKey, 'tc_template.note_added', note.slice(0, 80));
@@ -5233,6 +5233,35 @@ window.addEventListener('error', function (e) { reportError('onerror', e.error |
 window.addEventListener('unhandledrejection', function (e) { reportError('unhandledrejection', e.reason); });
 /* One save-failure path (P6, 2026-11-05): same message and same return as the 34 inline copies it
    replaced, plus the error now reaches console and client_errors. */
+/* A SAVE WHOSE REPLY WAS LOST may already be in (no signal on the way back), so "try again" must not add it twice. After such
+   a failure the next try of the same content first looks among the recent rows, and uses the one that is there. Compared
+   here rather than in the address of the request. If the look cannot be done, it saves as before. */
+var LOST_REPLY = {};
+function lostReply(r) { var e = r && r.error; return !!e && !e.code && (r.status >= 500 || /load failed|failed to fetch|networkerror|timed out|abort/i.test(String(e.message || ''))); }
+function sameValue(sent, stored) {
+  if (sent === null || sent === undefined || sent === '') return stored === null || stored === undefined || stored === '';
+  if (stored === null || stored === undefined) return false;
+  if (String(sent) === String(stored)) return true;
+  if (/^-?\d+(\.\d+)?$/.test(String(sent))) return Number(sent) === Number(stored);
+  if (!/^\d{4}-\d\d-\d\d[T ]\d\d:\d\d/.test(String(sent))) return false;
+  var at = function (v) { v = String(v).replace(' ', 'T'); return Date.parse(/(Z|[+-]\d\d(:?\d\d)?)$/.test(v) ? v : v + 'Z'); };
+  return at(sent) === at(stored);
+}
+async function insertOnce(table, row, cols, since) {
+  var keys = Object.keys(row).filter(function (k) { return k !== 'id' && !/_at$/.test(k) && (row[k] === null || typeof row[k] !== 'object'); }).sort();
+  var sig = table + JSON.stringify(keys.map(function (k) { return [k, row[k]]; }));
+  var from = since || LOST_REPLY[sig];
+  if (from) {
+    var have = await sb.from(table).select('*').gte('created_at', from).limit(200);
+    if (have.error && lostReply(have)) return have;
+    var hit = (have.data || []).filter(function (x) { return keys.every(function (k) { return sameValue(row[k], x[k]); }); })[0];
+    if (hit) { delete LOST_REPLY[sig]; return { data: [hit], error: null }; }
+  }
+  var began = from || new Date(Date.now() - 600000).toISOString();
+  var r = await sb.from(table).insert(row).select(cols || '*');
+  if (lostReply(r)) LOST_REPLY[sig] = began; else delete LOST_REPLY[sig];
+  return r;
+}
 function saveFailed(err, context) {
   toast('Could not save — try again');
   reportError('save:' + context, err);
@@ -7006,9 +7035,10 @@ async function saveCapture() {
   if (!text) return;
   if (!navigator.onLine) { queueOffline(text); el.value = ''; omniGrow(el); omniHint(); return; }
   CAP_BUSY = true;
-  var r = await sb.from('capture_inbox').insert({ text: text }).select('id,text,status,created_at');
+  var began = new Date(Date.now() - 600000).toISOString();
+  var r = await withTimeout(insertOnce('capture_inbox', { text: text }, 'id,text,status,created_at'), 20000, { error: { message: 'timed out' } });
   CAP_BUSY = false;
-  if (r.error) { queueOffline(text); omniSent(el, text); return; } /* network hiccup -> keep it on-device */
+  if (r.error) { queueOffline(text, lostReply(r) ? began : null); omniSent(el, text); return; } /* network hiccup -> keep it on-device */
   omniSent(el, text);
   DATA.captures.unshift(r.data[0]);
   logEvent('capture', r.data[0].id, 'capture.saved', text.slice(0, 120));
@@ -7387,7 +7417,7 @@ async function saveFormNow() {
     }
   }
   if (ed.row) r = await sb.from(ed.table).update(b.payload).eq('id', ed.row.id).select('id');
-  else r = await sb.from(ed.table).insert(b.payload).select('id');
+  else r = await insertOnce(ed.table, b.payload, 'id');
   if (r.error || !r.data || !r.data.length) { showFormErr(humanSaveError(r.error && r.error.message)); return; }
   if (!ed.row) await linkSpines(ed.table, r.data[0].id, vals); /* self-link new record to its person + parcel */
   /* Engage promote (2026-07-23): a new Buyer/Prospect that started life as "promote from Engage"
@@ -7866,28 +7896,40 @@ function omniMic() {
 var OFFLINE_KEY = 'spiro_offline_captures';
 function offlineList() { try { return JSON.parse(localStorage.getItem(OFFLINE_KEY) || '[]'); } catch (e) { return []; } }
 function offlineCount() { return offlineList().length; }
-function queueOffline(text) {
-  var q = offlineList(); q.push({ text: text, ts: Date.now() });
+function queueOffline(text, unsure) {
+  var q = offlineList(); q.push(unsure ? { text: text, ts: Date.now(), unsure: unsure } : { text: text, ts: Date.now() });
   try { localStorage.setItem(OFFLINE_KEY, JSON.stringify(q)); } catch (e) { reportError('queueOffline', e, {toast:false}); }
   toast(navigator.onLine ? 'Couldn’t send that just now — saved on this device' : 'No connection — saved on this device, will file when you’re back');
   renderCaptures(); omniHint();
 }
 var FLUSHING = false;   /* the reconnect event and a refresh can arrive together */
+/* Two open tabs share one queue, so only one of them sends it at a time. */
 async function flushOfflineCaptures() {
   if (!navigator.onLine || FLUSHING) return;
-  var q = offlineList(); if (!q.length) return;
+  if (navigator.locks) return navigator.locks.request('spiro-flush', { ifAvailable: true }, function (held) { return held ? flushQueue() : null; });
+  return flushQueue();
+}
+async function flushQueue() {
+  var q = offlineList(); if (!q.length || FLUSHING) return;
   FLUSHING = true;
-  var sent = [];
-  for (var i = 0; i < q.length; i++) {
-    var r = await sb.from('capture_inbox').insert({ text: q[i].text }).select('id,text,status,created_at');
-    if (r.error) continue;
-    sent.push(JSON.stringify(q[i])); DATA.captures.unshift(r.data[0]); logEvent('capture', r.data[0].id, 'capture.synced', q[i].text.slice(0, 120));
+  var sent = [], unsure = [], synced = 0;
+  try {
+    for (var i = 0; i < q.length; i++) {
+      var began = new Date(Date.now() - 600000).toISOString();
+      var r = await insertOnce('capture_inbox', { text: q[i].text }, 'id,text,status,created_at', q[i].unsure);
+      if (r.error) { if (lostReply(r) && !q[i].unsure) unsure.push([JSON.stringify(q[i]), began]); continue; }
+      sent.push(JSON.stringify(q[i])); synced++;
+      var row = r.data && r.data[0]; if (!row) continue;
+      DATA.captures = [row].concat(DATA.captures.filter(function (c) { return c.id !== row.id; }));
+      logEvent('capture', row.id, 'capture.synced', q[i].text.slice(0, 120));
+    }
+  } finally {
+    /* Read the list again: a note queued while these were going must stay queued. */
+    var remaining = offlineList().filter(function (x) { var at = sent.indexOf(JSON.stringify(x)); if (at < 0) return true; sent.splice(at, 1); return false; });
+    remaining.forEach(function (x) { var k = JSON.stringify(x); unsure.forEach(function (u) { if (u[0] === k) x.unsure = u[1]; }); });
+    try { localStorage.setItem(OFFLINE_KEY, JSON.stringify(remaining)); } catch (e) { reportError('flushOfflineCaptures', e, {toast:false}); }
+    FLUSHING = false;
   }
-  var synced = sent.length;
-  /* Read the list again: a note queued while these were going must stay queued. */
-  var remaining = offlineList().filter(function (x) { var at = sent.indexOf(JSON.stringify(x)); if (at < 0) return true; sent.splice(at, 1); return false; });
-  try { localStorage.setItem(OFFLINE_KEY, JSON.stringify(remaining)); } catch (e) { reportError('flushOfflineCaptures', e, {toast:false}); }
-  FLUSHING = false;
   if (synced) { renderCaptures(); omniHint(); toast(synced + ' offline note' + (synced === 1 ? '' : 's') + ' sent ✓'); }
 }
 function initOmni() {
@@ -8192,7 +8234,7 @@ async function mlsSaveKept() {
       priority: 'Warm', source: 'MLS email', notes: noteBits.join(' · '),
       extra: { mls_inventory: true, on_market: true, details: details, mls_id: p.mls_id || '', status: p.status || '', suggested_list_agent: p.list_agent || '' }
     };
-    var r = await sb.from('offmarket').insert(payload).select('id');
+    var r = await insertOnce('offmarket', payload, 'id');
     if (r.error || !r.data || !r.data[0]) { failed.push(p); reportError('mlsImport.save', r.error || new Error('no row returned'), {toast:false}); continue; }
     var oid = r.data[0].id;
     await linkSpines('offmarket', oid, { address_area: p.address });
@@ -9399,7 +9441,7 @@ async function saveCommissionItem(sid) {
     pct_of_gross: pctRaw ? Number(pctRaw) : null,
     notes: notes || null,
   };
-  var r = await sb.from('transaction_commission_items').insert(patch).select('*');
+  var r = await insertOnce('transaction_commission_items', patch, '*');
   if (r.error || !r.data || !r.data[0]) { saveFailed(r.error || new Error('no row returned'), 'saveCommissionItem'); return; }
   DATA.transaction_commission_items = (DATA.transaction_commission_items || []).concat(r.data);
   logEvent('transactions', sid, 'txn.commission_item_added', label);
@@ -10089,7 +10131,7 @@ async function saveShowing(buyerId) {
   var whenIso = new Date(when).toISOString();
   if (!confirmPastConflict(whenIso, null)) return;
   var row = { buyer_id: buyerId, property_ref: prop, showing_ts: whenIso, status: 'scheduled', notes: note || null };
-  var r = await sb.from('showings').insert(row).select('*');
+  var r = await insertOnce('showings', row, '*');
   if (r.error) return saveFailed(r.error, 'saveShowing');
   if (r.data && r.data[0]) { DATA.showings.push(r.data[0]); await scheduleShowingFollowup(r.data[0]); }
   var buyer = recOf('buyers', buyerId);
@@ -10136,7 +10178,7 @@ async function saveOpenHouse(listingId) {
   var rem = String((document.getElementById('oh-rem-' + listingId) || {}).value || '').trim();
   if (!start) { toast('Pick a start time'); return; }
   var row = { listing_key: String(listingId), start_ts: new Date(start).toISOString(), end_ts: end ? new Date(end).toISOString() : null, oh_type: typ, remarks: rem || null };
-  var r = await sb.from('open_houses').insert(row).select('*');
+  var r = await insertOnce('open_houses', row, '*');
   if (r.error) return saveFailed(r.error, 'saveOpenHouse');
   if (r.data && r.data[0]) DATA.open_houses.push(r.data[0]);
   var lst = recOf('listings', listingId);
@@ -10223,7 +10265,7 @@ async function saveListingShowing(listingId) {
   if (whenIso && !confirmPastConflict(whenIso, null)) return;
   var label = who + (note ? ' — ' + note : '');
   var row = { property_id: lst.property_id, property_ref: lst.address, buyer_id: null, showing_ts: whenIso, status: 'scheduled', notes: label };
-  var r = await sb.from('showings').insert(row).select('*');
+  var r = await insertOnce('showings', row, '*');
   if (r.error) return saveFailed(r.error, 'saveListingShowing');
   if (r.data && r.data[0]) { DATA.showings.push(r.data[0]); await scheduleShowingFollowup(r.data[0]); }
   logEvent('listings', listingId, 'showing.scheduled', 'Showing: ' + label);
@@ -13442,7 +13484,7 @@ async function saveAgentDeal(aid) {
   if (!addr) { toast('Enter the property'); return; }
   var priceTxt = (g('dl-price-') || '').trim();
   var row = { agent_id: aid, address: addr, price: priceTxt || null, price_num: priceTxt ? numFrom(priceTxt) : null, close_date: g('dl-date-') || null, agent_side: g('dl-side-') || null, notes: (g('dl-notes-') || '').trim() || null, source: 'memory' };
-  var r = await sb.from('agent_deals').insert(row).select('*');
+  var r = await insertOnce('agent_deals', row, '*');
   if (r.error) return saveFailed(r.error, 'saveAgentDeal');
   if (r.data && r.data[0]) DATA.agent_deals.push(r.data[0]);
   logEvent('agents', aid, 'agent.deal_added', addr + (priceTxt ? ' · ' + priceTxt : ''));
@@ -13671,7 +13713,7 @@ async function resolveOrCreateClient(name) {
   var k = contactKey(name), existing = null;
   (DATA.contacts || []).forEach(function (c) { if (!existing && !(c.extra && c.extra.merged_into) && c.name_key === k) existing = c; });
   if (existing) return existing.id; /* don't clobber an existing contact's kind — they may already be a buyer/vendor/agent elsewhere */
-  var ins = await sb.from('contacts').insert({ display_name: name, name_key: k, kind: 'client' }).select('id,display_name,name_key,kind,email,phone,extra,created_at');
+  var ins = await insertOnce('contacts', { display_name: name, name_key: k, kind: 'client' }, 'id,display_name,name_key,kind,email,phone,extra,created_at');
   if (ins.error || !ins.data || !ins.data[0]) { reportError('ensureClientContact.insert', (ins.error || new Error('insert returned no row'))); return null; }
   DATA.contacts.push(ins.data[0]); logEvent('contacts', ins.data[0].id, 'client.created', 'Added client ' + name);
   return ins.data[0].id;
@@ -13806,7 +13848,7 @@ async function addTransactionParty(sid, contactId) {
   var typed = (qel && qel.value || '').trim();
   if (!contactId && !typed) { toast('Enter a name'); return; }
   var row = { transaction_id: sid, role: role, contact_id: contactId || null, label: contactId ? null : typed };
-  var ins = await sb.from('transaction_parties').insert(row).select('*');
+  var ins = await insertOnce('transaction_parties', row, '*');
   if (ins.error || !ins.data || !ins.data[0]) { toast('Could not add'); reportError('addTransactionParty.insert', (ins.error || new Error('insert returned no row'))); return; }
   DATA.transaction_parties = (DATA.transaction_parties || []).concat(ins.data[0]);
   logEvent('transactions', sid, 'deal.roster_added', tcRosterRoleLabel(role) + ': ' + (contactId ? contactLabel(contactId) : typed));
@@ -13828,7 +13870,7 @@ async function resolveOrCreateVendor(name) {
   var k = contactKey(name), existing = null;
   (DATA.contacts || []).forEach(function (c) { if (!existing && !(c.extra && c.extra.merged_into) && c.name_key === k) existing = c; });
   if (existing) { if (existing.kind !== 'vendor') { sb.from('contacts').update({ kind: 'vendor' }).eq('id', existing.id); existing.kind = 'vendor'; } return existing.id; }
-  var ins = await sb.from('contacts').insert({ display_name: name, name_key: k, kind: 'vendor' }).select('id,display_name,name_key,kind,email,phone,extra,created_at');
+  var ins = await insertOnce('contacts', { display_name: name, name_key: k, kind: 'vendor' }, 'id,display_name,name_key,kind,email,phone,extra,created_at');
   if (ins.error || !ins.data || !ins.data[0]) { reportError('ensureVendorContact.insert', (ins.error || new Error('insert returned no row'))); return null; }
   DATA.contacts.push(ins.data[0]); logEvent('contacts', ins.data[0].id, 'vendor.created', 'Added vendor ' + name);
   return ins.data[0].id;
@@ -13894,7 +13936,7 @@ async function resolveOrCreateAgent(name) {
   name = String(name || '').trim(); if (!name) return null;
   var existing = null; (DATA.agents || []).forEach(function (a) { if (!existing && identityKey(a.name) === identityKey(name)) existing = a; });
   if (existing) return existing.id;
-  var ins = await sb.from('agents').insert({ name: name }).select('id,name,brokerage,areas,price_min,price_max,price_min_num,price_max_num,buyer_notes,relationship,notes,extra,contact_id');
+  var ins = await insertOnce('agents', { name: name }, 'id,name,brokerage,areas,price_min,price_max,price_min_num,price_max_num,buyer_notes,relationship,notes,extra,contact_id');
   if (ins.error || !ins.data || !ins.data[0]) { reportError('ensureAgent.insert', (ins.error || new Error('insert returned no row'))); return null; }
   DATA.agents.push(ins.data[0]); logEvent('agents', ins.data[0].id, 'agent.created', 'Added agent ' + name);
   return ins.data[0].id;
@@ -14613,7 +14655,7 @@ async function saveMemoryNow() {
   var mt = memTarget, kind = document.getElementById('mem_kind').value;
   var row = { entity_type: mt.table, entity_id: mt.id, kind: kind, content: content, confidence: 0.9, source: 'manual' };
   var r = mt.savedId ? await sb.from('memories').update({ kind: kind, content: content }).eq('id', mt.savedId).select('id')
-    : await sb.from('memories').insert(row).select('id');
+    : await insertOnce('memories', row, 'id');
   if (r.error) { document.getElementById('form-err').textContent = humanSaveError(r.error.message); return; }
   logEvent(memTarget.table, memTarget.id, 'memory.added', content.slice(0, 80));
   /* Changed while it was saving: keep the box; the next Save changes this same memory. */
@@ -15659,7 +15701,7 @@ async function convertTrackedToProspect(id) {
   var notesParts = ['From Market tracking folder: ' + (reasonLabels.join(', ') || 'no reason tags')];
   if (t.note) notesParts.push(t.note);
   var payload = { address: e.address || e.neighborhood || '', type: 'Cold Prospect', priority: '', status: '', notes: notesParts.join(' — ') };
-  var r = await sb.from('prospects').insert(payload).select('id');
+  var r = await insertOnce('prospects', payload, 'id');
   if (r.error || !r.data || !r.data.length) { toast('Could not create prospect'); return; }
   var newId = r.data[0].id;
   await markMarketTrackOutcome(id, 'converted');
