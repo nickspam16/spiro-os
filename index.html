@@ -1659,7 +1659,7 @@ function acceptArchitectSuggestion(table, id, architectName) {
   var r = recOf(table, id); if (!r) return;
   r.extra = Object.assign({}, r.extra || {});
   r.extra.architect = architectName;
-  sb.from(table).update({ extra: r.extra, updated_at: nowStamp() }).eq('id', id).then(function () { toast('Architect set ✓'); renderBrowse(); });
+  return sb.from(table).update({ extra: r.extra, updated_at: nowStamp() }).eq('id', id).then(savedThen('acceptArchitectSuggestion', 'Architect set ✓'));
 }
 /* Badge count for the More-menu entry -- see the call site in render() for the full rationale. */
 function archPendingSuggestionCount() {
@@ -5234,6 +5234,15 @@ window.addEventListener('unhandledrejection', function (e) { reportError('unhand
 function saveFailed(err, context) {
   toast('Could not save — try again');
   reportError('save:' + context, err);
+}
+/* A write that failed never says it was saved. undo puts a toggle or an appended entry back; a typed value is left in
+   place so that opening the box again shows it, ready to save once more. */
+function savedThen(context, message, undo) {
+  return function (r) {
+    if (r && r.error) { if (undo) undo(); saveFailed(r.error, context); }
+    else if (message) toast(typeof message === 'function' ? message() : message);
+    renderBrowse();
+  };
 }
 /* A failure he can act on: say it in his words, keep the technical detail where the developer looks. */
 function failToast(source, err, plain) {
@@ -10399,7 +10408,7 @@ function editMarketingUrl(sid) {
   var v = prompt('Marketing site URL for this listing (leave blank to remove):', cur);
   if (v === null) return;
   o.extra = Object.assign({}, o.extra || {}); o.extra.marketing_url = v.trim() || null;
-  sb.from('offmarket').update({ extra: o.extra }).eq('id', sid).then(function () { toast('Marketing link saved ✓'); renderBrowse(); });
+  return sb.from('offmarket').update({ extra: o.extra }).eq('id', sid).then(savedThen('editMarketingUrl', 'Marketing link saved ✓'));
 }
 /* Same idea as the off-market marketing_url above, extended to on-market Listings (2026-07-23,
    N's brainstorm dump ask: "save a URL of the listing that the marketing team may of made").
@@ -10418,7 +10427,7 @@ function editListingMarketingUrl(sid) {
   var v = prompt('Marketing site URL the marketing team built for this listing (leave blank to remove):', cur);
   if (v === null) return;
   l.extra = Object.assign({}, l.extra || {}); l.extra.marketing_url = v.trim() || null;
-  sb.from('listings').update({ extra: l.extra }).eq('id', sid).then(function () { toast('Marketing link saved ✓'); renderBrowse(); });
+  return sb.from('listings').update({ extra: l.extra }).eq('id', sid).then(savedThen('editListingMarketingUrl', 'Marketing link saved ✓'));
 }
 
 /* ===== Listing Prep checklist (2026-07-23) =====
@@ -10525,7 +10534,7 @@ function setListingArchitect(sid) {
   l.extra = Object.assign({}, l.extra || {});
   l.extra.architect = v.trim() || null;
   if (!l.extra.architect) l.extra.chain_checked = false; /* clearing the architect un-flags any check */
-  sb.from('listings').update({ extra: l.extra, updated_at: nowStamp() }).eq('id', sid).then(function () { toast('Saved ✓'); renderBrowse(); });
+  return sb.from('listings').update({ extra: l.extra, updated_at: nowStamp() }).eq('id', sid).then(savedThen('setListingArchitect', 'Saved ✓'));
 }
 /* Generic architect tag for tables other than listings (2026-07-24, per N — offmarket leads
    should carry the tag too, not just be matched against ones set elsewhere). No chain_checked/
@@ -10540,7 +10549,7 @@ function setRecordArchitect(table, id) {
   if (v === null) return;
   r.extra = Object.assign({}, r.extra || {});
   r.extra.architect = v.trim() || null;
-  sb.from(table).update({ extra: r.extra, updated_at: nowStamp() }).eq('id', id).then(function () { toast('Saved ✓'); renderBrowse(); });
+  return sb.from(table).update({ extra: r.extra, updated_at: nowStamp() }).eq('id', id).then(savedThen('setRecordArchitect', 'Saved ✓'));
 }
 /* Shared chain explainer (2026-07-24, three-lens follow-up): architect/style/building tagging was
    spread across four entry points (offmarket, prospects, transactions, listings) each with a bare
@@ -10605,7 +10614,7 @@ function toggleChainChecked(sid) {
   var l = recOf('listings', sid); if (!l) return;
   l.extra = Object.assign({}, l.extra || {});
   l.extra.chain_checked = !l.extra.chain_checked;
-  sb.from('listings').update({ extra: l.extra, updated_at: nowStamp() }).eq('id', sid).then(function () { renderBrowse(); });
+  return sb.from('listings').update({ extra: l.extra, updated_at: nowStamp() }).eq('id', sid).then(savedThen('toggleChainChecked', null, function () { l.extra.chain_checked = !l.extra.chain_checked; }));
 }
 /* Style/era chain (2026-07-24, per N — Sample/Placeholder case): architect identity is too
    narrow a key on its own. 100 Sample Ave (one named architect) and 200 Placeholder Dr (different
@@ -10626,7 +10635,7 @@ function setRecordStyle(table, id) {
   if (v === null) return;
   r.extra = Object.assign({}, r.extra || {});
   r.extra.style = v.trim() || null;
-  sb.from(table).update({ extra: r.extra, updated_at: nowStamp() }).eq('id', id).then(function () { toast('Saved ✓'); renderBrowse(); });
+  return sb.from(table).update({ extra: r.extra, updated_at: nowStamp() }).eq('id', id).then(savedThen('setRecordStyle', 'Saved ✓'));
 }
 /* Style FAMILIES (2026-07-24, per N — one house is Mansard, its neighbor is Tudor Revival, but
    buyers for either aren't searching by exact taxonomy; they're after "good bones, old house,
@@ -10686,7 +10695,7 @@ function setRecordBuilding(table, id) {
   if (v === null) return;
   r.extra = Object.assign({}, r.extra || {});
   r.extra.building = v.trim() || null;
-  sb.from(table).update({ extra: r.extra, updated_at: nowStamp() }).eq('id', id).then(function () { toast('Saved ✓'); renderBrowse(); });
+  return sb.from(table).update({ extra: r.extra, updated_at: nowStamp() }).eq('id', id).then(savedThen('setRecordBuilding', 'Saved ✓'));
 }
 /* buildingNeighbors' exact-match scan now lives inside chainMatches() below (see that function's
    comment); buildingChainHtml keeps only the tag-setting/display row, same treatment as
@@ -10861,7 +10870,7 @@ function setBuyerAnchor(bid) {
   if (v === null) return;
   b.extra = Object.assign({}, b.extra || {});
   b.extra.anchor_address = v.trim() || null;
-  sb.from('buyers').update({ extra: b.extra, updated_at: nowStamp() }).eq('id', bid).then(function () { toast('Saved ✓'); renderBrowse(); });
+  return sb.from('buyers').update({ extra: b.extra, updated_at: nowStamp() }).eq('id', bid).then(savedThen('setBuyerAnchor', 'Saved ✓'));
 }
 function anchorCandidates(bid) {
   var b = recOf('buyers', bid); if (!b || !b.extra || !b.extra.anchor_address) return [];
@@ -10955,7 +10964,7 @@ function togglePressChecked(sid) {
   var l = recOf('listings', sid); if (!l) return;
   l.extra = Object.assign({}, l.extra || {});
   l.extra.press_checked = !l.extra.press_checked;
-  sb.from('listings').update({ extra: l.extra, updated_at: nowStamp() }).eq('id', sid).then(function () { renderBrowse(); });
+  return sb.from('listings').update({ extra: l.extra, updated_at: nowStamp() }).eq('id', sid).then(savedThen('togglePressChecked', null, function () { l.extra.press_checked = !l.extra.press_checked; }));
 }
 function pressMentions(table, id) {
   var r = recOf(table, id);
@@ -10968,7 +10977,7 @@ function logPressMention(table, id) {
   var url = prompt('URL (optional)?', '') || '';
   r.extra = Object.assign({}, r.extra || {});
   r.extra.press_mentions = (Array.isArray(r.extra.press_mentions) ? r.extra.press_mentions : []).concat([{ date: todayIso(), outlet: outlet.trim(), url: url.trim() }]);
-  sb.from(table).update({ extra: r.extra, updated_at: nowStamp() }).eq('id', id).then(function () { toast('Logged ✓'); renderBrowse(); });
+  return sb.from(table).update({ extra: r.extra, updated_at: nowStamp() }).eq('id', id).then(savedThen('logPressMention', 'Logged ✓', function () { r.extra.press_mentions = r.extra.press_mentions.slice(0, -1); }));
 }
 function pressMentionsHtml(table, id) {
   var list = pressMentions(table, id);
@@ -11258,7 +11267,7 @@ function logIgFeature(aid) {
   var note = prompt('Any note (optional)?', '') || '';
   a.extra = Object.assign({}, a.extra || {});
   a.extra.ig_features = (Array.isArray(a.extra.ig_features) ? a.extra.ig_features : []).concat([{ date: todayIso(), listing: listing.trim(), note: note.trim() }]);
-  sb.from('agents').update({ extra: a.extra, updated_at: nowStamp() }).eq('id', aid).then(function () { toast('Logged ✓'); renderBrowse(); });
+  return sb.from('agents').update({ extra: a.extra, updated_at: nowStamp() }).eq('id', aid).then(savedThen('logIgFeature', 'Logged ✓', function () { a.extra.ig_features = a.extra.ig_features.slice(0, -1); }));
 }
 function agentIgFeaturesHtml(aid) {
   var list = agentIgFeatures(aid);
@@ -11277,13 +11286,13 @@ function editShareBlurb(sid) {
   var v = prompt('Public description for outside agents — optional, keep it minimal (never your private notes; leave blank to share just facts/photos/price):', cur);
   if (v === null) return;
   o.extra = Object.assign({}, o.extra || {}); o.extra.share_blurb = v.trim() || null;
-  sb.from('offmarket').update({ extra: o.extra }).eq('id', sid).then(function () { toast('Public description saved ✓'); renderBrowse(); });
+  return sb.from('offmarket').update({ extra: o.extra }).eq('id', sid).then(savedThen('editShareBlurb', 'Public description saved ✓'));
 }
 function toggleShareHideAddress(sid) {
   var o = recOf('offmarket', sid); if (!o) return;
   o.extra = Object.assign({}, o.extra || {});
   o.extra.share_hide_address = !o.extra.share_hide_address;
-  sb.from('offmarket').update({ extra: o.extra }).eq('id', sid).then(function () { toast(o.extra.share_hide_address ? 'Address will be hidden on shared pages' : 'Address will show on shared pages'); renderBrowse(); });
+  return sb.from('offmarket').update({ extra: o.extra }).eq('id', sid).then(savedThen('toggleShareHideAddress', function () { return o.extra.share_hide_address ? 'Address will be hidden on shared pages' : 'Address will show on shared pages'; }, function () { o.extra.share_hide_address = !o.extra.share_hide_address; }));
 }
 /* ===== Centralized "New Share" flow (2026-07-23) =====
    Replaces the old per-card recipient-picker + generate buttons (on every offmarket/buyer row)
@@ -17560,8 +17569,10 @@ async function markMailed(id) {
 async function unmarkMailed(id) {
   var x = null; (DATA.prospects || []).forEach(function (p) { if (String(p.id) === id) x = p; });
   if (!x) return;
+  var before = x.extra && JSON.parse(JSON.stringify(x.extra));
   if (x.extra) delete x.extra.outreach;
-  await sb.from('prospects').update({ extra: x.extra || {} }).eq('id', id).select('id');
+  var u = await sb.from('prospects').update({ extra: x.extra || {} }).eq('id', id).select('id');
+  if (u.error) { x.extra = before; saveFailed(u.error, 'unmarkMailed'); return; }
   /* Undo "mailed" resets the whole chain, so clear every downstream nudge too (else respfu/apptfu orphan). */
   var keys = ['mailfu:' + id, 'respfu:' + id, 'apptfu:' + id];
   await Promise.all(keys.map(function (k) { return sb.from('followups').delete().eq('source_key', k); }));
@@ -17594,9 +17605,11 @@ async function markResponded(id) {
 async function unmarkResponded(id) {
   var x = null; (DATA.prospects || []).forEach(function (p) { if (String(p.id) === id) x = p; });
   if (!x) return;
+  var before = x.extra && JSON.parse(JSON.stringify(x.extra));
   /* Undo "responded" returns the lead to "mailed" — also clear any outcome + appointment-prep it had. */
   if (x.extra && x.extra.outreach) { delete x.extra.outreach.responded_at; delete x.extra.outreach.outcome; delete x.extra.outreach.outcome_at; }
-  await sb.from('prospects').update({ extra: x.extra || {} }).eq('id', id).select('id');
+  var u = await sb.from('prospects').update({ extra: x.extra || {} }).eq('id', id).select('id');
+  if (u.error) { x.extra = before; saveFailed(u.error, 'unmarkResponded'); return; }
   // Drop the call-back AND any appointment-prep task, then restore the original 2-week mail nudge.
   var drop = ['respfu:' + id, 'apptfu:' + id];
   await Promise.all(drop.map(function (k) { return sb.from('followups').delete().eq('source_key', k); }));
@@ -17645,10 +17658,12 @@ async function markOutcome(id, kind) {
 async function unmarkOutcome(id) {
   var x = null; (DATA.prospects || []).forEach(function (p) { if (String(p.id) === id) x = p; });
   if (!x) return;
+  var before = x.extra && JSON.parse(JSON.stringify(x.extra));
   x.extra = x.extra || {};
   if (x.extra.outreach) { delete x.extra.outreach.outcome; delete x.extra.outreach.outcome_at; }
   x.extra.triage = 'pursue';   // back to an active responder
-  await sb.from('prospects').update({ extra: x.extra }).eq('id', id).select('id');
+  var u = await sb.from('prospects').update({ extra: x.extra }).eq('id', id).select('id');
+  if (u.error) { x.extra = before; saveFailed(u.error, 'unmarkOutcome'); return; }
   await sb.from('followups').delete().eq('source_key', 'apptfu:' + id);
   DATA.followups = (DATA.followups || []).filter(function (f) { return f.source_key !== 'apptfu:' + id; });
   if (!(DATA.followups || []).some(function (f) { return f.source_key === 'respfu:' + id; })) {
