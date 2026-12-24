@@ -14854,7 +14854,7 @@ function omRender() {
   var body = document.getElementById('om-body'); if (!body) return;
   if (card.style.display === 'none' && !PANEL_HOME) return;
   if (!OM.rows.length) {
-    body.innerHTML = OM.err ? '<div class="empty">Off-market listings didn’t load. Check your connection, then <button class="qbtn" onclick="fetchOffMarket(true)">tap to retry</button></div>' : '<div class="empty">Loading&hellip;</div>';
+    body.innerHTML = OM.err ? '<div class="empty">Off-market listings didn’t load. Check your connection, then <button class="qbtn" onclick="fetchOffMarket(true)">tap to retry</button></div>' : OM.at && !OM.loading ? '<div class="empty">No off-market listings yet.</div>' : '<div class="empty">Loading&hellip;</div>';
     return;
   }
   function seg(k, lab, n) { return '<span class="filter-chip om-seg' + (OM.seg === k ? ' on' : '') + '" onclick="omSet(\'seg\',\'' + k + '\')">' + lab + (n != null ? ' ' + n : '') + '</span>'; }
