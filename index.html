@@ -7450,12 +7450,12 @@ async function saveFormNow() {
   }
   var saved = (ed.row ? 'Updated ' : 'Added ') + TITLES[ed.table];
   var firstKey = FORM_SPECS[ed.table][0][0];
-  logEvent(ed.table, ed.row ? ed.row.id : b.payload.id,
+  logEvent(ed.table, ed.row ? ed.row.id : r.data[0].id,
     ed.row ? 'record.updated' : 'record.created',
     saved + ': ' + (vals[firstKey] || ''));
   /* Changed while it was saving (with or without a second tap): keep the form and what was typed. It is this record now,
      so the next Save changes it instead of adding another. */
-  var later = editing === ed && JSON.stringify(formValues(ed.table)) !== JSON.stringify(vals);
+  var later = editing === ed && !!document.getElementById('f_' + FORM_SPECS[ed.table][0][0]) && JSON.stringify(formValues(ed.table)) !== JSON.stringify(vals);
   if (later) ed.row = Object.assign({}, ed.row || {}, b.payload, { id: ed.row ? ed.row.id : r.data[0].id });
   else if (editing === ed) closeForm(); /* only close if the user hasn't already closed/reopened a different form */
   await loadAll(false);
@@ -7480,11 +7480,11 @@ async function maybeOpenEscrowOnPending(listingId, status, address) {
   if (linked) return;
   if (!window.confirm('“' + (address || 'This listing') + '” is now Pending.\n\nOpen the escrow? Creates a deal (Representing Seller · Escrow Opened) linked to this listing so you can track deadlines, documents, and assign the other-side agent. Reversible.')) return;
   var pid = address ? await ensureProperty(address) : null;
-  var ins = await sb.from('transactions').insert({
+  var ins = await insertOnce('transactions', {
     address: address || 'Unknown', side: 'Representing Seller', status: 'Escrow Opened',
     source_listing_id: listingId, property_id: pid, archived: false, activity: [],
     extra: { source: 'listing_pending', opened_at: new Date().toISOString() }
-  }).select('*');
+  }, '*');
   if (ins.error || !ins.data || !ins.data[0]) { toast('Could not open escrow — try again'); return; }
   DATA.transactions = (DATA.transactions || []).concat(ins.data);
   logEvent('transactions', ins.data[0].id, 'escrow.opened', 'Opened escrow from listing → Pending: ' + (address || ''));
@@ -8064,7 +8064,7 @@ async function omniPhotoFile() {
   var extra = { source: 'walk_by_photo', via_image: true, in_app: true, gps_lat: OMNI_PHOTO.lat, gps_lng: OMNI_PHOTO.lng, house_number_read: num };
   if (dist != null) extra.gps_distance_m = dist;
   var noteTxt = 'Found on a walk (via image, in-app) ' + ds + '. House # ' + num + ' entered; GPS ' + OMNI_PHOTO.lat.toFixed(5) + ',' + OMNI_PHOTO.lng.toFixed(5) + (dist != null ? (' (' + dist + 'm, ' + ((fwd && fwd.location_type) || '') + ')') : '') + '. Owner contact pending skip-trace.';
-  var r = await sb.from('prospects').insert({ address: finalAddr, type: 'Walk-by (photo)', priority: 'Warm', status: 'lead_draft', notes: noteTxt, extra: extra }).select('id');
+  var r = await insertOnce('prospects', { address: finalAddr, type: 'Walk-by (photo)', priority: 'Warm', status: 'lead_draft', notes: noteTxt, extra: extra }, 'id');
   omniPhotoBusy = false;
   if (r.error) { toast('Could not file — try again'); return; }
   if (r.data && r.data[0]) await linkSpines('prospects', r.data[0].id, { address: finalAddr }); /* anchor the walked parcel */
@@ -8633,9 +8633,9 @@ async function dsApprove(envelopeId, propertyId, addr) {
   var txId = tx && tx.id;
   if (!txId) {
     var prop = (DATA.properties || []).filter(function (p) { return String(p.id) === String(pid); })[0];
-    var ins = await sb.from('transactions').insert({ address: (prop && (prop.display_address || prop.address_key)) || addr || 'Unknown',
+    var ins = await insertOnce('transactions', { address: (prop && (prop.display_address || prop.address_key)) || addr || 'Unknown',
       property_id: pid, notes: 'Reconstructed from DocuSign document history. Price, dates, and side pending review.',
-      extra: { source: 'docusign', reconstructed: true }, activity: [], archived: false }).select('id');
+      extra: { source: 'docusign', reconstructed: true }, activity: [], archived: false }, 'id');
     if (ins.error) { failToast('deal.insert', ins.error, 'Could not create the deal — try again'); return; }
     txId = ins.data[0].id;
   }
@@ -18649,11 +18649,11 @@ async function logClosedDeal(idx) {
   logBusy = true; toast('Logging…');
   var pid = await ensureProperty(g.address);
   var cid = g.client ? await ensureContact(g.client) : null; /* one identity: the closed-deal client becomes a Person */
-  var r = await sb.from('transactions').insert({
+  var r = await insertOnce('transactions', {
     address: g.address, status: 'Closed', client_name: g.client || null, client_contact_id: cid,
     closing_date: g.last ? g.last.slice(0, 10) : null, property_id: pid, envelope_id: g.envelope_id,
     archived: false, activity: [], extra: { source: 'docusign', logged_at: new Date().toISOString() }
-  }).select('*');
+  }, '*');
   logBusy = false;
   if (r.error || !r.data || !r.data[0]) { toast('Could not log — try again'); logEvent('system', null, 'deal.log.error', g.address + ': ' + ((r.error && r.error.message) || '')); return; }
   DATA.transactions = (DATA.transactions || []).concat(r.data);
