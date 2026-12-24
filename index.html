@@ -8316,6 +8316,7 @@ async function movePropertyPhoto(photoId, propertyId, elId, dir) {
   if (idx < 0) return;
   var j = idx + dir;
   if (j < 0 || j >= rows.length) return;
+  var orders = rows.map(function (r) { return [r, r.sort_order]; });
   var moved = rows.splice(idx, 1)[0];
   rows.splice(j, 0, moved);
   var updates = [];
@@ -8323,7 +8324,7 @@ async function movePropertyPhoto(photoId, propertyId, elId, dir) {
   var el = document.getElementById(elId); if (el) el.innerHTML = '<div class="hint">Reordering…</div>';
   for (var k = 0; k < updates.length; k++) {
     var up = await sb.from('property_photos').update({ sort_order: updates[k].sort_order, updated_at: nowStamp() }).eq('id', updates[k].id);
-    if (up.error) { failToast('photo.reorder', up.error, 'Could not reorder — try again'); break; }
+    if (up.error) { orders.forEach(function (o) { o[0].sort_order = o[1]; }); failToast('photo.reorder', up.error, 'Could not reorder — try again'); break; }
   }
   logEvent('properties', propertyId, 'photo.reordered', 'Reordered photos');
   renderPropertyGallery(propertyId, elId);
@@ -9843,10 +9844,11 @@ async function generateDeadlines(sid) {
 async function setDeadlineStatus(id, status) {
   var d = null; (DATA.transaction_deadlines || []).forEach(function (x) { if (String(x.id) === id) d = x; });
   if (!d) return;
+  var was = d.status;
   d.status = status;
   renderBrowse(); renderQueue();   /* optimistic */
   var r = await sb.from('transaction_deadlines').update({ status: status }).eq('id', id).select('id');
-  if (r.error) return saveFailed(r.error, 'setDeadlineStatus');
+  if (r.error) { if (d.status === status) d.status = was; renderBrowse(); renderQueue(); return saveFailed(r.error, 'setDeadlineStatus'); }
   logEvent('transactions', d.transaction_id, status === 'done' ? 'txn.deadline_done' : 'txn.deadline_reopen', d.kind);
 }
 /* E-sign staging: record the envelope + recipient. This does NOT send — sending is a
@@ -9887,13 +9889,14 @@ async function setEnvelopeStatus(id, status) {
   if (!e) return;
   var now = new Date().toISOString();
   var patch = { status: status };
+  var was = { status: e.status, sent_at: e.sent_at, completed_at: e.completed_at };
   if (status === 'staged') { e.sent_at = null; e.completed_at = null; patch.sent_at = null; patch.completed_at = null; }
   else if (status === 'sent') { if (!e.sent_at) e.sent_at = now; patch.sent_at = e.sent_at; e.completed_at = null; patch.completed_at = null; }
   else if (status === 'completed') { if (!e.sent_at) { e.sent_at = now; patch.sent_at = now; } e.completed_at = now; patch.completed_at = now; }
   e.status = status;
   renderBrowse();   /* optimistic */
   var r = await sb.from('esign_envelopes').update(patch).eq('id', id).select('id');
-  if (r.error) return saveFailed(r.error, 'setEnvelopeStatus');
+  if (r.error) { if (e.status === status) Object.assign(e, was); renderBrowse(); return saveFailed(r.error, 'setEnvelopeStatus'); }
   logEvent('transactions', e.transaction_id, 'esign.status', (e.doc_name || 'Document') + ' -> ' + status);
   /* trg_match_envelope_to_tc (2026-07-31) may have just linked+advanced a manifest document or a
      linked_doc task server-side by name match -- refetch both for this escrow so the UI reflects
@@ -10077,9 +10080,9 @@ async function saveShowing(buyerId) {
 }
 async function setShowingStatus(id, status) {
   var s = null; (DATA.showings || []).forEach(function (x) { if (String(x.id) === id) s = x; });
-  if (!s) return; s.status = status; renderBrowse();
+  if (!s) return; var was = s.status; s.status = status; renderBrowse();
   var r = await sb.from('showings').update({ status: status }).eq('id', id).select('id');
-  if (r.error) return saveFailed(r.error, 'setShowingStatus');
+  if (r.error) { if (s.status === status) s.status = was; renderBrowse(); return saveFailed(r.error, 'setShowingStatus'); }
   logEvent('buyers', s.buyer_id, status === 'done' ? 'showing.done' : 'showing.cancelled', s.property_ref || 'showing');
   toast(status === 'done' ? 'Marked shown' : 'Cancelled');
 }
@@ -10123,10 +10126,11 @@ async function saveOpenHouse(listingId) {
   toast('Open house scheduled'); render();
 }
 async function deleteOpenHouse(listingKey, startTs) {
+  var gone = (DATA.open_houses || []).filter(function (o) { return String(o.listing_key) === String(listingKey) && String(o.start_ts) === String(startTs); });
   DATA.open_houses = (DATA.open_houses || []).filter(function (o) { return !(String(o.listing_key) === String(listingKey) && String(o.start_ts) === String(startTs)); });
   renderBrowse();
   var r = await sb.from('open_houses').delete().eq('listing_key', listingKey).eq('start_ts', startTs).select('listing_key');
-  if (r.error) { toast('Could not remove — try again'); return; }
+  if (r.error) { DATA.open_houses = DATA.open_houses.concat(gone); renderBrowse(); toast('Could not remove — try again'); return; }
   toast('Removed');
 }
 
@@ -10209,9 +10213,9 @@ async function saveListingShowing(listingId) {
 }
 async function setListingShowingStatus(id, status) {
   var s = null; (DATA.showings || []).forEach(function (x) { if (String(x.id) === id) s = x; });
-  if (!s) return; s.status = status; renderBrowse();
+  if (!s) return; var was = s.status; s.status = status; renderBrowse();
   var r = await sb.from('showings').update({ status: status }).eq('id', id).select('id');
-  if (r.error) return saveFailed(r.error, 'setListingShowingStatus');
+  if (r.error) { if (s.status === status) s.status = was; renderBrowse(); return saveFailed(r.error, 'setListingShowingStatus'); }
   toast(status === 'done' ? 'Marked shown' : 'Cancelled');
 }
 
@@ -10616,7 +10620,8 @@ function toggleChainChecked(sid) {
   var l = recOf('listings', sid); if (!l) return;
   l.extra = Object.assign({}, l.extra || {});
   l.extra.chain_checked = !l.extra.chain_checked;
-  return sb.from('listings').update({ extra: l.extra, updated_at: nowStamp() }).eq('id', sid).then(savedThen('toggleChainChecked', null, function () { l.extra.chain_checked = !l.extra.chain_checked; }));
+  var now = l.extra.chain_checked;
+  return sb.from('listings').update({ extra: l.extra, updated_at: nowStamp() }).eq('id', sid).then(savedThen('toggleChainChecked', null, function () { if (l.extra.chain_checked === now) l.extra.chain_checked = !now; }));
 }
 /* Style/era chain (2026-07-24, per N — Sample/Placeholder case): architect identity is too
    narrow a key on its own. 100 Sample Ave (one named architect) and 200 Placeholder Dr (different
@@ -10966,7 +10971,8 @@ function togglePressChecked(sid) {
   var l = recOf('listings', sid); if (!l) return;
   l.extra = Object.assign({}, l.extra || {});
   l.extra.press_checked = !l.extra.press_checked;
-  return sb.from('listings').update({ extra: l.extra, updated_at: nowStamp() }).eq('id', sid).then(savedThen('togglePressChecked', null, function () { l.extra.press_checked = !l.extra.press_checked; }));
+  var now = l.extra.press_checked;
+  return sb.from('listings').update({ extra: l.extra, updated_at: nowStamp() }).eq('id', sid).then(savedThen('togglePressChecked', null, function () { if (l.extra.press_checked === now) l.extra.press_checked = !now; }));
 }
 function pressMentions(table, id) {
   var r = recOf(table, id);
@@ -10978,8 +10984,9 @@ function logPressMention(table, id) {
   if (!outlet) return;
   var url = prompt('URL (optional)?', '') || '';
   r.extra = Object.assign({}, r.extra || {});
-  r.extra.press_mentions = (Array.isArray(r.extra.press_mentions) ? r.extra.press_mentions : []).concat([{ date: todayIso(), outlet: outlet.trim(), url: url.trim() }]);
-  return sb.from(table).update({ extra: r.extra, updated_at: nowStamp() }).eq('id', id).then(savedThen('logPressMention', 'Logged ✓', function () { r.extra.press_mentions = r.extra.press_mentions.slice(0, -1); }));
+  var entry = { date: todayIso(), outlet: outlet.trim(), url: url.trim() };
+  r.extra.press_mentions = (Array.isArray(r.extra.press_mentions) ? r.extra.press_mentions : []).concat([entry]);
+  return sb.from(table).update({ extra: r.extra, updated_at: nowStamp() }).eq('id', id).then(savedThen('logPressMention', 'Logged ✓', function () { r.extra.press_mentions = r.extra.press_mentions.filter(function (x) { return x !== entry; }); }));
 }
 function pressMentionsHtml(table, id) {
   var list = pressMentions(table, id);
@@ -11268,8 +11275,9 @@ function logIgFeature(aid) {
   if (!listing) return;
   var note = prompt('Any note (optional)?', '') || '';
   a.extra = Object.assign({}, a.extra || {});
-  a.extra.ig_features = (Array.isArray(a.extra.ig_features) ? a.extra.ig_features : []).concat([{ date: todayIso(), listing: listing.trim(), note: note.trim() }]);
-  return sb.from('agents').update({ extra: a.extra, updated_at: nowStamp() }).eq('id', aid).then(savedThen('logIgFeature', 'Logged ✓', function () { a.extra.ig_features = a.extra.ig_features.slice(0, -1); }));
+  var entry = { date: todayIso(), listing: listing.trim(), note: note.trim() };
+  a.extra.ig_features = (Array.isArray(a.extra.ig_features) ? a.extra.ig_features : []).concat([entry]);
+  return sb.from('agents').update({ extra: a.extra, updated_at: nowStamp() }).eq('id', aid).then(savedThen('logIgFeature', 'Logged ✓', function () { a.extra.ig_features = a.extra.ig_features.filter(function (x) { return x !== entry; }); }));
 }
 function agentIgFeaturesHtml(aid) {
   var list = agentIgFeatures(aid);
@@ -11294,7 +11302,8 @@ function toggleShareHideAddress(sid) {
   var o = recOf('offmarket', sid); if (!o) return;
   o.extra = Object.assign({}, o.extra || {});
   o.extra.share_hide_address = !o.extra.share_hide_address;
-  return sb.from('offmarket').update({ extra: o.extra }).eq('id', sid).then(savedThen('toggleShareHideAddress', function () { return o.extra.share_hide_address ? 'Address will be hidden on shared pages' : 'Address will show on shared pages'; }, function () { o.extra.share_hide_address = !o.extra.share_hide_address; }));
+  var now = o.extra.share_hide_address;
+  return sb.from('offmarket').update({ extra: o.extra }).eq('id', sid).then(savedThen('toggleShareHideAddress', function () { return o.extra.share_hide_address ? 'Address will be hidden on shared pages' : 'Address will show on shared pages'; }, function () { if (o.extra.share_hide_address === now) o.extra.share_hide_address = !now; }));
 }
 /* ===== Centralized "New Share" flow (2026-07-23) =====
    Replaces the old per-card recipient-picker + generate buttons (on every offmarket/buyer row)
@@ -13845,16 +13854,16 @@ async function addDealVendor(tid, contactId) {
   var role = ((document.getElementById('dv-role-' + tid) || {}).value || '').trim();
   if (!contactId) { contactId = await resolveOrCreateVendor(((document.getElementById('dv-name-' + tid) || {}).value || '').trim()); }
   if (!contactId) { toast('Enter a vendor name'); return; }
-  var ex = tx.extra || {}; ex.vendors = ex.vendors || [];
-  if (ex.vendors.some(function (v) { return String(v.contact_id) === String(contactId); })) { toast('Already on this deal'); return; }
-  ex.vendors.push({ contact_id: contactId, role: role || '' });
+  var vendors = (tx.extra && tx.extra.vendors) || [];
+  if (vendors.some(function (v) { return String(v.contact_id) === String(contactId); })) { toast('Already on this deal'); return; }
+  var ex = Object.assign({}, tx.extra || {}, { vendors: vendors.concat([{ contact_id: contactId, role: role || '' }]) });
   var up = await sb.from('transactions').update({ extra: ex, updated_at: nowStamp() }).eq('id', tid).select('id');
   if (up.error) { toast('Could not add'); return; }
   tx.extra = ex; logEvent('transactions', tid, 'deal.vendor_added', 'Vendor ' + contactLabel(contactId) + (role ? ' (' + role + ')' : '')); renderBrowse(); toast('Vendor added ✓');
 }
 async function removeDealVendor(tid, contactId) {
   var tx = recOf('transactions', tid); if (!tx) return;
-  var ex = tx.extra || {}; ex.vendors = (ex.vendors || []).filter(function (v) { return String(v.contact_id) !== String(contactId); });
+  var ex = Object.assign({}, tx.extra || {}); ex.vendors = (ex.vendors || []).filter(function (v) { return String(v.contact_id) !== String(contactId); });
   var up = await sb.from('transactions').update({ extra: ex, updated_at: nowStamp() }).eq('id', tid).select('id');
   if (up.error) { toast('Could not remove'); return; }
   tx.extra = ex; logEvent('transactions', tid, 'deal.vendor_removed', 'Removed vendor'); renderBrowse(); toast('Removed');
@@ -16471,10 +16480,14 @@ async function triageProspect(id, val) {
   var x = null; (DATA.prospects || []).forEach(function (p) { if (String(p.id) === String(id)) x = p; });
   if (!x) return;
   x.extra = x.extra || {};
+  var was = x.extra.triage;
   if (val === 'new') delete x.extra.triage; else x.extra.triage = val;
   renderBrowse(); renderTabs(); renderIntel(); renderCoverage();  /* optimistic; instant feel — renderCoverage so the Leads/Farms panel drops this row right away */
   var r = await sb.from('prospects').update({ extra: x.extra }).eq('id', id).select('id');
-  if (r.error) return saveFailed(r.error, 'triageProspect');
+  if (r.error) {
+    if (x.extra.triage === (val === 'new' ? undefined : val)) { if (was === undefined) delete x.extra.triage; else x.extra.triage = was; }
+    renderBrowse(); renderTabs(); renderIntel(); renderCoverage(); return saveFailed(r.error, 'triageProspect');
+  }
   logEvent('prospects', id, 'prospect.triage', (x.address || x.owner_name || '') + ' -> ' + val);
   toast(val === 'pursue' ? 'Added to Pursuing ✓' : val === 'pass' ? 'Passed' : 'Back to review');
 }
@@ -17712,9 +17725,9 @@ function engageList() { return (DATA.contacts || []).filter(function (c) { retur
 function engageContact(id) { var r = null; (DATA.contacts || []).forEach(function (c) { if (String(c.id) === String(id)) r = c; }); return r; }
 async function contactSetEngage(id, type) {
   var c = engageContact(id); if (!c) return;
-  c.extra = c.extra || {}; c.extra.engage = { type: type, status: 'active', tagged_at: nowStamp() };
+  c.extra = c.extra || {}; var was = c.extra.engage; c.extra.engage = { type: type, status: 'active', tagged_at: nowStamp() };
   var r = await sb.from('contacts').update({ extra: c.extra, updated_at: nowStamp() }).eq('id', id).select('id');
-  if (r.error) return saveFailed(r.error, 'contactSetEngage');
+  if (r.error) { c.extra.engage = was; return saveFailed(r.error, 'contactSetEngage'); }
   logEvent('contacts', id, 'engage.tagged', 'Added to Engage (' + type + '): ' + (c.display_name || ''));
   renderBrowse();
   toast('Added to Engage ✓');
@@ -17722,9 +17735,10 @@ async function contactSetEngage(id, type) {
 async function contactClearEngage(id, reason) {
   var c = engageContact(id); if (!c) return;
   if (!c.extra || !c.extra.engage) return;
+  var was = c.extra.engage.status;
   c.extra.engage.status = 'dismissed';
   var r = await sb.from('contacts').update({ extra: c.extra, updated_at: nowStamp() }).eq('id', id).select('id');
-  if (r.error) return saveFailed(r.error, 'contactClearEngage');
+  if (r.error) { c.extra.engage.status = was; return saveFailed(r.error, 'contactClearEngage'); }
   logEvent('contacts', id, 'engage.cleared', (reason || 'Removed from Engage') + ': ' + (c.display_name || ''));
   renderBrowse();
 }
@@ -17837,10 +17851,11 @@ function reengageRow(c) {
 async function contactSetReengage(id, status) {
   var c = reengageContact(id); if (!c) return;
   c.extra = c.extra || {}; c.extra.reengage = c.extra.reengage || {};
+  var was = Object.assign({}, c.extra.reengage);
   c.extra.reengage.status = status;
   if (status === 'active') c.extra.reengage.priority = 'warm';
   var r = await sb.from('contacts').update({ extra: c.extra, updated_at: nowStamp() }).eq('id', id).select('id');
-  if (r.error) return saveFailed(r.error, 'contactSetReengage');
+  if (r.error) { c.extra.reengage = was; return saveFailed(r.error, 'contactSetReengage'); }
   logEvent('contacts', id, 'reengage.' + status, 'Re-engage ' + status + ': ' + (c.display_name || ''));
   renderTabs(); renderBrowse();
   toast(status === 'active' ? 'Added to re-engage ✓' : status === 'dismissed' ? 'Set aside' : 'Back to review');
@@ -18020,18 +18035,20 @@ async function addContactExternal(id) {
   if (text === null) return;
   text = text.trim(); if (!text) return;
   var c = contactOf(id); if (!c) return;
-  c.extra = c.extra || {}; c.extra.external_context = c.extra.external_context || [];
-  c.extra.external_context.push({ id: uid(), text: text, created_at: nowStamp() });
+  var entry = { id: uid(), text: text, created_at: nowStamp() };
+  c.extra = c.extra || {}; c.extra.external_context = (c.extra.external_context || []).concat([entry]);
   var r = await sb.from('contacts').update({ extra: c.extra }).eq('id', id).select('id');
-  if (r.error) return saveFailed(r.error, 'addContactExternal');
+  if (r.error) { c.extra.external_context = c.extra.external_context.filter(function (it) { return it !== entry; }); return saveFailed(r.error, 'addContactExternal'); }
   logEvent('contacts', id, 'context.added', 'Noted: ' + text.slice(0, 120));
   toast('Saved'); renderBrowse();
 }
 async function removeContactExternal(id, itemId) {
   var c = contactOf(id); if (!c) return;
-  c.extra = c.extra || {}; c.extra.external_context = (c.extra.external_context || []).filter(function (it) { return String(it.id) !== String(itemId); });
+  c.extra = c.extra || {};
+  var gone = (c.extra.external_context || []).filter(function (it) { return String(it.id) === String(itemId); });
+  c.extra.external_context = (c.extra.external_context || []).filter(function (it) { return String(it.id) !== String(itemId); });
   var r = await sb.from('contacts').update({ extra: c.extra }).eq('id', id).select('id');
-  if (r.error) { toast('Could not remove — try again'); return; }
+  if (r.error) { c.extra.external_context = c.extra.external_context.concat(gone); toast('Could not remove — try again'); return; }
   toast('Removed'); renderBrowse();
 }
 function personEngageHtml(c) {
@@ -18584,8 +18601,9 @@ function buyerVipBtn(x) { var v = buyerIsVip(x); return '<button class="qbtn' + 
 async function toggleVip(id) {
   var r = recOf('buyers', id); if (!r) return;
   r.extra = r.extra || {}; r.extra.vip = !r.extra.vip;
+  var now = r.extra.vip;
   var up = await sb.from('buyers').update({ extra: r.extra }).eq('id', id).select('id');
-  if (up.error) { r.extra.vip = !r.extra.vip; toast('Could not update'); return; }
+  if (up.error) { if (r.extra.vip === now) r.extra.vip = !now; toast('Could not update'); return; }
   logEvent('buyers', String(id), 'buyer.vip', r.extra.vip ? 'Marked VIP' : 'Removed VIP');
   renderBrowse();
 }
