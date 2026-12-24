@@ -8404,7 +8404,7 @@ async function propertyPhotoUrls(propertyId) {
   return rows.map(function (r) { return { id: r.id, url: map[r.storage_path] || '', sort: r.sort_order }; }).filter(function (x) { return x.url; });
 }
 async function renderPropertyGallery(propertyId, elId) {
-  var el = document.getElementById(elId); if (!el) return;
+  var el = shownById(elId); if (!el) return;
   el.innerHTML = '<div class="hint">Loading photos…</div>';
   var urls = await propertyPhotoUrls(propertyId);
   if (!urls.length) { el.innerHTML = '<div class="hint">No photos yet.</div>'; return; }
@@ -8433,7 +8433,7 @@ async function movePropertyPhoto(photoId, propertyId, elId, dir) {
   rows.splice(j, 0, moved);
   var updates = [];
   rows.forEach(function (r, i) { var so = i + 1; if (r.sort_order !== so) { r.sort_order = so; updates.push(r); } });
-  var el = document.getElementById(elId); if (el) el.innerHTML = '<div class="hint">Reordering…</div>';
+  var el = shownById(elId); if (el) el.innerHTML = '<div class="hint">Reordering…</div>';
   for (var k = 0; k < updates.length; k++) {
     var up = await sb.from('property_photos').update({ sort_order: updates[k].sort_order, updated_at: nowStamp() }).eq('id', updates[k].id);
     if (up.error) { orders.forEach(function (o) { o[0].sort_order = o[1]; }); failToast('photo.reorder', up.error, 'Could not reorder — try again'); break; }
@@ -8443,7 +8443,7 @@ async function movePropertyPhoto(photoId, propertyId, elId, dir) {
 }
 async function pickPropertyPhotos(propertyId, elId, input) {
   var files = input && input.files; if (!files || !files.length) return;
-  var el = document.getElementById(elId); if (el) el.innerHTML = '<div class="hint">Uploading…</div>';
+  var el = shownById(elId); if (el) el.innerHTML = '<div class="hint">Uploading…</div>';
   var r = await uploadPropertyPhotos(propertyId, files);
   if (input) input.value = '';
   if (r.error && !r.uploaded) failToast('photo.upload', r.error, 'Upload failed — try again');
