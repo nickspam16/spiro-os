@@ -6996,6 +6996,8 @@ async function fuSnooze(btn, days) {
 }
 
 /* ---------- capture ---------- */
+/* The box is emptied only if it still holds what was sent; anything typed since stays. */
+function omniSent(el, text) { if (el.value.trim() === text) el.value = ''; omniGrow(el); omniHint(); }
 var CAP_BUSY = false;
 async function saveCapture() {
   if (CAP_BUSY) return;
@@ -7006,8 +7008,8 @@ async function saveCapture() {
   CAP_BUSY = true;
   var r = await sb.from('capture_inbox').insert({ text: text }).select('id,text,status,created_at');
   CAP_BUSY = false;
-  if (r.error) { queueOffline(text); el.value = ''; omniGrow(el); omniHint(); return; } /* network hiccup -> keep it on-device */
-  el.value = ''; omniGrow(el); omniHint();
+  if (r.error) { queueOffline(text); omniSent(el, text); return; } /* network hiccup -> keep it on-device */
+  omniSent(el, text);
   DATA.captures.unshift(r.data[0]);
   logEvent('capture', r.data[0].id, 'capture.saved', text.slice(0, 120));
   renderCaptures();
@@ -7354,11 +7356,7 @@ async function saveFormNow() {
      `ed` once, up front, and use that local for the rest of the function so a concurrent closeForm()
      can no longer pull the record out from under an in-flight save. */
   var ed = editing;
-  var vals = {};
-  FORM_SPECS[ed.table].forEach(function (f) {
-    var el = document.getElementById('f_' + f[0]);
-    vals[f[0]] = el ? el.value.trim() : '';
-  });
+  var vals = formValues(ed.table);
   var b = buildPayload(ed.table, vals, ed.row);
   var err = document.getElementById('form-err');
   if (b.error) { showFormErr(b.error, FORM_SPECS[ed.table][0][0]); return; }
@@ -7413,9 +7411,22 @@ async function saveFormNow() {
   logEvent(ed.table, ed.row ? ed.row.id : b.payload.id,
     ed.row ? 'record.updated' : 'record.created',
     saved + ': ' + (vals[firstKey] || ''));
-  if (editing === ed) closeForm(); /* only close if the user hasn't already closed/reopened a different form */
+  /* Changed while it was saving (with or without a second tap): keep the form and what was typed. It is this record now,
+     so the next Save changes it instead of adding another. */
+  var later = editing === ed && JSON.stringify(formValues(ed.table)) !== JSON.stringify(vals);
+  if (later) ed.row = Object.assign({}, ed.row || {}, b.payload, { id: ed.row ? ed.row.id : r.data[0].id });
+  else if (editing === ed) closeForm(); /* only close if the user hasn't already closed/reopened a different form */
   await loadAll(false);
+  if (later) showFormErr('Saved, except what you changed while it was saving. Tap Save again.');
   toast(saved + ' ✓');
+}
+function formValues(table) {
+  var vals = {};
+  FORM_SPECS[table].forEach(function (f) {
+    var el = document.getElementById('f_' + f[0]);
+    vals[f[0]] = el ? el.value.trim() : '';
+  });
+  return vals;
 }
 /* When a listing is saved as Pending and no escrow is linked to it yet, offer to open the escrow
    (linked via source_listing_id) so the deal becomes a real transaction — then N assigns the
@@ -7654,19 +7665,19 @@ async function aiCapture() {
   AI_BUSY = true;
   note.textContent = 'Thinking…'; omniBusy(true, 'Thinking…');
   var r = await withTimeout(sb.functions.invoke('ask', { body: { mode: 'capture', text: text } }), 20000, { error: { message: 'timed out — check your connection' } });
-  if (r.error) { AI_BUSY = false; omniBusy(false); queueOffline(text); el.value = ''; omniGrow(el); omniHint(); return; } /* transport failure -> keep it on-device */
+  if (r.error) { AI_BUSY = false; omniBusy(false); queueOffline(text); omniSent(el, text); return; } /* transport failure -> keep it on-device */
   /* 2026-07-23: this used to tell N to click "Save for later" on a server-side error — that
      button was removed in the omnibox simplification pass. Now it does what the other two failure
      paths above already do (offline / timeout): queue it on-device automatically so nothing is
      lost, instead of pointing at a control that no longer exists. */
-  if (!r.data || r.data.error) { AI_BUSY = false; omniBusy(false); queueOffline(text); el.value = ''; omniGrow(el); omniHint(); note.textContent = await askFailureAsync('capture', r, 'Couldn’t reach the AI — saved, it’ll retry automatically.'); return; }
+  if (!r.data || r.data.error) { AI_BUSY = false; omniBusy(false); queueOffline(text); omniSent(el, text); note.textContent = await askFailureAsync('capture', r, 'Couldn’t reach the AI — saved, it’ll retry automatically.'); return; }
   note.textContent = humanizeNote(r.data.note);
   AI_PROPOSALS = (r.data.actions || []).map(function (a) {
     var m = aiActionToPayload(a);
     return m.error ? { error: m.error, action: a } : Object.assign(m, { action: a }); /* keep raw action for reclassify */
   });
   if (!AI_PROPOSALS.length) note.textContent = humanizeNote(r.data.note) + ' (No actions proposed.)';
-  el.value = ''; omniGrow(el); omniHint();
+  omniSent(el, text);
   logEvent('system', null, 'ai.capture', text.slice(0, 100));
   /* Autonomy policy: trivial actions auto-file; leads/prospects wait for a tap. */
   var TRIVIAL = { followups: 1, expenses: 1, memories: 1 };
@@ -14232,6 +14243,7 @@ async function saveLinkNow() {
   if (!linkTarget) return;
   var sel = document.getElementById('link_pick');
   if (!sel || !sel.value) { closeForm(); return; }
+  var picked = sel.value;
   var err = document.getElementById('form-err');
   var r, bid, type, tid;
   if (linkTarget.mode === 'forLead') {
@@ -14251,6 +14263,8 @@ async function saveLinkNow() {
   }
   if (r.error) { err.textContent = humanSaveError(r.error.message); return; }
   logEvent('buyers', bid, 'buyer.linked', (recLabel('buyers', bid) || 'Buyer') + ' ↔ ' + (recLabel(type, tid) || tid));
+  var now = document.getElementById('link_pick');
+  if (now && now.value && now.value !== picked) { await loadAll(false); err.textContent = 'Linked the first one. Tap Save again to link your new pick too.'; toast('Linked ✓'); return; }
   linkTarget = null; closeForm(); await loadAll(false); toast('Linked ✓');
 }
 /* Multi-buyer counterpart to saveLink() above, for the 'buyerlinks' checkbox field on the lead
@@ -14596,12 +14610,19 @@ async function saveMemoryNow() {
   var content = document.getElementById('mem_content').value.trim();
   if (!memTarget) return; /* silent-ok: no memory form open, a state guard */
   if (!content) { document.getElementById('form-err').textContent = 'Type the memory first.'; return; }
-  var r = await sb.from('memories').insert({
-    entity_type: memTarget.table, entity_id: memTarget.id, kind: document.getElementById('mem_kind').value,
-    content: content, confidence: 0.9, source: 'manual'
-  }).select('id');
+  var mt = memTarget, kind = document.getElementById('mem_kind').value;
+  var row = { entity_type: mt.table, entity_id: mt.id, kind: kind, content: content, confidence: 0.9, source: 'manual' };
+  var r = mt.savedId ? await sb.from('memories').update({ kind: kind, content: content }).eq('id', mt.savedId).select('id')
+    : await sb.from('memories').insert(row).select('id');
   if (r.error) { document.getElementById('form-err').textContent = humanSaveError(r.error.message); return; }
   logEvent(memTarget.table, memTarget.id, 'memory.added', content.slice(0, 80));
+  /* Changed while it was saving: keep the box; the next Save changes this same memory. */
+  var box = document.getElementById('mem_content'), k = document.getElementById('mem_kind');
+  if (memTarget === mt && box && (box.value.trim() !== content || k.value !== kind)) {
+    mt.savedId = mt.savedId || (r.data && r.data[0] && r.data[0].id);
+    document.getElementById('form-err').textContent = 'Saved, except what you changed while it was saving. Tap Save again.';
+    await loadAll(false); return;
+  }
   memTarget = null; closeForm(); await loadAll(false); toast('Memory saved ✓');
 }
 async function retireMemory(id) {
