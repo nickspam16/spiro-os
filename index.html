@@ -617,7 +617,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
     </div>
     <div class="card">
       <h2>Enter the code</h2>
-      <p class="hint" style="margin:0 0 12px;">Open the email from Supabase, press and hold the <b>Sign in</b> link, choose <b>Copy Link</b>, then paste it below. (A 6-digit code works here too.)</p>
+      <p class="hint" style="margin:0 0 12px;">Open the sign-in email, press and hold the <b>Sign in</b> link, choose <b>Copy Link</b>, then paste it below. (A 6-digit code works here too.)</p>
       <input type="text" id="code" placeholder="Paste sign-in link here" autocomplete="one-time-code">
       <button class="primary" id="verify-btn" onclick="verifyCode()">Verify</button>
       <button class="quiet" onclick="backToEmail()">Use a different email</button>
@@ -5312,12 +5312,22 @@ function updatePinBtn() {
 function backToEmail() { show('screen-email'); }
 
 /* ---------- auth ---------- */
+function signInError(e) {
+  var m = String((e && e.message) || '');
+  reportError('signIn', new Error(m), { toast: false });
+  if (/signups? not allowed|user not found/i.test(m)) return 'That email can’t sign in here. Check the spelling.';
+  if (/invalid format|validate email|valid email/i.test(m)) return 'That doesn’t look like an email address.';
+  if (/security purposes|rate limit|too many/i.test(m)) return 'Please wait a minute, then try again.';
+  if (/load failed|fetch|network|timeout/i.test(m)) return 'Couldn’t connect. Check your signal and try again.';
+  if (/expired|invalid/i.test(m)) return 'That link or code is wrong or has expired. Ask for a new one.';
+  return 'Couldn’t sign in. Try again in a minute.';
+}
 async function sendCode() {
   var email = document.getElementById('email').value.trim();
   var err = document.getElementById('email-err');
   err.textContent = '';
   if (!email) return;
-  if (email.indexOf('http') === 0 || email.indexOf('token') !== -1) {
+  if (email.indexOf('http') === 0 || (email.indexOf('@') === -1 && email.indexOf('token') !== -1)) {
     document.getElementById('code').value = email;
     show('screen-code');
     verifyCode();
@@ -5325,8 +5335,8 @@ async function sendCode() {
   }
   document.getElementById('send-btn').textContent = 'Sending…';
   var r = await sb.auth.signInWithOtp({ email: email, options: { shouldCreateUser: false, emailRedirectTo: 'https://nickspam16.github.io/spiro-os/' } });
-  document.getElementById('send-btn').textContent = 'Send code';
-  if (r.error) { err.textContent = r.error.message; return; }
+  document.getElementById('send-btn').textContent = 'Send sign-in email';
+  if (r.error) { err.textContent = signInError(r.error); return; }
   pendingEmail = email;
   show('screen-code');
   document.getElementById('code').focus();
@@ -5351,7 +5361,7 @@ async function verifyCode() {
     r = await sb.auth.verifyOtp({ email: pendingEmail, token: raw, type: 'email' });
   }
   document.getElementById('verify-btn').textContent = 'Verify';
-  if (r.error) { err.textContent = r.error.message; return; }
+  if (r.error) { err.textContent = signInError(r.error); return; }
   enterApp();
 }
 async function signOut() {
