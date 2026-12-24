@@ -93,3 +93,7 @@ test('quoted handler arguments use escJs(), in either spelling', () => {
 test('the page states a content policy: no plug-ins, no rewritten base address', () => {
   assert.match(app, /<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">/);
 });
+
+test('the sign-in screen never creates an account', () => {
+  assert.equal((app.match(/shouldCreateUser: *true/g) || []).length, 0);
+});

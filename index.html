@@ -5322,7 +5322,7 @@ async function sendCode() {
     return;
   }
   document.getElementById('send-btn').textContent = 'Sending…';
-  var r = await sb.auth.signInWithOtp({ email: email, options: { shouldCreateUser: true, emailRedirectTo: 'https://nickspam16.github.io/spiro-os/' } });
+  var r = await sb.auth.signInWithOtp({ email: email, options: { shouldCreateUser: false, emailRedirectTo: 'https://nickspam16.github.io/spiro-os/' } });
   document.getElementById('send-btn').textContent = 'Send code';
   if (r.error) { err.textContent = r.error.message; return; }
   pendingEmail = email;
