@@ -70,7 +70,7 @@ test('a failed switch or logged entry does not undo a newer one', async () => {
       out.press = recOf('listings', 'l1').extra.press_mentions.map((m) => m.outlet);
       await Promise.all([toggleBrokerConfirmed('deposit', false), Promise.resolve()]);
       const b = recOf('buyers', 'b1'); b.extra.vip = false;
-      const first = toggleVip('b1'); for (const key in SF_HELD) delete SF_HELD[key]; const second = toggleVip('b1'); await Promise.all([first, second]);
+      const first = toggleVip('b1'), second = toggleVip('b1'); await Promise.all([first, second]);
       out.vip = b.extra.vip;
       return out;
     });
