@@ -7085,7 +7085,7 @@ function buildPayload(table, vals, existing) {
     var n = numFrom(p[k]);
     p[mirrors[k]] = n;
     /* Auto-format money text: "2.5M" / "2500000" / "$3.2 million" all stored as "2,500,000". */
-    if (n !== null) p[k] = Math.round(n).toLocaleString('en-US');
+    if (n !== null && !/\d\s*[mk]?\s*(?:-|–|—|\bto\b)\s*\$?\s*\d/i.test(p[k])) p[k] = Math.round(n).toLocaleString('en-US'); /* a typed range stays as typed */
   });
   p.updated_at = nowStamp();
   var entity = table !== 'followups';
