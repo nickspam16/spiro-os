@@ -24,3 +24,22 @@ test('a long unbroken word never pushes row buttons off the screen', async () =>
     await browser.close();
   }
 });
+
+test('ordinary names are not squeezed by the buttons beside them', async () => {
+  const browser = await playwright.chromium.launch();
+  try {
+    const { page, log } = await openPhone(browser, stageApp());
+    const narrow = await page.evaluate(async () => {
+      const out = [];
+      for (const [t, id] of [['prospects', 'pr1'], ['buyers', 'b1']]) {
+        jumpToRecord(t, id); await new Promise((ok) => setTimeout(ok, 300));
+        document.querySelectorAll('.row .r1 .nm').forEach((e) => { if (e.offsetParent && e.getBoundingClientRect().width < 80) out.push(t + ' ' + e.textContent.slice(0, 20)); });
+      }
+      return out.slice(0, 5);
+    });
+    assert.deepEqual(narrow, []);
+    assert.deepEqual(log.pageErrors, []);
+  } finally {
+    await browser.close();
+  }
+});
