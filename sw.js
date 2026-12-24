@@ -35,7 +35,7 @@ self.addEventListener('fetch', e => {
   if (url.origin === location.origin && url.pathname.startsWith(SCOPE_PATH) && e.request.method === 'GET') {
     e.respondWith(caches.open(CACHE).then(cache => cache.match(e.request).then(hit => {
       const net = fetch(e.request).then(res => {
-        if (res && res.ok) cache.put(e.request, res.clone());   // refresh cache for next open
+        if (res && res.ok && !res.redirected) cache.put(e.request, res.clone());   // refresh cache for next open
         return res;
       }).catch(() => hit);                                       // offline -> fall back to cache
       return hit || net;                                         // instant if cached, else network
@@ -54,7 +54,8 @@ self.addEventListener('push', e => {
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope);
+  let url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope);
+  if (!url.href.startsWith(self.registration.scope)) url = new URL('./', self.registration.scope);   // a tap stays inside the app
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
     for (const c of list) {
       if (c.url.startsWith(self.registration.scope)) {
