@@ -8,6 +8,15 @@ node --test --test-reporter=spec test/
 
 No `npm install`. No dependencies. Node 18+ (22 in CI). It reads `index.html` off disk and checks it.
 
+## Deploy checklist: the nightly app check list
+
+A nightly check reads `public.app_surface`, the list of what the app uses. At every deploy that changes `index.html`:
+
+1. `node tools/app_surface.mjs --list` and commit `test/app_surface.json` if it changed (the suite fails until you do).
+2. `node tools/app_surface.mjs --sql /tmp/app_surface_refresh.sql` and apply that file to the database, in one transaction.
+
+Calls whose table or function name is held in a variable are not seen by the script.
+
 ## Why each check exists
 
 Every assertion here traces to something that actually went wrong, not to a style guide.
