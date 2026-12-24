@@ -245,7 +245,7 @@ export async function openPhone(browser, staged, { fx = fixtures(), signedOut = 
   page.on('requestfailed', (r) => log.failed.push(r.url()));
   page.on('dialog', (d) => { log.dialogs.push(d.type() + ': ' + d.message()); d.dismiss().catch(() => {}); });
   page.on('popup', (p) => { log.opened.push(p.url()); p.close().catch(() => {}); });
-  await page.route(/^https?:/, (route) => {
+  await ctx.route(/^https?:/, (route) => {   // context-wide, so popups never leave the machine either
     const u = new URL(route.request().url());
     const fn = (u.pathname.match(/\/functions\/v1\/([^/]+)/) || [])[1];
     log.requests.push(fn || u.hostname + u.pathname);
