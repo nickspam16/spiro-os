@@ -13863,17 +13863,20 @@ async function addDealVendor(tid, contactId) {
   if (!contactId) { toast('Enter a vendor name'); return; }
   var vendors = (tx.extra && tx.extra.vendors) || [];
   if (vendors.some(function (v) { return String(v.contact_id) === String(contactId); })) { toast('Already on this deal'); return; }
-  var ex = Object.assign({}, tx.extra || {}, { vendors: vendors.concat([{ contact_id: contactId, role: role || '' }]) });
-  var up = await sb.from('transactions').update({ extra: ex, updated_at: nowStamp() }).eq('id', tid).select('id');
-  if (up.error) { toast('Could not add'); return; }
-  tx.extra = ex; logEvent('transactions', tid, 'deal.vendor_added', 'Vendor ' + contactLabel(contactId) + (role ? ' (' + role + ')' : '')); renderBrowse(); toast('Vendor added ✓');
+  /* On screen's copy first, so a second change made while this one is saving carries it too. */
+  var entry = { contact_id: contactId, role: role || '' };
+  tx.extra = Object.assign({}, tx.extra || {}, { vendors: vendors.concat([entry]) });
+  var up = await sb.from('transactions').update({ extra: tx.extra, updated_at: nowStamp() }).eq('id', tid).select('id');
+  if (up.error) { tx.extra = Object.assign({}, tx.extra, { vendors: tx.extra.vendors.filter(function (v) { return v !== entry; }) }); toast('Could not add'); return; }
+  logEvent('transactions', tid, 'deal.vendor_added', 'Vendor ' + contactLabel(contactId) + (role ? ' (' + role + ')' : '')); renderBrowse(); toast('Vendor added ✓');
 }
 async function removeDealVendor(tid, contactId) {
   var tx = recOf('transactions', tid); if (!tx) return;
-  var ex = Object.assign({}, tx.extra || {}); ex.vendors = (ex.vendors || []).filter(function (v) { return String(v.contact_id) !== String(contactId); });
-  var up = await sb.from('transactions').update({ extra: ex, updated_at: nowStamp() }).eq('id', tid).select('id');
-  if (up.error) { toast('Could not remove'); return; }
-  tx.extra = ex; logEvent('transactions', tid, 'deal.vendor_removed', 'Removed vendor'); renderBrowse(); toast('Removed');
+  var all = (tx.extra && tx.extra.vendors) || [], gone = all.filter(function (v) { return String(v.contact_id) === String(contactId); });
+  tx.extra = Object.assign({}, tx.extra || {}, { vendors: all.filter(function (v) { return String(v.contact_id) !== String(contactId); }) });
+  var up = await sb.from('transactions').update({ extra: tx.extra, updated_at: nowStamp() }).eq('id', tid).select('id');
+  if (up.error) { tx.extra = Object.assign({}, tx.extra, { vendors: tx.extra.vendors.concat(gone) }); toast('Could not remove'); return; }
+  logEvent('transactions', tid, 'deal.vendor_removed', 'Removed vendor'); renderBrowse(); toast('Removed');
 }
 /* Resolve a typed agent name to an id — existing (identity-matched, so no duplicate) or newly added. */
 async function resolveOrCreateAgent(name) {

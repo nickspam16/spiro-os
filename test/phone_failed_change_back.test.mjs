@@ -80,3 +80,22 @@ test('a failed switch or logged entry does not undo a newer one', async () => {
     await browser.close();
   }
 });
+
+test('two changes to one deal or person, made while the first is still saving, are both kept', async () => {
+  const browser = await playwright.chromium.launch();
+  try {
+    const { page } = await openPhone(browser, stageApp());
+    await page.evaluate(FAKE, [[], 100]);
+    const r = await page.evaluate(async () => {
+      const last = (w) => JSON.parse(JSON.stringify(window.__w.filter((x) => x.w === w).pop().v.extra));
+      const t = DATA.transactions.find((x) => x.id === 't1'); t.extra = {};
+      await Promise.all([addDealVendor('t1', 'c3'), addDealVendor('t1', 'c1')]);
+      const added = last('update transactions').vendors.map((v) => v.contact_id);
+      await Promise.all([removeDealVendor('t1', 'c3'), removeDealVendor('t1', 'c1')]);
+      return { added, removed: last('update transactions').vendors };
+    });
+    assert.deepEqual(r, { added: ['c3', 'c1'], removed: [] });
+  } finally {
+    await browser.close();
+  }
+});
