@@ -7193,7 +7193,7 @@ function humanSaveError(msg) {
   if (/row-level security/i.test(m)) return 'Couldn’t save — your sign-in may have expired. Sign out and back in, then try again.';
   if (/duplicate key|already exists/i.test(m)) return 'Something with that name is already recorded.';
   if (/violates check constraint/i.test(m)) return 'One of these values isn’t allowed. Check the dropdowns and try again.';
-  if (/network|fetch|timeout/i.test(m)) return 'Couldn’t reach the server. Your typing is still here — try Save again.';
+  if (/network|fetch|timeout|load failed|failed to send/i.test(m)) return 'Couldn’t reach the server. Your typing is still here — try Save again.';
   return m || 'Could not save';
 }
 function showForm(table, row, prefill) {
