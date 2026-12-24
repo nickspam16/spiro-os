@@ -19204,11 +19204,18 @@ sb.auth.onAuthStateChange(function (ev, session) {
 });
 
 /* Chunk 6: refresh when the app comes back to the foreground */
+/* A refresh redraws the listing page, so it waits while something is typed into a form there. */
+function listingPageTyped() {
+  if (!(PANEL_HOME && PANEL_HOME.id === 'listing-card')) return false;
+  var f = document.querySelectorAll('#listing-page-body input:not([type=file]):not([type=checkbox]):not([type=radio])');
+  for (var i = 0; i < f.length; i++) if (f[i].getClientRects().length && f[i].value.trim() && f[i].value !== f[i].defaultValue) return true;
+  return false;
+}
 document.addEventListener('visibilitychange', function () {
-  if (!document.hidden && lastLoad && Date.now() - lastLoad > 60000) loadAll(false);
+  if (!document.hidden && lastLoad && Date.now() - lastLoad > 60000 && !listingPageTyped()) loadAll(false);
 });
 window.addEventListener('focus', function () {
-  if (lastLoad && Date.now() - lastLoad > 60000) loadAll(false);
+  if (lastLoad && Date.now() - lastLoad > 60000 && !listingPageTyped()) loadAll(false);
 });
 
 /* S8: keep the "Synced N min ago" label honest as time passes — local only, no network, battery-safe. */
