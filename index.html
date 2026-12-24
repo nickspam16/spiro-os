@@ -496,6 +496,7 @@ details.om-passed[open]>summary .om-chev{transform:rotate(90deg)}
   #screen-app { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
   /* Messages sit above the bar, not on it or behind the home indicator. */
   #toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  body:has(#upd-bar) #toast { bottom: calc(128px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* ---- 2026-11-05 type and chrome pass ---------------------------------------------------------
@@ -584,6 +585,8 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
 @media (max-width: 600px) {
   .app { padding-left: 18px; padding-right: 18px; }
 }
+/* The update bar must not cover the buyer check-in's buttons: with both up, the check-in moves above it. */
+body:has(#upd-bar) #rc-banner { bottom: calc(128px + env(safe-area-inset-bottom, 0px)) !important; }
 </style>
 </head>
 <body>
@@ -16310,14 +16313,22 @@ function copyFarmingTracerfyBatch() {
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function () { toast('Could not copy — select manually'); });
   else toast('Copy not supported — select manually');
 }
+var FARMING_WAIT = false;
 function renderFarming() {
-  var mapEl = document.getElementById('farming-map'); if (!mapEl || !window.L) return;
+  var mapEl = document.getElementById('farming-map'); if (!mapEl) return;
   var leads = farmingLeads();
   var pocketCounts = farmingPocketCounts();
   var out = document.getElementById('farming-detail'); if (out) out.innerHTML = '';
   var pocketsEl = document.getElementById('farming-pockets'); if (pocketsEl) pocketsEl.innerHTML = walkByPocketsHtml();
   var tracerfyEl = document.getElementById('farming-tracerfy'); if (tracerfyEl) tracerfyEl.innerHTML = farmingTracerfyHtml();
+  /* The map library loads after the app and may be late or missing. The lists above never wait for it. */
+  if (!window.L) {
+    mapEl.innerHTML = '<div class="hint" style="padding:16px;">The map hasn&rsquo;t loaded yet. It appears here when it does; if it never does, check your connection and reopen the app.</div>';
+    if (!FARMING_WAIT) { FARMING_WAIT = true; window.addEventListener('load', function () { FARMING_WAIT = false; if (window.L && document.getElementById('farming-card').style.display !== 'none') renderFarming(); }, { once: true }); }
+    return;
+  }
   if (!FARMING_MAP) {
+    mapEl.innerHTML = '';
     FARMING_MAP = L.map('farming-map', { scrollWheelZoom: false });
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
