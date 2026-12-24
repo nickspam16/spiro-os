@@ -17,6 +17,8 @@ export const SERVER = () => {
           const all = (window.__FX.tables[t] = window.__FX.tables[t] || []);
           if (op === 'insert' && r.data) {
             const rows = [].concat(r.data);
+            /* the live table's own unique key: one open house per listing and start time */
+            if (t === 'open_houses' && rows.some((row) => all.some((x) => x.listing_key === row.listing_key && x.start_ts === row.start_ts))) return { data: null, error: { code: '23505', message: 'duplicate key value' } };
             if (rows.some((row) => all.some((x) => x.id === row.id))) return { data: null, error: { code: '23505', message: 'duplicate key value' } };
             rows.forEach((row) => all.push(Object.assign({ created_at: new Date().toISOString() }, row)));
           }

@@ -5233,33 +5233,30 @@ window.addEventListener('error', function (e) { reportError('onerror', e.error |
 window.addEventListener('unhandledrejection', function (e) { reportError('unhandledrejection', e.reason); });
 /* One save-failure path (P6, 2026-11-05): same message and same return as the 34 inline copies it
    replaced, plus the error now reaches console and client_errors. */
-/* A SAVE WHOSE REPLY WAS LOST may already be in (no signal on the way back), so "try again" must not add it twice. After such
-   a failure the next try of the same content first looks among the recent rows, and uses the one that is there. Compared
-   here rather than in the address of the request. If the look cannot be done, it saves as before. */
-var LOST_REPLY = {};
+/* A SAVE WHOSE REPLY WAS LOST may already be in (no signal on the way back), so "try again" must not add it twice. Every
+   attempt at the same content carries the same record id until one of them is answered, so the server itself refuses the
+   second copy, and the row that is there is the answer. Nothing is compared by value or by clock. open_houses has no id
+   column: its own unique key (listing and start time) does the same job. Forgotten after ten minutes: adding the same thing
+   again later is a new record. */
+var TRIED = {}, TRIED_MS = 600000;
 function lostReply(r) { var e = r && r.error; return !!e && !e.code && (r.status >= 500 || /load failed|failed to fetch|networkerror|timed out|abort/i.test(String(e.message || ''))); }
-function sameValue(sent, stored) {
-  if (sent === null || sent === undefined || sent === '') return stored === null || stored === undefined || stored === '';
-  if (stored === null || stored === undefined) return false; /* silent-ok: a comparison, not a failure */
-  if (String(sent) === String(stored)) return true;
-  if (/^-?\d+(\.\d+)?$/.test(String(sent))) return Number(sent) === Number(stored);
-  if (!/^\d{4}-\d\d-\d\d[T ]\d\d:\d\d/.test(String(sent))) return false;
-  var at = function (v) { v = String(v).replace(' ', 'T'); return Date.parse(/(Z|[+-]\d\d(:?\d\d)?)$/.test(v) ? v : v + 'Z'); };
-  return at(sent) === at(stored);
-}
-async function insertOnce(table, row, cols, since) {
+async function insertOnce(table, row, cols, id) {
   var keys = Object.keys(row).filter(function (k) { return k !== 'id' && !/_at$/.test(k) && (row[k] === null || typeof row[k] !== 'object'); }).sort();
   var sig = table + JSON.stringify(keys.map(function (k) { return [k, row[k]]; }));
-  var from = since || LOST_REPLY[sig];
-  if (from) {
-    var have = await sb.from(table).select('*').gte('created_at', from).limit(200);
-    if (have.error && lostReply(have)) return have;
-    var hit = (have.data || []).filter(function (x) { return keys.every(function (k) { return sameValue(row[k], x[k]); }); })[0];
-    if (hit) { delete LOST_REPLY[sig]; return { data: [hit], error: null }; }
+  var had = TRIED[sig] && Date.now() - TRIED[sig].at < TRIED_MS ? TRIED[sig] : null;
+  var mine = { id: id || (had && had.id) || row.id || uid(), at: Date.now() };
+  var byStart = table === 'open_houses';
+  var send = byStart || !/^[0-9a-f-]{36}$/i.test(mine.id) ? row : Object.assign({}, row, { id: mine.id });
+  TRIED[sig] = mine;
+  var r = await sb.from(table).insert(send).select(cols || '*');
+  if (r.error && r.error.code === '23505' && (byStart ? had : send.id)) {
+    var q = sb.from(table).select(cols || '*');
+    q = byStart ? q.eq('listing_key', row.listing_key).eq('start_ts', row.start_ts) : q.eq('id', send.id);
+    var have = await q.limit(1);
+    if (have.error) return have;
+    if (have.data && have.data.length) r = { data: have.data, error: null };
   }
-  var began = from || new Date(Date.now() - 600000).toISOString();
-  var r = await sb.from(table).insert(row).select(cols || '*');
-  if (lostReply(r)) LOST_REPLY[sig] = began; else delete LOST_REPLY[sig];
+  if (!lostReply(r) && TRIED[sig] && TRIED[sig].id === mine.id) delete TRIED[sig];
   return r;
 }
 /* Several changes to one thing can be on their way at once. When the last one has answered, the screen takes the newest one
@@ -7047,10 +7044,10 @@ async function saveCapture() {
   if (!text) return;
   if (!navigator.onLine) { queueOffline(text); el.value = ''; omniGrow(el); omniHint(); return; }
   CAP_BUSY = true;
-  var began = new Date(Date.now() - 600000).toISOString();
-  var r = await withTimeout(insertOnce('capture_inbox', { text: text }, 'id,text,status,created_at'), 20000, { error: { message: 'timed out' } });
+  var noteId = uid();   /* the waiting copy keeps it, so it cannot be added twice */
+  var r = await withTimeout(insertOnce('capture_inbox', { text: text }, 'id,text,status,created_at', noteId), 20000, { error: { message: 'timed out' } });
   CAP_BUSY = false;
-  if (r.error) { queueOffline(text, lostReply(r) ? began : null); omniSent(el, text); return; } /* network hiccup -> keep it on-device */
+  if (r.error) { queueOffline(text, noteId); omniSent(el, text); return; } /* network hiccup -> keep it on-device */
   omniSent(el, text);
   DATA.captures.unshift(r.data[0]);
   logEvent('capture', r.data[0].id, 'capture.saved', text.slice(0, 120));
@@ -7908,8 +7905,8 @@ function omniMic() {
 var OFFLINE_KEY = 'spiro_offline_captures';
 function offlineList() { try { return JSON.parse(localStorage.getItem(OFFLINE_KEY) || '[]'); } catch (e) { return []; } }
 function offlineCount() { return offlineList().length; }
-function queueOffline(text, unsure) {
-  var q = offlineList(); q.push(unsure ? { text: text, ts: Date.now(), unsure: unsure } : { text: text, ts: Date.now() });
+function queueOffline(text, id) {
+  var q = offlineList(); q.push({ text: text, ts: Date.now(), id: id || uid() });
   try { localStorage.setItem(OFFLINE_KEY, JSON.stringify(q)); } catch (e) { reportError('queueOffline', e, {toast:false}); }
   toast(navigator.onLine ? 'Couldn’t send that just now — saved on this device' : 'No connection — saved on this device, will file when you’re back');
   renderCaptures(); omniHint();
@@ -7924,12 +7921,13 @@ async function flushOfflineCaptures() {
 async function flushQueue() {
   var q = offlineList(); if (!q.length || FLUSHING) return;
   FLUSHING = true;
-  var sent = [], unsure = [], synced = 0;
+  var sent = [], synced = 0;
   try {
+    /* notes queued by an older build have no id yet: give them one, kept, before anything is sent */
+    if (q.some(function (x) { return !x.id; })) { q.forEach(function (x) { x.id = x.id || uid(); }); localStorage.setItem(OFFLINE_KEY, JSON.stringify(q)); }
     for (var i = 0; i < q.length; i++) {
-      var began = new Date(Date.now() - 600000).toISOString();
-      var r = await insertOnce('capture_inbox', { text: q[i].text }, 'id,text,status,created_at', q[i].unsure);
-      if (r.error) { if (lostReply(r) && !q[i].unsure) unsure.push([JSON.stringify(q[i]), began]); continue; }
+      var r = await insertOnce('capture_inbox', { text: q[i].text }, 'id,text,status,created_at', q[i].id);
+      if (r.error) continue;
       sent.push(JSON.stringify(q[i])); synced++;
       var row = r.data && r.data[0]; if (!row) continue;
       DATA.captures = [row].concat(DATA.captures.filter(function (c) { return c.id !== row.id; }));
@@ -7938,7 +7936,6 @@ async function flushQueue() {
   } finally {
     /* Read the list again: a note queued while these were going must stay queued. */
     var remaining = offlineList().filter(function (x) { var at = sent.indexOf(JSON.stringify(x)); if (at < 0) return true; sent.splice(at, 1); return false; });
-    remaining.forEach(function (x) { var k = JSON.stringify(x); unsure.forEach(function (u) { if (u[0] === k) x.unsure = u[1]; }); });
     try { localStorage.setItem(OFFLINE_KEY, JSON.stringify(remaining)); } catch (e) { reportError('flushOfflineCaptures', e, {toast:false}); }
     FLUSHING = false;
   }
