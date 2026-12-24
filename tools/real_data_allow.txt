@@ -1,0 +1,2 @@
+# Generic words that are also names: architect names, style words, places. One per line.
+# For one exact line the app needs: "line <path> <hash>" (hash from --hashes). Never add a client's name here.

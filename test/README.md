@@ -17,6 +17,17 @@ A nightly check reads `public.app_surface`, the list of what the app uses. At ev
 
 Calls whose table or function name is held in a variable are not seen by the script.
 
+## Deploy checklist: no real names (before every push)
+
+This repo is public. No real person's name, address, phone, email or parcel number goes in it.
+
+1. Make the names list from the database into `/tmp/names.txt` (one name or phrase per line). Never save it in the repo.
+2. `node tools/check_no_real_data.mjs /tmp/names.txt --range origin/main..HEAD`
+3. Push only if it exits 0. Exit 1 means hits (file:line and counts are printed, never the name). Exit 2 means it could not check: do not push.
+4. `rm /tmp/names.txt`
+
+The suite also runs `test/no_real_data.test.mjs` on every change. It needs no names file, so it only sees shapes (email, phone, parcel number, street address, a "copied from records" note). A bare first name gets past it; step 2 is what catches that.
+
 ## Why each check exists
 
 Every assertion here traces to something that actually went wrong, not to a style guide.
