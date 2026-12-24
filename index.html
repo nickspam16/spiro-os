@@ -5361,6 +5361,7 @@ async function signOut() {
      so DATA and the rendered DOM go with it.
      Deliberate exception: spiro_offline_captures is KEPT if it still holds unsynced captures --
      clearing it would silently destroy work Nick typed offline that never reached Supabase. */
+  signingOut = true;
   try { await sb.auth.signOut(); } catch (e) { reportError('signOut', e, {toast:false}); /* still clear locally */ }
   try {
     var pending = [];
@@ -5406,6 +5407,7 @@ var BOOT_CACHE_DB = 'spiro-os', BOOT_CACHE_STORE = 'cache', BOOT_CACHE_KEY = 'DA
 var bootCacheStamp = 0;        /* when the hydrated snapshot was taken */
 var bootedFromCache = false;   /* true until the first successful network load of this session */
 var lastCacheWrite = 0;
+var signingOut = false;   /* once set, nothing rewrites the offline copy */
 var MAX_CACHE_BYTES = 8 * 1024 * 1024;   /* refuse rather than trip an opaque quota error */
 
 function idbOpen() {
@@ -5451,6 +5453,7 @@ function saveBootCache(force) {
     if (!force && Date.now() - lastCacheWrite < 60000) return;
     var run = function () {
       try {
+        if (signingOut) return;
         var blob = { savedAt: Date.now(), version: APP_VERSION, data: DATA };
         var approx = JSON.stringify(blob).length;
         if (approx > MAX_CACHE_BYTES) { reportError('bootcache:oversize', new Error(approx + ' bytes')); return; }
