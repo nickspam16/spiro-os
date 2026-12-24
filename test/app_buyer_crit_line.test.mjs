@@ -1,4 +1,4 @@
-// T4 (12/20): buyer line on the match list, built from records of Becky & Avi (lease), Victoria & Doni (buy + renting) and Tommy (buy).
+// T4 (12/20): buyer line on the match list, built from made-up records: a lease buyer, a buy-and-renting buyer and a buy-only buyer.
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -13,12 +13,12 @@ await page.addInitScript(() => { const chain = new Proxy(function () {}, { get: 
 await page.goto(pathToFileURL(APP).href);
 await page.waitForFunction(() => typeof buyerCritLine === 'function' && typeof DATA === 'object');
 const r = await page.evaluate(() => {
-  const becky = { budget_max: '11,000', areas: null, timeline: '2–3 months (from 12/14/2026)', extra: { lane: 'lease', criteria: { areas: ['Los Feliz', 'Silver Lake', 'Studio City'] } } };
-  const vic = { budget_max: '2,500,000', areas: 'Valley, south of the Boulevard (Studio City, Sherman Oaks, Encino)', timeline: 'Baby due May 2027', extra: { lease_search: { rent_max: 18000 } } };
-  const tom = { budget_max: '6,000,000', areas: null, timeline: null, extra: {} };
-  return [becky, vic, tom].map(buyerCritLine);
+  const lessee = { budget_max: '9,000', areas: null, timeline: 'a few months', extra: { lane: 'lease', criteria: { areas: ['Area One', 'Area Two', 'Area Three'] } } };
+  const both = { budget_max: '1,200,000', areas: 'Somewhere (Area Three, Area Four)', timeline: 'spring', extra: { lease_search: { rent_max: 7000 } } };
+  const buyonly = { budget_max: '900,000', areas: null, timeline: null, extra: {} };
+  return [lessee, both, buyonly].map(buyerCritLine);
 });
-assert.match(r[0], /^Rental · to \$11,000\/mo · Los Feliz, Silver Lake, Studio City/);
-assert.match(r[1], /to \$2,500,000 · Valley.*· also renting to \$18,000\/mo ·/);
-assert.equal(r[2], 'to $6,000,000');
+assert.match(r[0], /^Rental · to \$9,000\/mo · Area One, Area Two, Area Three/);
+assert.match(r[1], /to \$1,200,000 · Somewhere.*· also renting to \$7,000\/mo ·/);
+assert.equal(r[2], 'to $900,000');
 await browser.close();
