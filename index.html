@@ -5262,6 +5262,18 @@ async function insertOnce(table, row, cols, since) {
   if (lostReply(r)) LOST_REPLY[sig] = began; else delete LOST_REPLY[sig];
   return r;
 }
+/* Several changes to one thing can be on their way at once. When the last one has answered, the screen takes the newest one
+   that was saved, or what was there before them all. Returns { good } then, and null while others are still going. */
+var TRYING = {};
+function trying(key, before) {
+  var t = TRYING[key] || (TRYING[key] = { open: 0, sent: 0, goodNo: 0, good: before });
+  var no = ++t.sent; t.open++;
+  return function (saved, value) {
+    if (saved && no > t.goodNo) { t.goodNo = no; t.good = value; }
+    if (--t.open) return null;
+    delete TRYING[key]; return { good: t.good };
+  };
+}
 function saveFailed(err, context) {
   toast('Could not save — try again');
   reportError('save:' + context, err);
@@ -9904,11 +9916,14 @@ async function generateDeadlines(sid) {
 async function setDeadlineStatus(id, status) {
   var d = null; (DATA.transaction_deadlines || []).forEach(function (x) { if (String(x.id) === id) d = x; });
   if (!d) return;
-  var was = d.status;
+  var end = trying('deadline:' + id, d.status);
   d.status = status;
   renderBrowse(); renderQueue();   /* optimistic */
   var r = await sb.from('transaction_deadlines').update({ status: status }).eq('id', id).select('id');
-  if (r.error) { if (d.status === status) d.status = was; renderBrowse(); renderQueue(); return saveFailed(r.error, 'setDeadlineStatus'); }
+  var last = end(!r.error, status);
+  if (last) d.status = last.good;
+  if (last || r.error) { renderBrowse(); renderQueue(); }
+  if (r.error) return saveFailed(r.error, 'setDeadlineStatus');
   logEvent('transactions', d.transaction_id, status === 'done' ? 'txn.deadline_done' : 'txn.deadline_reopen', d.kind);
 }
 /* E-sign staging: record the envelope + recipient. This does NOT send — sending is a
@@ -9949,14 +9964,17 @@ async function setEnvelopeStatus(id, status) {
   if (!e) return;
   var now = new Date().toISOString();
   var patch = { status: status };
-  var was = { status: e.status, sent_at: e.sent_at, completed_at: e.completed_at };
+  var end = trying('envelope:' + id, { status: e.status, sent_at: e.sent_at, completed_at: e.completed_at });
   if (status === 'staged') { e.sent_at = null; e.completed_at = null; patch.sent_at = null; patch.completed_at = null; }
   else if (status === 'sent') { if (!e.sent_at) e.sent_at = now; patch.sent_at = e.sent_at; e.completed_at = null; patch.completed_at = null; }
   else if (status === 'completed') { if (!e.sent_at) { e.sent_at = now; patch.sent_at = now; } e.completed_at = now; patch.completed_at = now; }
   e.status = status;
   renderBrowse();   /* optimistic */
   var r = await sb.from('esign_envelopes').update(patch).eq('id', id).select('id');
-  if (r.error) { if (e.status === status) Object.assign(e, was); renderBrowse(); return saveFailed(r.error, 'setEnvelopeStatus'); }
+  var last = end(!r.error, { status: status, sent_at: e.sent_at, completed_at: e.completed_at });
+  if (last) Object.assign(e, last.good);
+  if (last || r.error) renderBrowse();
+  if (r.error) return saveFailed(r.error, 'setEnvelopeStatus');
   logEvent('transactions', e.transaction_id, 'esign.status', (e.doc_name || 'Document') + ' -> ' + status);
   /* trg_match_envelope_to_tc (2026-07-31) may have just linked+advanced a manifest document or a
      linked_doc task server-side by name match -- refetch both for this escrow so the UI reflects
@@ -10140,9 +10158,11 @@ async function saveShowing(buyerId) {
 }
 async function setShowingStatus(id, status) {
   var s = null; (DATA.showings || []).forEach(function (x) { if (String(x.id) === id) s = x; });
-  if (!s) return; var was = s.status; s.status = status; renderBrowse();
+  if (!s) return; var end = trying('showing:' + id, s.status); s.status = status; renderBrowse();
   var r = await sb.from('showings').update({ status: status }).eq('id', id).select('id');
-  if (r.error) { if (s.status === status) s.status = was; renderBrowse(); return saveFailed(r.error, 'setShowingStatus'); }
+  var last = end(!r.error, status);
+  if (last) { s.status = last.good; renderBrowse(); }
+  if (r.error) { renderBrowse(); return saveFailed(r.error, 'setShowingStatus'); }
   logEvent('buyers', s.buyer_id, status === 'done' ? 'showing.done' : 'showing.cancelled', s.property_ref || 'showing');
   toast(status === 'done' ? 'Marked shown' : 'Cancelled');
 }
@@ -10273,9 +10293,11 @@ async function saveListingShowing(listingId) {
 }
 async function setListingShowingStatus(id, status) {
   var s = null; (DATA.showings || []).forEach(function (x) { if (String(x.id) === id) s = x; });
-  if (!s) return; var was = s.status; s.status = status; renderBrowse();
+  if (!s) return; var end = trying('showing:' + id, s.status); s.status = status; renderBrowse();
   var r = await sb.from('showings').update({ status: status }).eq('id', id).select('id');
-  if (r.error) { if (s.status === status) s.status = was; renderBrowse(); return saveFailed(r.error, 'setListingShowingStatus'); }
+  var last = end(!r.error, status);
+  if (last) { s.status = last.good; renderBrowse(); }
+  if (r.error) { renderBrowse(); return saveFailed(r.error, 'setListingShowingStatus'); }
   toast(status === 'done' ? 'Marked shown' : 'Cancelled');
 }
 
@@ -16561,14 +16583,14 @@ async function triageProspect(id, val) {
   var x = null; (DATA.prospects || []).forEach(function (p) { if (String(p.id) === String(id)) x = p; });
   if (!x) return;
   x.extra = x.extra || {};
-  var was = x.extra.triage;
+  var end = trying('triage:' + id, x.extra.triage);
   if (val === 'new') delete x.extra.triage; else x.extra.triage = val;
   renderBrowse(); renderTabs(); renderIntel(); renderCoverage();  /* optimistic; instant feel — renderCoverage so the Leads/Farms panel drops this row right away */
   var r = await sb.from('prospects').update({ extra: x.extra }).eq('id', id).select('id');
-  if (r.error) {
-    if (x.extra.triage === (val === 'new' ? undefined : val)) { if (was === undefined) delete x.extra.triage; else x.extra.triage = was; }
-    renderBrowse(); renderTabs(); renderIntel(); renderCoverage(); return saveFailed(r.error, 'triageProspect');
-  }
+  var last = end(!r.error, val === 'new' ? undefined : val);
+  if (last) { if (last.good === undefined) delete x.extra.triage; else x.extra.triage = last.good; }
+  if (last || r.error) { renderBrowse(); renderTabs(); renderIntel(); renderCoverage(); }
+  if (r.error) return saveFailed(r.error, 'triageProspect');
   logEvent('prospects', id, 'prospect.triage', (x.address || x.owner_name || '') + ' -> ' + val);
   toast(val === 'pursue' ? 'Added to Pursuing ✓' : val === 'pass' ? 'Passed' : 'Back to review');
 }
