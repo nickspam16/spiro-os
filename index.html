@@ -14303,6 +14303,7 @@ function pickerOptions(list, labelKey) {
   }).join('');
 }
 function openLinkPicker(bid) {
+  if (PANEL_HOME) closePanel();   /* the picker sits on the home page, hidden while a screen is open */
   memTarget = null; editing = null;
   linkTarget = { mode: 'forBuyer', buyerId: bid };
   var r = buyerLinkRows(bid), have = {};
