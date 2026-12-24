@@ -1156,9 +1156,6 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
 </div>
 
 <script src="supabase.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/exifr/7.1.3/full.umd.js"></script>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 /* SECURITY (2026-07-23): this used to hold the full internal build changelog — real client names,
    deal specifics, negotiation notes — as a JS string literal. That's wrong for ANY value shipped in
@@ -19167,5 +19164,9 @@ setInterval(function () { if (document.visibilityState === 'visible') updTick('t
 setTimeout(function () { updTick('start'); }, 4000);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(function (reg) { try { reg.update(); } catch (e) { /* silent-ok */ } }).catch(function () {});
 </script>
+<!-- Photo and map libraries load after the app, so a slow or unreachable library host never holds the app blank. Both are optional where used. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exifr/7.1.3/full.umd.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 </body>
 </html>
