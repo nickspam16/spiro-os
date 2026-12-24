@@ -5709,15 +5709,15 @@ async function loadAll(manual) {
     renderSyncAge();
     /* Only a refused read means "locked". A server error or a dead connection must never tell him he signed in wrong. */
     var refused = navigator.onLine && res.some(function (x) { return x.error && /permission denied|row-level security|42501/i.test(String(x.error.code || '') + ' ' + String(x.error.message || '')); });
-    if (!lastLoad && !bootedFromCache && !refused) document.getElementById('queue').innerHTML = '<div class="empty">Couldn&rsquo;t reach the server. Tap &#8635; to try again. If it keeps happening, sign out and back in.</div>';
-    else if (!lastLoad && !bootedFromCache) {
-      /* Force this open regardless of the collapsed-by-default state (2026-08-02) -- a lockout
-         message must never be silently hidden behind a collapsed card. */
+    if (!lastLoad && !bootedFromCache) {
+      /* Force the card open: it starts collapsed, and neither "no server" nor "locked" may sit hidden behind it. */
       var qEl = document.getElementById('queue'), qCaret = document.getElementById('focus-caret');
       if (qEl) qEl.style.display = '';
       if (qCaret) qCaret.innerHTML = '&#9662;';
-      var qSummary = document.getElementById('focus-summary'); if (qSummary) qSummary.textContent = 'Locked';
-      document.getElementById('queue').innerHTML = '<div class="empty">&#128274; Signed in, but data access is locked. This app only opens for the owner&rsquo;s email &mdash; make sure you signed in with your own address, then tell Claude if it still will not load.</div>';
+      var qSummary = document.getElementById('focus-summary'); if (qSummary) qSummary.textContent = refused ? 'Locked' : 'Not loaded';
+      qEl.innerHTML = refused
+        ? '<div class="empty">&#128274; Signed in, but data access is locked. This app only opens for the owner&rsquo;s email &mdash; make sure you signed in with your own address, then tell Claude if it still will not load.</div>'
+        : '<div class="empty">Couldn&rsquo;t reach the server. Tap &#8635; to try again. If it keeps happening, sign out and back in.</div>';
     }
     else if (manual) toast('Couldn’t reach the server — showing the last saved copy');
     return;
