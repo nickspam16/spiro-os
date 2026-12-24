@@ -5,7 +5,7 @@ import { playwright, stageApp, openPhone, fixtures } from './_phone.mjs';
 
 const card = {
   name: 'Sample Owner', brokerage: 'Sample & Co', licence: '00000000', phone: '310-555-0100', email: 'owner@example.com', first_name: 'Sam',
-  intake_email: 'intake@example.com', signer_skip_email: ['@brokerage.example.com'], signer_skip_name: ['sample owner'], forward_marks: ['courtesy sam'],
+  intake_email: 'intake@example.com', signer_skip_email: ['@example.org'], signer_skip_name: ['sample owner'], forward_marks: ['courtesy sam'],
 };
 
 // Everything the app writes under the owner's name, as strings.
@@ -24,7 +24,7 @@ async function written(page) {
     URL.createObjectURL = keep;
     const box = document.createElement('div'); box.id = 'tcremind-t1'; document.body.appendChild(box); draftTcReminder('t1', 'client');
     const reminder = box.querySelector('textarea').value; box.remove();
-    const env = { recipients: { signers: [{ name: 'Sample Owner', email: 'x@brokerage.example.com' }, { name: 'Client Sample', email: 'c@example.com' }] } };
+    const env = { recipients: { signers: [{ name: 'Sample Owner', email: 'x@example.org' }, { name: 'Client Sample', email: 'c@example.com' }] } };
     return { sheet: text[0], letters: text[1], plate: floorPlanPlateSvg(p), sig: ownerSig(), reminder, client: envClient(env), mine: isForwardedNotMine({ notes: 'courtesy Sam' }) };
   });
 }
