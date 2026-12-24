@@ -30,3 +30,24 @@ test('a refresh with no connection never claims to be fresh', async () => {
     await browser.close();
   }
 });
+
+test('a server error on first load never says the data is locked', async () => {
+  const browser = await playwright.chromium.launch();
+  try {
+    const { page, log } = await openPhone(browser, stageApp());
+    const said = await page.evaluate(async () => {
+      const down = (message) => () => { const q = new Proxy(function () {}, { get: (t, k) => k === 'then' ? (ok, no) => Promise.resolve({ data: null, error: { message } }).then(ok, no) : q, apply: () => q }); return q; };
+      const out = [];
+      for (const m of ['Internal Server Error', 'permission denied for table buyers']) {
+        sb.from = down(m); sb.rpc = down(m); lastLoad = 0; bootedFromCache = false; await loadAll(false);
+        out.push(document.getElementById('queue').innerText);
+      }
+      return out;
+    });
+    assert.doesNotMatch(said[0], /locked/i);
+    assert.match(said[1], /locked/i);
+    assert.deepEqual(log.pageErrors, []);
+  } finally {
+    await browser.close();
+  }
+});
