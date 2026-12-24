@@ -19326,7 +19326,7 @@ window.addEventListener('pageshow', function (e) { if (e.persisted) updTick('pag
 window.addEventListener('focus', function () { if (Date.now() - UPD_LAST > 60000) updTick('focus'); });
 setInterval(function () { if (document.visibilityState === 'visible') updTick('timer'); }, 30 * 60000);
 setTimeout(function () { updTick('start'); }, 4000);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(function (reg) { try { reg.update(); } catch (e) { /* silent-ok */ } }).catch(function () {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(function (reg) { return reg.update(); }).catch(function () { /* silent-ok: no signal; the worker is checked again at the next open */ });
 
 /* SAVES ON THEIR WAY. Only counted, so the self-update waits for them: no tap is held back or merged. */
 var SF_OPEN = 0;
