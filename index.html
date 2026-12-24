@@ -14158,7 +14158,7 @@ async function saveLink() {
   } else {
     r = await sb.from('matches').insert({ buyer_id: bid, target_type: type, target_id: tid, score: null, rationale: 'Linked by Nick in the app', status: 'confirmed' }).select('id');
   }
-  if (r.error) { err.textContent = r.error.message; return; }
+  if (r.error) { err.textContent = humanSaveError(r.error.message); return; }
   logEvent('buyers', bid, 'buyer.linked', (recLabel('buyers', bid) || 'Buyer') + ' ↔ ' + (recLabel(type, tid) || tid));
   linkTarget = null; closeForm(); await loadAll(false); toast('Linked ✓');
 }
@@ -14496,7 +14496,7 @@ async function saveMemory() {
     entity_type: memTarget.table, entity_id: memTarget.id, kind: document.getElementById('mem_kind').value,
     content: content, confidence: 0.9, source: 'manual'
   }).select('id');
-  if (r.error) { document.getElementById('form-err').textContent = r.error.message; return; }
+  if (r.error) { document.getElementById('form-err').textContent = humanSaveError(r.error.message); return; }
   logEvent(memTarget.table, memTarget.id, 'memory.added', content.slice(0, 80));
   memTarget = null; closeForm(); await loadAll(false); toast('Memory saved ✓');
 }
