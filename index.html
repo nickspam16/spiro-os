@@ -5244,7 +5244,7 @@ async function insertOnce(table, row, cols, id) {
   var keys = Object.keys(row).filter(function (k) { return k !== 'id' && !/_at$/.test(k) && (row[k] === null || typeof row[k] !== 'object'); }).sort();
   var sig = table + JSON.stringify(keys.map(function (k) { return [k, row[k]]; }));
   var had = TRIED[sig] && Date.now() - TRIED[sig].at < TRIED_MS ? TRIED[sig] : null;
-  var mine = { id: id || (had && had.id) || row.id || uid(), at: Date.now() };
+  var mine = { id: id || (had && had.id) || row.id || uid(), at: Date.now(), lost: !!(had && had.lost) };
   var byStart = table === 'open_houses';
   var send = byStart || !/^[0-9a-f-]{36}$/i.test(mine.id) ? row : Object.assign({}, row, { id: mine.id });
   TRIED[sig] = mine;
@@ -5256,7 +5256,11 @@ async function insertOnce(table, row, cols, id) {
     if (have.error) return have;
     if (have.data && have.data.length) r = { data: have.data, error: null };
   }
-  if (!lostReply(r) && TRIED[sig] && TRIED[sig].id === mine.id) delete TRIED[sig];
+  /* Saved: forget every version tried under this id. Once a reply was lost, an error answered to a LATER try says nothing
+     about that first one, so the id is kept. */
+  if (!r.error) Object.keys(TRIED).forEach(function (k) { if (TRIED[k].id === mine.id) delete TRIED[k]; });
+  else if (lostReply(r)) mine.lost = true;
+  else if (!mine.lost && TRIED[sig] === mine) delete TRIED[sig];
   return r;
 }
 /* Several changes to one thing can be on their way at once. When the last one has answered, the screen takes the newest one
