@@ -1851,7 +1851,7 @@ async function mtApplyAi(action) {
 async function mtBulkApply(action, reason) {
   var ids = Object.keys(MT_SEL).filter(function (id) { return MT_SEL[id]; });
   if (!ids.length) { toast('Nothing selected'); return; }
-  var okN = 0, failN = 0;
+  var okN = 0, failN = 0, again = {};   /* the ones that failed stay ticked */
   for (var i = 0; i < ids.length; i++) {
     var id = ids[i], m = null;
     DATA.matches.forEach(function (x) { if (String(x.id) === String(id)) m = x; });
@@ -1860,7 +1860,7 @@ async function mtBulkApply(action, reason) {
     if (action === 'confirm') {
       if (m.target_type === 'offmarket') {
         var j = await sb.from('offmarket_potential_buyers').insert({ offmarket_id: m.target_id, buyer_id: m.buyer_id }).select('buyer_id');
-        if (j.error && String(j.error.code) !== '23505') { failN++; continue; }
+        if (j.error && String(j.error.code) !== '23505') { failN++; again[id] = true; continue; }
       }
       r = await sb.from('matches').update({ status: 'confirmed', updated_at: nowStamp() }).eq('id', id).select('id');
       if (!r.error) logEvent('buyers', m.buyer_id, 'match.confirmed', 'Match confirmed (bulk): ' + (recLabel('buyers', String(m.buyer_id)) || '') + ' ↔ ' + (recLabel(m.target_type, m.target_id) || ''));
@@ -1869,9 +1869,9 @@ async function mtBulkApply(action, reason) {
     } else if (action === 'dismiss') {
       r = await sb.rpc('fn_dismiss_match', { p_match_id: id, p_reason: reason || null });
     }
-    if (r && r.error) failN++; else okN++;
+    if (r && r.error) { failN++; again[id] = true; } else okN++;
   }
-  MT_SEL = {}; MT_DISMISS_UI = false;
+  MT_SEL = again; MT_DISMISS_UI = false;
   toast(okN + ' updated' + (failN ? ', ' + failN + ' failed' : ''));
   await loadAll(false);
 }
@@ -8164,7 +8164,7 @@ async function mlsSaveKept() {
   var keep = MLS_PROPS.filter(function (_, i) { return MLS_SEL[i]; });
   if (!keep.length) { toast('Tap the ones you want to keep'); return; }
   var box = document.getElementById('mls-box'); if (box) box.innerHTML = '<div class="hint">Saving + matching to buyers…</div>';
-  var ids = [], saved = 0;
+  var ids = [], saved = 0, failed = [];
   for (var i = 0; i < keep.length; i++) {
     var p = keep[i]; if (!p.address) continue;
     var details = {}; ['beds', 'baths', 'sqft', 'lot_sqft'].forEach(function (k) { if (p[k] != null && p[k] !== '') details[k] = p[k]; });
@@ -8175,17 +8175,20 @@ async function mlsSaveKept() {
       extra: { mls_inventory: true, on_market: true, details: details, mls_id: p.mls_id || '', status: p.status || '', suggested_list_agent: p.list_agent || '' }
     };
     var r = await sb.from('offmarket').insert(payload).select('id');
-    if (r.error || !r.data || !r.data[0]) continue;
+    if (r.error || !r.data || !r.data[0]) { failed.push(p); reportError('mlsImport.save', r.error || new Error('no row returned'), {toast:false}); continue; }
     var oid = r.data[0].id;
     await linkSpines('offmarket', oid, { address_area: p.address });
     ids.push(oid); saved++;
   }
   await loadAll(false);                                   /* refresh so matching sees the new inventory + buyers */
   for (var k = 0; k < ids.length; k++) { try { await proposeMatches('offmarket', ids[k]); } catch (e) { reportError('mlsImport.proposeMatches', e); } }
-  MLS_PROPS = []; MLS_SEL = [];
-  if (box) box.innerHTML = '';
+  /* The ones that did not save stay listed and ticked, so one more tap sends them. */
+  MLS_PROPS = failed; MLS_SEL = failed.map(function () { return true; });
+  if (failed.length) mlsRender(); else if (box) box.innerHTML = '';
+  if (!saved) { toast('Could not save — the listings are still here, try again'); return; }
   logEvent('system', null, 'mls.import', 'Imported ' + saved + ' MLS listing(s) as inventory + ran buyer matching');
-  toast('Saved ' + saved + ' listing' + (saved !== 1 ? 's' : '') + ' + matched to buyers ✓');
+  toast(failed.length ? 'Saved ' + saved + ' of ' + (saved + failed.length) + ' — the rest are still listed, try again'
+    : 'Saved ' + saved + ' listing' + (saved !== 1 ? 's' : '') + ' + matched to buyers ✓');
 }
 /* ---------- #6 Business-card auto-scan: snap a card → read it → file the agent or vendor ----------
    The model classifies agent vs vendor; N can flip that before saving. Agents land in `agents`
@@ -9633,8 +9636,9 @@ async function tcLinkEnvelopeSubmit(taskId) {
      status change -- if the envelope is already 'completed' at link time, reflect that now. */
   var env = (DATA.esign_envelopes || []).filter(function (e) { return String(e.id) === envId; })[0];
   if (env && env.status === 'completed' && t) {
+    var done = await sb.from('transaction_tasks').update({ status: 'done', updated_at: nowStamp() }).eq('id', taskId);
+    if (done.error) { saveFailed(done.error, 'tcLinkEnvelopeDone'); render(); return; }
     t.status = 'done';
-    await sb.from('transaction_tasks').update({ status: 'done', updated_at: nowStamp() }).eq('id', taskId);
   }
   toast('Linked');
   render();
@@ -9824,17 +9828,16 @@ async function generateDeadlines(sid) {
   if (r.error) { toast('Could not generate — try again'); return; }
   var tx = null; DATA.transactions.forEach(function (x) { if (String(x.id) === sid) tx = x; });
   var rpaTerms = { acceptance: acc, coe: coe || null, inspection: insp, appraisal: appr, loan: loan, emd_bdays: emd, disclosure: disc, entered_at: nowStamp() };
-  if (tx) {
-    tx.status = 'Under contract'; if (!tx.escrow_open_date) tx.escrow_open_date = acc;
-    tx.extra = Object.assign({}, tx.extra || {}); tx.extra.rpa_terms = rpaTerms;
-  }
-  await sb.from('transactions').update({ status: 'Under contract', escrow_open_date: acc, extra: tx ? tx.extra : { rpa_terms: rpaTerms } }).eq('id', sid).select('id');
+  var extra = Object.assign({}, (tx && tx.extra) || {}, { rpa_terms: rpaTerms });
+  var up = await sb.from('transactions').update({ status: 'Under contract', escrow_open_date: acc, extra: extra }).eq('id', sid).select('id');
+  if (tx && !up.error) { tx.status = 'Under contract'; if (!tx.escrow_open_date) tx.escrow_open_date = acc; tx.extra = extra; }
   var dl = await sb.from('transaction_deadlines').select('*').eq('transaction_id', sid);
   if (!dl.error && dl.data) {
     DATA.transaction_deadlines = (DATA.transaction_deadlines || []).filter(function (d) { return String(d.transaction_id) !== sid; }).concat(dl.data);
   }
   logEvent('transactions', sid, 'txn.deadlines_generated', 'Deadlines set from executed contract — acceptance ' + acc + (coe ? ', COE ' + coe : '') + ' · inspection/appraisal/loan ' + insp + '/' + appr + '/' + loan + 'd, EMD ' + emd + 'bd, disclosures ' + disc + 'd');
-  toast('Deadlines set');
+  if (up.error) { reportError('deadlines.deal', up.error); toast('Dates saved, but the deal did not move to Under contract — try again'); }
+  else toast('Deadlines set');
   render();
 }
 async function setDeadlineStatus(id, status) {
@@ -14153,7 +14156,7 @@ async function previewMarkInvited(listingId) {
   /* upsert on (listing_id, agent_id): re-marking the same agent is idempotent, never a duplicate row.
      invited_at is left to the column default on first insert and preserved on re-mark. */
   var r = await sb.from('listing_preview_agents').upsert(rows, { onConflict: 'listing_id,agent_id' }).select('agent_id');
-  if (r.error) { reportError('preview.track', r.error); /* tracking is optional; the draft itself still works, nothing for him to do */ return; }
+  if (r.error) { reportError('preview.track', r.error); toast('Could not mark them invited — try again'); return; }
   var laddr = (recOf('listings', listingId) || {}).address || 'a listing';
   ids.forEach(function (aid) { logEvent('agents', aid, 'preview.invited', 'Invited to preview ' + laddr); });
   toast('Marked ' + ids.length + ' invited ✓');
