@@ -7386,7 +7386,8 @@ async function saveForm() {
   var ed = editing;
   if (!ed || ed.saving) return;
   ed.saving = true;
-  try { await saveFormNow(); } finally { ed.saving = false; }
+  SF_OPEN++;   /* the self-update waits, even if the sheet is closed meanwhile */
+  try { await saveFormNow(); } finally { ed.saving = false; SF_OPEN--; }
 }
 async function saveFormNow() {
   if (!editing) return; /* silent-ok: no form open, a state guard */
@@ -14301,7 +14302,8 @@ async function saveLink() {
   var held = linkTarget;
   if (!held || held.saving) return;
   held.saving = true;
-  try { await saveLinkNow(); } finally { held.saving = false; }
+  SF_OPEN++;   /* the self-update waits, even if the sheet is closed meanwhile */
+  try { await saveLinkNow(); } finally { held.saving = false; SF_OPEN--; }
 }
 async function saveLinkNow() {
   /* silent-ok: no link target selected yet — state guard, not an error */
@@ -14671,7 +14673,8 @@ async function saveMemory() {
   var held = memTarget;
   if (!held || held.saving) return;
   held.saving = true;
-  try { await saveMemoryNow(); } finally { held.saving = false; }
+  SF_OPEN++;   /* the self-update waits, even if the sheet is closed meanwhile */
+  try { await saveMemoryNow(); } finally { held.saving = false; SF_OPEN--; }
 }
 async function saveMemoryNow() {
   var content = document.getElementById('mem_content').value.trim();
