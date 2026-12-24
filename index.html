@@ -19014,6 +19014,8 @@ function updSafeToReload() {
     var a = document.activeElement, tag = a && a.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (a && a.isContentEditable)) return false;
     if (typeof editing !== 'undefined' && editing && editing.table) return false;
+    if ((typeof memTarget !== 'undefined' && memTarget) || (typeof linkTarget !== 'undefined' && linkTarget)) return false;
+    var om = document.getElementById('omni-text'); if (om && om.value.trim()) return false; /* unsent words in the box */
     if (typeof PANEL_HOME !== 'undefined' && PANEL_HOME) return false;
     return true;
   } catch (e) { return false; }
