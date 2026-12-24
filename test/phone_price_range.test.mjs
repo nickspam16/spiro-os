@@ -17,3 +17,19 @@ test('a typed price range is saved as typed', async () => {
     await browser.close();
   }
 });
+
+test('a price range is also shown as typed, however the millions are spelled', async () => {
+  const browser = await playwright.chromium.launch();
+  try {
+    const { page, log } = await openPhone(browser, stageApp());
+    const r = await page.evaluate(() => ({
+      kept: ['1.5 million - 2 million', '1.5 mil to 2 mil', '1.5mm-2mm', 'between 1.5 and 2M'].map((s) => buildPayload('offmarket', { address_area: '100 Example St', price: s }, null).payload.price),
+      shown: ['1.5-2M', '$4M to $5M', '2500000', '$12,000/mo'].map(money),
+    }));
+    assert.deepEqual(r.kept, ['1.5 million - 2 million', '1.5 mil to 2 mil', '1.5mm-2mm', 'between 1.5 and 2M']);
+    assert.deepEqual(r.shown, ['$1.5-2M', '$4M to $5M', '$2,500,000', '$12,000/mo']);
+    assert.deepEqual(log.pageErrors, []);
+  } finally {
+    await browser.close();
+  }
+});

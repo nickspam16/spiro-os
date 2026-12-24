@@ -5111,9 +5111,12 @@ function fmtDate(iso) {
 /* Format a stored price/budget for display. Normalizes through numFrom so a value saved as
    "3" renders "$3,000,000" (not "$3") and "2.5M" renders "$2,500,000". Falls back to the raw
    string only if it isn't parseable as money. */
+/* "1.5-2M", "$4M to $5M", "between 1.5 and 2M": two figures. Kept and shown as typed; the number mirror holds the first. */
+function isPriceRange(s) { return /^\s*(?:[a-z]+\s+)?\$?\s*\d[\d.,]*\s*(?:million|mil|mm|m|thousand|k)?\s*(?:-|–|—|\bto\b|\band\b)\s*\$?\s*\d/i.test(String(s || '')); }
 function money(s) {
   if (s === 0 || s === '0') return '$0';
   if (!s) return '';
+  if (typeof s === 'string' && isPriceRange(s)) return (/^\s*\d/.test(s) ? '$' : '') + s.trim();
   var n = (typeof s === 'number') ? s : numFrom(s);
   if (n === null || isNaN(n)) return '$' + s;
   /* A LEASE IS NOT A SALE (2026-07-30). numFrom() throws away everything after the number, so a
@@ -7095,7 +7098,7 @@ function buildPayload(table, vals, existing) {
     var n = numFrom(p[k]);
     p[mirrors[k]] = n;
     /* Auto-format money text: "2.5M" / "2500000" / "$3.2 million" all stored as "2,500,000". */
-    if (n !== null && !/\d\s*[mk]?\s*(?:-|–|—|\bto\b)\s*\$?\s*\d/i.test(p[k])) p[k] = Math.round(n).toLocaleString('en-US'); /* a typed range stays as typed */
+    if (n !== null && !isPriceRange(p[k])) p[k] = Math.round(n).toLocaleString('en-US'); /* a typed range stays as typed */
   });
   p.updated_at = nowStamp();
   var entity = table !== 'followups';
@@ -7168,7 +7171,8 @@ function moneyPreview(key) {
   var out = document.getElementById('prev_' + key);
   if (!el || !out) return;
   var n = numFrom(el.value);
-  out.textContent = el.value.trim() ? (n !== null ? '= $' + Math.round(n).toLocaleString('en-US') : '…that doesn’t look like a number yet') : '';
+  var first = n !== null ? '$' + Math.round(n).toLocaleString('en-US') : '';
+  out.textContent = el.value.trim() ? (n === null ? '…that doesn’t look like a number yet' : isPriceRange(el.value) ? 'Kept as a range; sorting and matching use ' + first : '= ' + first) : '';
 }
 
 /* FORM ERRORS MUST BE SEEN (2026-07-30). Every failure path wrote to #form-err and stopped —
