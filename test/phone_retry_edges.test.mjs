@@ -70,6 +70,19 @@ test('an error answered to the second try does not make the third try add a seco
   assert.deepEqual(r, [true, true, 1]);
 }));
 
+test('the app restarting between the lost reply and the next try still adds one', () => phone(async ({ page, arm }) => {
+  const add = () => insertOnce('showings', { property_ref: '24 Example Way', showing_ts: '2031-01-05T18:00:00.000Z' }, '*');
+  await page.evaluate(async (src) => { window.__mode = 'lost'; await (0, eval)('(' + src + ')')(); }, add.toString());
+  const saved = await page.evaluate(() => rows('showings', (x) => x.property_ref === '24 Example Way'));
+  await page.reload(); await page.waitForTimeout(450); await arm();
+  const r = await page.evaluate(async ([src, had]) => {
+    window.__FX.tables.showings.push(...had);
+    const again = await (0, eval)('(' + src + ')')();
+    return [!again.error, rows('showings', (x) => x.property_ref === '24 Example Way').length];
+  }, [add.toString(), saved]);
+  assert.deepEqual(r, [true, 1]);
+}));
+
 test('200 different records get 200 ids, and the same words after a good save get a new one', () => phone(async ({ page }) => {
   const r = await page.evaluate(async () => {
     window.__ms = 0;

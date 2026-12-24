@@ -5238,16 +5238,36 @@ window.addEventListener('unhandledrejection', function (e) { reportError('unhand
    second copy, and the row that is there is the answer. Nothing is compared by value or by clock. open_houses has no id
    column: its own unique key (listing and start time) does the same job. Forgotten after ten minutes: adding the same thing
    again later is a new record. */
-var TRIED = {}, TRIED_MS = 600000;
+var TRIED = {}, TRIED_MS = 600000, TRIED_KEY = 'spiro_unanswered', TRIED_FULL = false;
+/* Kept on the phone (a number made from the content, never the content) so closing or restarting the app between two
+   tries does not lose the id. */
+function triedRead() {
+  if (!TRIED_FULL) {
+    try { TRIED = JSON.parse(localStorage.getItem(TRIED_KEY)) || {}; }
+    catch (e) { /* silent-ok: the copy in memory serves */ }
+  }
+  Object.keys(TRIED).forEach(function (k) { if (!(Date.now() - TRIED[k].at < TRIED_MS)) delete TRIED[k]; });
+}
+function triedWrite() {
+  try { localStorage.setItem(TRIED_KEY, JSON.stringify(TRIED)); TRIED_FULL = false; }
+  catch (e) { TRIED_FULL = true; /* silent-ok: no room on the phone; the copy in memory serves until it is restarted */ }
+}
+function shortSig(text) {
+  var a = 0x811c9dc5, b = 0x01000193;
+  for (var i = 0; i < text.length; i++) { a = Math.imul(a ^ text.charCodeAt(i), 0x01000193); b = Math.imul(b ^ text.charCodeAt(i), 0x85ebca6b); }
+  return (a >>> 0).toString(36) + '.' + (b >>> 0).toString(36) + '.' + text.length;
+}
 function lostReply(r) { var e = r && r.error; return !!e && !e.code && (r.status >= 500 || /load failed|failed to fetch|networkerror|timed out|abort/i.test(String(e.message || ''))); }
 async function insertOnce(table, row, cols, id) {
   var keys = Object.keys(row).filter(function (k) { return k !== 'id' && !/_at$/.test(k) && (row[k] === null || typeof row[k] !== 'object'); }).sort();
-  var sig = table + JSON.stringify(keys.map(function (k) { return [k, row[k]]; }));
-  var had = TRIED[sig] && Date.now() - TRIED[sig].at < TRIED_MS ? TRIED[sig] : null;
+  var sig = shortSig(table + JSON.stringify(keys.map(function (k) { return [k, row[k]]; })));
+  triedRead();
+  var had = TRIED[sig] || null;
   var mine = { id: id || (had && had.id) || row.id || uid(), at: Date.now(), lost: !!(had && had.lost) };
   var byStart = table === 'open_houses';
   var send = byStart || !/^[0-9a-f-]{36}$/i.test(mine.id) ? row : Object.assign({}, row, { id: mine.id });
   TRIED[sig] = mine;
+  triedWrite();
   var r = await sb.from(table).insert(send).select(cols || '*');
   if (r.error && r.error.code === '23505' && (byStart ? had : send.id)) {
     var q = sb.from(table).select(cols || '*');
@@ -5256,11 +5276,15 @@ async function insertOnce(table, row, cols, id) {
     if (have.error) return have;
     if (have.data && have.data.length) r = { data: have.data, error: null };
   }
+  triedRead();   /* another try may have answered while this one was out */
   /* Saved: forget every version tried under this id. Once a reply was lost, an error answered to a LATER try says nothing
      about that first one, so the id is kept. */
   if (!r.error) Object.keys(TRIED).forEach(function (k) { if (TRIED[k].id === mine.id) delete TRIED[k]; });
-  else if (lostReply(r)) mine.lost = true;
-  else if (!mine.lost && TRIED[sig] === mine) delete TRIED[sig];
+  else if (TRIED[sig] && TRIED[sig].id === mine.id) {
+    if (lostReply(r)) TRIED[sig].lost = true;
+    else if (!TRIED[sig].lost) delete TRIED[sig];
+  }
+  triedWrite();
   return r;
 }
 /* Several changes to one thing can be on their way at once. When the last one has answered, the screen takes the newest one
