@@ -5318,7 +5318,7 @@ function signInError(e) {
   var m = String((e && e.message) || '');
   reportError('signIn', new Error(m), { toast: false });
   if (/signups? not allowed|user not found/i.test(m)) return 'That email can’t sign in here. Check the spelling.';
-  if (/invalid format|validate email|valid email/i.test(m)) return 'That doesn’t look like an email address.';
+  if (/invalid format|validate email|valid email|email address .* is invalid/i.test(m)) return 'That doesn’t look like an email address.';
   if (/security purposes|rate limit|too many/i.test(m)) return 'Please wait a minute, then try again.';
   if (/load failed|fetch|network|timeout/i.test(m)) return 'Couldn’t connect. Check your signal and try again.';
   if (/expired|invalid/i.test(m)) return 'That link or code is wrong or has expired. Ask for a new one.';

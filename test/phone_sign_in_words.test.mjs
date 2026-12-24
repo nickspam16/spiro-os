@@ -17,13 +17,17 @@ test('sign-in problems are explained in plain words', async () => {
       sb.auth.verifyOtp = async () => ({ error: { message: 'Token has expired or is invalid' } });
       document.getElementById('code').value = '000000'; await verifyCode();
       said.push(document.getElementById('code-err').textContent);
-      return { said, btn: document.getElementById('send-btn').textContent, hint: document.getElementById('screen-code').textContent };
+      sb.auth.signInWithOtp = async () => ({ error: { message: 'Email address "a@b" is invalid' } });
+      show('screen-email'); await sendCode();
+      const badAddress = document.getElementById('email-err').textContent;
+      return { said, badAddress, btn: document.getElementById('send-btn').textContent, hint: document.getElementById('screen-code').textContent };
     });
     assert.doesNotMatch(r.said.join(' '), /otp|fetch|Token|validate/);
     assert.match(r.said[0], /can’t sign in/);
     assert.match(r.said[1], /email address/);
     assert.match(r.said[2], /connect/);
     assert.match(r.said[3], /expired/);
+    assert.match(r.badAddress, /email address/);
     assert.equal(r.btn, 'Send sign-in email');
     assert.doesNotMatch(r.hint, /Supabase/);
     assert.deepEqual(log.pageErrors, []);
