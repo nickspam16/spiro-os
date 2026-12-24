@@ -9509,7 +9509,7 @@ function draftTcReminder(sid, target) {
   var body = item
     ? '"' + item.label + '" is coming up' + (item.due_date ? ' (due ' + fmtDate(item.due_date) + ')' : '') + ' on ' + (tx.address || 'the transaction') + '. Let me know if there is anything you need from me to keep things moving.'
     : 'Just checking in on ' + (tx.address || 'the transaction') + ' — let me know if you need anything from my end.';
-  var draft = (firstName ? 'Hi ' + firstName + ',\n\n' : 'Hi,\n\n') + body + '\\n\\nBest,' + (ownerCard().first ? '\\n' + ownerCard().first : '');
+  var draft = (firstName ? 'Hi ' + firstName + ',\n\n' : 'Hi,\n\n') + body + '\n\nBest,' + (ownerCard().first ? '\n' + ownerCard().first : '');
   box.innerHTML = '<textarea class="letterbox" id="tcr-' + esc(sid) + '" onclick="event.stopPropagation();">' + esc(draft) + '</textarea>'
     + '<div style="margin-top:6px;"><button class="qbtn done" onclick="event.stopPropagation();copyTcReminder(' + "'" + sid + "')\">Copy</button>"
     + '<span class="hint" style="margin-left:8px;">Editable draft — copy and send yourself. Nothing is sent automatically.</span></div>';

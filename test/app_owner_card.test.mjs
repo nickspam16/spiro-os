@@ -22,8 +22,10 @@ async function written(page) {
     exportPursuingLetters();
     const text = await Promise.all(docs.map((b) => b.text()));
     URL.createObjectURL = keep;
+    const box = document.createElement('div'); box.id = 'tcremind-t1'; document.body.appendChild(box); draftTcReminder('t1', 'client');
+    const reminder = box.querySelector('textarea').value; box.remove();
     const env = { recipients: { signers: [{ name: 'Sample Owner', email: 'x@brokerage.example.com' }, { name: 'Client Sample', email: 'c@example.com' }] } };
-    return { sheet: text[0], letters: text[1], plate: floorPlanPlateSvg(p), sig: ownerSig(), client: envClient(env), mine: isForwardedNotMine({ notes: 'courtesy Sam' }) };
+    return { sheet: text[0], letters: text[1], plate: floorPlanPlateSvg(p), sig: ownerSig(), reminder, client: envClient(env), mine: isForwardedNotMine({ notes: 'courtesy Sam' }) };
   });
 }
 
@@ -50,6 +52,7 @@ test('owner details are read from the record', async () => {
   assert.match(r.plate, /SAMPLE &amp; CO  ·  DRE 00000000/);
   assert.equal(r.sig, 'Warmly,\n\nSample Owner\nSample & Co\nDRE# 00000000\n310-555-0100  ·  owner@example.com');
   assert.equal(r.client, 'Client Sample');
+  assert.match(r.reminder, /\n\nBest,\nSam$/);
   assert.equal(r.mine, true);
 });
 
@@ -58,6 +61,7 @@ test('with no record the wording is neutral and nothing is guessed', async () =>
   assert.match(r.sheet, /Your name · Your brokerage</);
   assert.match(r.letters, /I am Your name, a real estate advisor with Your brokerage\./);
   assert.equal(r.sig, 'Warmly,\n\nYour name\nYour brokerage');
+  assert.match(r.reminder, /\n\nBest,$/);
   assert.equal(r.client, '', 'the owner cannot be told from the client, so no name is offered');
   assert.doesNotMatch(r.plate, /DRE/);
 });
