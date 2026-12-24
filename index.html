@@ -7374,6 +7374,8 @@ function cancelForm() {
   if (formDirty() && !window.confirm('Discard your unsaved changes?')) return;
   closeForm();
 }
+/* A failure is said on the sheet it belongs to; if that one is gone, as a message, never on whatever is open now. */
+function sheetSays(open, msg) { if (open) showFormErr(msg); else toast('That save did not go through: ' + msg); }
 function closeForm() { editing = null; memTarget = null; linkTarget = null; PROMOTING_ENGAGE_ID = null; document.getElementById('form-card').style.display = 'none'; unhostForm(); }
 function submitForm() { if (memTarget) saveMemory(); else if (linkTarget) saveLink(); else saveForm(); }
 
@@ -7427,7 +7429,7 @@ async function saveFormNow() {
   }
   if (ed.row) r = await sb.from(ed.table).update(b.payload).eq('id', ed.row.id).select('id');
   else r = await insertOnce(ed.table, b.payload, 'id');
-  if (r.error || !r.data || !r.data.length) { showFormErr(humanSaveError(r.error && r.error.message)); return; }
+  if (r.error || !r.data || !r.data.length) { sheetSays(editing === ed, humanSaveError(r.error && r.error.message)); return; }
   if (!ed.row) await linkSpines(ed.table, r.data[0].id, vals); /* self-link new record to its person + parcel */
   /* Engage promote (2026-07-23): a new Buyer/Prospect that started life as "promote from Engage"
      auto-clears that contact's Engage tag, so they don't sit tagged AND show up as a real pipeline
@@ -7456,7 +7458,7 @@ async function saveFormNow() {
   if (later) ed.row = Object.assign({}, ed.row || {}, b.payload, { id: ed.row ? ed.row.id : r.data[0].id });
   else if (editing === ed) closeForm(); /* only close if the user hasn't already closed/reopened a different form */
   await loadAll(false);
-  if (later) showFormErr('Saved, except what you changed while it was saving. Tap Save again.');
+  if (later && editing === ed) showFormErr('Saved, except what you changed while it was saving. Tap Save again.');
   toast(saved + ' ✓');
 }
 function formValues(table) {
@@ -14304,7 +14306,7 @@ async function saveLinkNow() {
   if (!linkTarget) return;
   var sel = document.getElementById('link_pick');
   if (!sel || !sel.value) { closeForm(); return; }
-  var picked = sel.value;
+  var picked = sel.value, lt = linkTarget;   /* the sheet this save came from */
   var err = document.getElementById('form-err');
   var r, bid, type, tid;
   if (linkTarget.mode === 'forLead') {
@@ -14322,8 +14324,10 @@ async function saveLinkNow() {
   } else {
     r = await sb.from('matches').insert({ buyer_id: bid, target_type: type, target_id: tid, score: null, rationale: 'Linked by ' + (ownerCard().first || 'the owner') + ' in the app', status: 'confirmed' }).select('id');
   }
-  if (r.error) { err.textContent = humanSaveError(r.error.message); return; }
+  var open = linkTarget === lt;
+  if (r.error) { sheetSays(open, humanSaveError(r.error.message)); return; }
   logEvent('buyers', bid, 'buyer.linked', (recLabel('buyers', bid) || 'Buyer') + ' ↔ ' + (recLabel(type, tid) || tid));
+  if (!open) { await loadAll(false); toast('Linked ✓'); return; }   /* closed, or another one is open: leave it alone */
   var now = document.getElementById('link_pick');
   if (now && now.value && now.value !== picked) { await loadAll(false); err.textContent = 'Linked the first one. Tap Save again to link your new pick too.'; toast('Linked ✓'); return; }
   linkTarget = null; closeForm(); await loadAll(false); toast('Linked ✓');
@@ -14675,11 +14679,12 @@ async function saveMemoryNow() {
   var row = { entity_type: mt.table, entity_id: mt.id, kind: kind, content: content, confidence: 0.9, source: 'manual' };
   var r = mt.savedId ? await sb.from('memories').update({ kind: kind, content: content }).eq('id', mt.savedId).select('id')
     : await insertOnce('memories', row, 'id');
-  if (r.error) { document.getElementById('form-err').textContent = humanSaveError(r.error.message); return; }
-  logEvent(memTarget.table, memTarget.id, 'memory.added', content.slice(0, 80));
+  if (r.error) { sheetSays(memTarget === mt, humanSaveError(r.error.message)); return; }
+  logEvent(mt.table, mt.id, 'memory.added', content.slice(0, 80));
+  if (memTarget !== mt) { await loadAll(false); toast('Memory saved ✓'); return; }   /* closed, or another one is open: leave it alone */
   /* Changed while it was saving: keep the box; the next Save changes this same memory. */
   var box = document.getElementById('mem_content'), k = document.getElementById('mem_kind');
-  if (memTarget === mt && box && (box.value.trim() !== content || k.value !== kind)) {
+  if (box && (box.value.trim() !== content || k.value !== kind)) {
     mt.savedId = mt.savedId || (r.data && r.data[0] && r.data[0].id);
     document.getElementById('form-err').textContent = 'Saved, except what you changed while it was saving. Tap Save again.';
     await loadAll(false); return;
