@@ -14687,6 +14687,10 @@ async function proposeMatches(table, id) {
 }
 var memTarget = null;
 function openMemForm(table, id) {
+  /* The form sits on the home page, hidden while a panel is open. Same rule as openEdit: a listing page
+     holds it itself, any other panel closes first. */
+  if (PANEL_HOME && PANEL_HOME.id === 'listing-card' && table === 'listings' && String(id) === String(LISTING_PAGE_ID)) hostFormInListingPage();
+  else if (PANEL_HOME) closePanel();
   memTarget = { table: table, id: id };
   var kinds = ['preference', 'communication', 'style', 'strategy', 'relationship', 'fact'];
   var h = '<div class="field-group">';
