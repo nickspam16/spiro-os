@@ -7813,7 +7813,7 @@ function offlineCount() { return offlineList().length; }
 function queueOffline(text) {
   var q = offlineList(); q.push({ text: text, ts: Date.now() });
   try { localStorage.setItem(OFFLINE_KEY, JSON.stringify(q)); } catch (e) { reportError('queueOffline', e, {toast:false}); }
-  toast('No connection — saved on this device, will file when you’re back');
+  toast(navigator.onLine ? 'Couldn’t send that just now — saved on this device' : 'No connection — saved on this device, will file when you’re back');
   renderCaptures(); omniHint();
 }
 async function flushOfflineCaptures() {
