@@ -30,6 +30,13 @@ export function derive(src) {
     const c = win.match(/\.select\('([^']*)'/);
     if (c && !t.cols.has(c[1])) t.cols.set(c[1], lineOf(m.index));
   }
+  /* insertOnce('table', ...) is an insert on that table */
+  for (const m of src.matchAll(/\binsertOnce\('([a-z_0-9]+)'/g)) {
+    if (inComment(m.index)) continue;
+    const t = tables.get(m[1]) || { ops: new Set(), cols: new Map(), line: lineOf(m.index) };
+    tables.set(m[1], t);
+    t.ops.add('insert');
+  }
   const rows = [];
   for (const [object, t] of [...tables].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
     if (t.ops.has('select')) {

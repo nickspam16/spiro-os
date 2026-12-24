@@ -16,13 +16,13 @@ test('after a lost reply, the next try and the waiting-note send find what is al
       const out = {};
       const twice = async (save) => { window.__mode = 'lost'; await save(); window.__mode = ''; window.__toasts = []; await save(); return window.__toasts.join(' | '); };
 
-      out.showingSaid = await twice(() => { put('sh-prop-b1', '12 Made Up Way'); put('sh-when-b1', '2031-01-05T10:00'); put('sh-note-b1', ''); return saveShowing('b1'); });
-      out.showing = n('showings', (x) => x.property_ref === '12 Made Up Way');
-      await twice(() => { put('dl-addr-a1', '14 Made Up Way'); put('dl-price-a1', '2.5M'); put('dl-date-a1', ''); put('dl-side-a1', ''); put('dl-notes-a1', ''); return saveAgentDeal('a1'); });
-      out.deal = n('agent_deals', (x) => x.address === '14 Made Up Way');
+      out.showingSaid = await twice(() => { put('sh-prop-b1', '12 Example Way'); put('sh-when-b1', '2031-01-05T10:00'); put('sh-note-b1', ''); return saveShowing('b1'); });
+      out.showing = n('showings', (x) => x.property_ref === '12 Example Way');
+      await twice(() => { put('dl-addr-a1', '14 Example Way'); put('dl-price-a1', '2.5M'); put('dl-date-a1', ''); put('dl-side-a1', ''); put('dl-notes-a1', ''); return saveAgentDeal('a1'); });
+      out.deal = n('agent_deals', (x) => x.address === '14 Example Way');
       /* a second, different showing after a lost reply is still added */
-      window.__mode = 'lost'; put('sh-prop-b1', '16 Made Up Way'); await saveShowing('b1'); window.__mode = ''; put('sh-prop-b1', '18 Made Up Way'); await saveShowing('b1');
-      out.other = [n('showings', (x) => x.property_ref === '16 Made Up Way'), n('showings', (x) => x.property_ref === '18 Made Up Way')];
+      window.__mode = 'lost'; put('sh-prop-b1', '16 Example Way'); await saveShowing('b1'); window.__mode = ''; put('sh-prop-b1', '18 Example Way'); await saveShowing('b1');
+      out.other = [n('showings', (x) => x.property_ref === '16 Example Way'), n('showings', (x) => x.property_ref === '18 Example Way')];
 
       /* a new record typed into the form */
       showForm('buyers'); set('f_name', 'Foxtrot Sample'); window.__mode = 'lost'; submitForm(); await new Promise((ok) => setTimeout(ok, 500));

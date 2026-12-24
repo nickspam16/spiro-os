@@ -5240,7 +5240,7 @@ var LOST_REPLY = {};
 function lostReply(r) { var e = r && r.error; return !!e && !e.code && (r.status >= 500 || /load failed|failed to fetch|networkerror|timed out|abort/i.test(String(e.message || ''))); }
 function sameValue(sent, stored) {
   if (sent === null || sent === undefined || sent === '') return stored === null || stored === undefined || stored === '';
-  if (stored === null || stored === undefined) return false;
+  if (stored === null || stored === undefined) return false; /* silent-ok: a comparison, not a failure */
   if (String(sent) === String(stored)) return true;
   if (/^-?\d+(\.\d+)?$/.test(String(sent))) return Number(sent) === Number(stored);
   if (!/^\d{4}-\d\d-\d\d[T ]\d\d:\d\d/.test(String(sent))) return false;
