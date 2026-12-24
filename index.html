@@ -6352,7 +6352,7 @@ function renderSyncAge() {
     var hh = d.getHours(), mm = ('0' + d.getMinutes()).slice(-2);
     var ampm = hh >= 12 ? 'pm' : 'am'; hh = hh % 12; if (!hh) hh = 12;
     var sameDay = (new Date()).toDateString() === d.toDateString();
-    var stamp = (sameDay ? '' : fmtDate(d.toISOString().slice(0, 10)) + ', ') + hh + ':' + mm + ampm;
+    var stamp = (sameDay ? '' : fmtDate(isoLocal(d)) + ', ') + hh + ':' + mm + ampm;
     /* 2026-11-05: this said "Offline" on EVERY cold start. !lastLoad only means the first fetch
        has not returned yet, which is true for a second or two of every launch whether or not
        there is a network — so the app's opening statement was routinely a lie, and N learned
