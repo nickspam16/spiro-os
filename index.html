@@ -14536,7 +14536,7 @@ function reengageCandidateCount() {
 var HIDDEN_TAB_LABELS = { agents: 'Agents', reengage: 'Relationships', people: 'Contacts' };
 function renderTabs() {
   document.getElementById('tabs').innerHTML = TABS.map(function (t) {
-    var n = t[0] === 'market' ? (MARKET.events || []).length : t[0] === 'reengage' ? reengageCandidateCount() : t[0] === 'people' ? (DATA.contacts || []).length : (DATA[t[0]] || []).length;
+    var n = t[0] === 'market' ? (MARKET.events || []).length : t[0] === 'reengage' ? reengageCandidateCount() : t[0] === 'people' ? (DATA.contacts || []).length : t[0] === 'listings' ? (DATA.listings || []).filter(isShownListing).length : (DATA[t[0]] || []).length;
     return '<button class="tab' + (browseTab === t[0] ? ' on' : '') + '" onclick="setTab(' + "'" + t[0] + "'" + ')">' + t[1] + (t[0] === 'market' && !n ? '' : ' ' + n) + '</button>';
   }).join('');
   /* 2026-07-23: when a "More"-menu-only tab (Agents/Re-engage/Market/Contacts) is active, none of
