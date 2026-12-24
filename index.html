@@ -7748,7 +7748,7 @@ async function askAI() {
   if (!navigator.onLine) { out.textContent = 'You’re offline — I can answer once you’re back online.'; return; }
   out.textContent = 'Thinking…'; omniBusy(true, 'Thinking…');
   var r = await withTimeout(sb.functions.invoke('ask', { body: { mode: 'ask', text: q } }), 20000, { error: { message: 'timed out — check your connection and try again' } });
-  if (r.error || !r.data || r.data.error) { omniBusy(false); out.textContent = 'AI error: ' + ((r.data && r.data.error) || (r.error && r.error.message) || 'unknown'); return; }
+  if (r.error || !r.data || r.data.error) { omniBusy(false); out.textContent = await askFailureAsync('ask', r, 'Couldn’t get an answer — try again.'); return; }
   omniBusy(false); out.innerHTML = renderAskAnswerHtml(r.data.answer || '');
   logEvent('system', null, 'ai.asked', q.slice(0, 100));
 }
