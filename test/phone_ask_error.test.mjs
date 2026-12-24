@@ -19,3 +19,19 @@ test('a failed question shows the same plain reason as the other AI screens', as
     await browser.close();
   }
 });
+
+test('a failed question with no reason shows no empty brackets', async () => {
+  const browser = await playwright.chromium.launch();
+  try {
+    const { page, log } = await openPhone(browser, stageApp());
+    const said = await page.evaluate(async () => {
+      sb.functions.invoke = async () => ({ data: null, error: { message: 'TypeError: Load failed' } });
+      document.getElementById('omni-text').value = 'who?'; await askAI();
+      return document.getElementById('omni-answer').textContent;
+    });
+    assert.equal(said, 'Couldn’t get an answer — try again.');
+    assert.deepEqual(log.pageErrors, []);
+  } finally {
+    await browser.close();
+  }
+});

@@ -5183,7 +5183,7 @@ function askReasonText(raw, status, fallback) {
   if (/not_found_error|^model:\s|model.{0,40}(not found|does not exist|not supported|deprecated)/i.test(raw)) return 'The AI is off: its model name is not recognised. Your lists below are unaffected.';
   if (/timeout|timed out|network|fetch|connection/i.test(raw)) return fallback;
   if (status >= 500 && !raw) return 'The AI service returned an error (' + status + '). Your lists below are unaffected.';
-  return fallback + ' (' + raw.slice(0, 80) + ')';
+  return raw ? fallback + ' (' + raw.slice(0, 80) + ')' : fallback;
 }
 async function askFailureAsync(mode, r, fallback) {
   var b = await askErrorBody(r);
