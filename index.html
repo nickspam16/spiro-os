@@ -7858,18 +7858,22 @@ function queueOffline(text) {
   toast(navigator.onLine ? 'Couldn’t send that just now — saved on this device' : 'No connection — saved on this device, will file when you’re back');
   renderCaptures(); omniHint();
 }
+var FLUSHING = false;   /* the reconnect event and a refresh can arrive together */
 async function flushOfflineCaptures() {
-  if (!navigator.onLine) return;
+  if (!navigator.onLine || FLUSHING) return;
   var q = offlineList(); if (!q.length) return;
-  var remaining = [];
+  FLUSHING = true;
+  var sent = [];
   for (var i = 0; i < q.length; i++) {
     var r = await sb.from('capture_inbox').insert({ text: q[i].text }).select('id,text,status,created_at');
-    if (r.error) remaining.push(q[i]);
-    else { DATA.captures.unshift(r.data[0]); logEvent('capture', r.data[0].id, 'capture.synced', q[i].text.slice(0, 120)); }
+    if (r.error) continue;
+    sent.push(JSON.stringify(q[i])); DATA.captures.unshift(r.data[0]); logEvent('capture', r.data[0].id, 'capture.synced', q[i].text.slice(0, 120));
   }
-  /* silent-ok: if storage is unavailable the queue could never have persisted to begin with */
+  var synced = sent.length;
+  /* Read the list again: a note queued while these were going must stay queued. */
+  var remaining = offlineList().filter(function (x) { var at = sent.indexOf(JSON.stringify(x)); if (at < 0) return true; sent.splice(at, 1); return false; });
   try { localStorage.setItem(OFFLINE_KEY, JSON.stringify(remaining)); } catch (e) { reportError('flushOfflineCaptures', e, {toast:false}); }
-  var synced = q.length - remaining.length;
+  FLUSHING = false;
   if (synced) { renderCaptures(); omniHint(); toast(synced + ' offline note' + (synced === 1 ? '' : 's') + ' sent ✓'); }
 }
 function initOmni() {
