@@ -89,3 +89,7 @@ test('quoted handler arguments use escJs(), in either spelling', () => {
   const count = (app.match(/"'" *\+ *esc\(/g) || []).length;
   assert.equal(count, 0, `${count} quoted handler argument(s) use esc() where escJs() is required`);
 });
+
+test('the page states a content policy: no plug-ins, no rewritten base address', () => {
+  assert.match(app, /<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">/);
+});
