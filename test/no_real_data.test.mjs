@@ -49,3 +49,35 @@ test('the names check is not fooled by joins, accents or line breaks, and never 
   assert.doesNotMatch(r.stdout + r.stderr, /quillby|brennox|zorvan|ren.e/i);
   assert.equal(run('--range').status, 2);
 });
+
+test('the names check finds "Last, First" order and a name split across two comment lines', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'names-'));
+  const repo = join(dir, 'repo');
+  mkdirSync(join(repo, 'tools'), { recursive: true });
+  for (const f of ['check_no_real_data.mjs', 'real_data_rules.mjs', 'real_data_allow.txt']) copyFileSync(join(ROOT, 'tools', f), join(repo, 'tools', f));
+  const git = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...a], { cwd: repo });
+  writeFileSync(join(dir, 'names.txt'), 'Zorvan Quillby\n');
+  writeFileSync(join(repo, 'seed.txt'), 'nothing\n');
+  git('init', '-q'); git('add', '-A'); git('commit', '-qm', 'made-up');
+  const files = {
+    'a.txt': ['Quillby, Zorvan', 'QUILLBY,ZORVAN'],
+    'b.js': ['// met Zorvan', '// Quillby at noon'],
+    'c.js': ['/* asked Zorvan', ' * Quillby */'],
+    'd.py': ['# Zorvan', '#   Quillby'],
+    'e.css': ['/* Zorvan */', '/* Quillby */'],
+    'f.html': ['<!-- Zorvan -->', '<!-- Quillby -->'],
+  };
+  for (const [name, lines] of Object.entries(files)) writeFileSync(join(repo, name), lines.join('\n') + '\n');
+  git('add', '-A'); git('commit', '-qm', 'seen with Zorvan\nQuillby');
+  for (const name of Object.keys(files)) writeFileSync(join(repo, name), 'gone\n');
+  git('add', '-A'); git('commit', '-qm', 'removed');
+  const run = (...a) => spawnSync(process.execPath, [join(repo, 'tools', 'check_no_real_data.mjs'), join(dir, 'names.txt'), ...a], { encoding: 'utf8' });
+  const history = run('--range', 'HEAD~2..HEAD');
+  assert.equal(history.status, 1, 'found in the commits on the way');
+  for (const name of Object.keys(files)) assert.match(history.stdout, new RegExp('adds to ' + name.replace('.', '\\.') + ':'), name);
+  assert.match(history.stdout, /message:/);
+  git('checkout', '-q', 'HEAD~1', '--', '.');
+  const tree = run();
+  for (const where of ['a\\.txt:1:', 'a\\.txt:2:', 'b\\.js:1-2:', 'c\\.js:1-2:', 'd\\.py:1-2:', 'e\\.css:1-2:', 'f\\.html:1-2:']) assert.match(tree.stdout, new RegExp(where), where);
+  assert.doesNotMatch(history.stdout + history.stderr + tree.stdout + tree.stderr, /quillby|zorvan/i);
+});

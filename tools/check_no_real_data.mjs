@@ -34,13 +34,15 @@ try {
 const words = new Set(allow.filter((a) => !a.startsWith('line ')).map((a) => a.toLowerCase()));
 const okLines = new Set(allow.filter((a) => a.startsWith('line ')));
 // Accents, curly apostrophes and escapes written into source must not hide a name.
-const fold = (s) => s.replace(/\\(?:[ntr]|u[0-9a-fA-F]{4})|%20|&nbsp;/g, ' ').normalize('NFKD').replace(/\p{M}/gu, '').replace(/[\u2018\u2019\u02bc]/g, "'");
+const fold = (s) => s.replace(/%2C/gi, ',').replace(/\\(?:[ntr]|u[0-9a-fA-F]{4})|%20|&nbsp;/g, ' ').normalize('NFKD').replace(/\p{M}/gu, '').replace(/[\u2018\u2019\u02bc]/g, "'");
 const tokens = [...new Set(names.map((s) => fold(s).toLowerCase()))].filter((s) => s.length > 1 && !words.has(s));
 if (!tokens.length) fail('the names file has no usable names');
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // A phrase matches however its words are joined (space, _, -, .); a name of 4+ letters also matches its plural.
 const one = (t) => t.split(/[\s._-]+/).filter(Boolean).map((w) => esc(w).replace(/'/g, "'?")).join('[\\s._+-]*') + (/\p{L}{4}$/u.test(t) ? '(?:s)?' : '');
-const rx = new RegExp('(?<!\\p{L})(?:' + tokens.map(one).join('|') + ')(?!\\p{L})', 'giu');
+// A full name is also looked for as "Last, First".
+const lastFirst = (t) => { const w = t.split(/[\s._-]+/).filter(Boolean); return w.length > 1 && !t.includes(',') ? [one(w[w.length - 1]) + '\\s*,\\s*' + one(w.slice(0, -1).join(' '))] : []; };
+const rx = new RegExp('(?<!\\p{L})(?:' + tokens.flatMap((t) => [one(t), ...lastFirst(t)]).join('|') + ')(?!\\p{L})', 'giu');
 // Matches in one line: as written, without apostrophes, and with camelCase split.
 const count = (line) => {
   const f = fold(line);
@@ -49,9 +51,12 @@ const count = (line) => {
 const key = (path, line) => `line ${path} ${createHash('sha256').update(line.trim()).digest('hex').slice(0, 16)}`;
 
 const found = new Map();   // "where" -> number of matches
+// Comment marks at the joint are dropped, so a name continued onto the next comment line is still one name.
+const opening = /^\s*(?:(?:\/\/+|\/\*+|\*+\/?|#+|--+|<!--|>+)\s*)*/;
+const closing = /\s*(?:\*\/|-->)?\s*$/;
 const crosses = (a, b) => {
-  const head = fold(a.trimEnd());
-  return [...(head + ' ' + fold(b.trimStart())).matchAll(rx)].filter((m) => m.index < head.length && m.index + m[0].length > head.length + 1).length;
+  const head = fold(a.replace(closing, ''));
+  return [...(head + ' ' + fold(b.replace(opening, ''))).matchAll(rx)].filter((m) => m.index < head.length && m.index + m[0].length > head.length + 1).length;
 };
 function add(where, path, line, n) {
   if (n > 0 && !okLines.has(key(path, line))) found.set(where, { n: (found.get(where)?.n || 0) + n, key: key(path, line) });
@@ -83,13 +88,20 @@ if (range) {
   for (const block of log.split('\x01').slice(1)) {
     const [head, patch = ''] = block.split('\x02');
     const id = head.split('\n')[0];
-    head.split('\n').slice(1).forEach((l) => look(`commit ${id} message`, 'commit', l));
-    let path = '', inHunk = false;
+    head.split('\n').slice(1).forEach((l, i, all) => {
+      look(`commit ${id} message`, 'commit', l);
+      if (all[i + 1] !== undefined) add(`commit ${id} message`, 'commit', l, crosses(l, all[i + 1]));
+    });
+    let path = '', inHunk = false, before = null;
     for (const l of patch.split('\n')) {
       if (l.startsWith('diff --')) inHunk = false;
       else if (l.startsWith('@@')) inHunk = true;
       else if (!inHunk && l.startsWith('+++ ')) { path = l.slice(6); look(`commit ${id} adds a file name`, path, path); }
-      else if (inHunk && l.startsWith('+') && path !== 'tools/real_data_allow.txt') look(`commit ${id} adds to ${label(path)}`, path, l.slice(1));
+      else if (inHunk && l.startsWith('+') && path !== 'tools/real_data_allow.txt') {
+        look(`commit ${id} adds to ${label(path)}`, path, l.slice(1));
+        if (before !== null) add(`commit ${id} adds to ${label(path)}`, path, before, crosses(before, l.slice(1)));
+      }
+      before = inHunk && l.startsWith('+') && path !== 'tools/real_data_allow.txt' ? l.slice(1) : null;
     }
   }
 }
