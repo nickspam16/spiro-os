@@ -24,7 +24,7 @@ test('a failed bulk or two-step save says so and keeps what was picked', async (
     const r = await page.evaluate(async () => {
       const out = {};
       const said = () => window.__t.splice(0).join(' | ');
-      put('mls-box', null, 'div'); MLS_PROPS = [{ address: '1 Made Up Way' }]; MLS_SEL = [true];
+      put('mls-box', null, 'div'); MLS_PROPS = [{ address: '1 Example Way' }]; MLS_SEL = [true];
       await mlsSaveKept(); out.import = { said: said(), kept: MLS_PROPS.length, ticked: MLS_SEL.filter(Boolean).length };
       MT_SEL = { m1: true }; await mtBulkApply('confirm'); out.bulk = { said: said(), kept: Object.keys(MT_SEL) };
       PREVIEW_SEL.l1 = { a1: true }; await previewMarkInvited('l1'); out.invite = said();
