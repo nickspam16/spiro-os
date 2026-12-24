@@ -7279,8 +7279,15 @@ function cancelForm() {
 function closeForm() { editing = null; memTarget = null; linkTarget = null; PROMOTING_ENGAGE_ID = null; document.getElementById('form-card').style.display = 'none'; unhostForm(); }
 function submitForm() { if (memTarget) saveMemory(); else if (linkTarget) saveLink(); else saveForm(); }
 
+/* A second tap while the first save is still going must not write the record twice. */
 async function saveForm() {
-  if (!editing) return;
+  var ed = editing;
+  if (!ed || ed.saving) return;
+  ed.saving = true;
+  try { await saveFormNow(); } finally { ed.saving = false; }
+}
+async function saveFormNow() {
+  if (!editing) return; /* silent-ok: no form open, a state guard */
   /* Bug fix (2026-08-15): this function awaits mid-save (activity re-read, insert/update, several
      follow-up writes). The global `editing` can be nulled out from under it by closeForm() if the
      user double-taps Save-then-close or navigates away while a save is still in flight — every
@@ -14139,6 +14146,12 @@ function openBuyerPicker(oid) {
   fc.style.display = 'block'; fc.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 async function saveLink() {
+  var held = linkTarget;
+  if (!held || held.saving) return;
+  held.saving = true;
+  try { await saveLinkNow(); } finally { held.saving = false; }
+}
+async function saveLinkNow() {
   /* silent-ok: no link target selected yet — state guard, not an error */
   if (!linkTarget) return;
   var sel = document.getElementById('link_pick');
@@ -14236,7 +14249,13 @@ function dismissMatch(matchId) {
       }).join('')
     + '<button class="qbtn" style="margin:0 4px 4px 0;opacity:.7;" onclick="' + esc('event.stopPropagation();sendDismiss(\'' + escJs(matchId) + '\',null)') + '">Just dismiss</button>';
 }
+var DISMISSING = {};
 async function sendDismiss(matchId, reason) {
+  if (DISMISSING[matchId]) return;
+  DISMISSING[matchId] = true;
+  try { await sendDismissNow(matchId, reason); } finally { delete DISMISSING[matchId]; }
+}
+async function sendDismissNow(matchId, reason) {
   var r = await sb.rpc('fn_dismiss_match', { p_match_id: matchId, p_reason: reason || null });
   if (r && r.error) { toast('Could not dismiss'); return; }
   var msg = String((r && r.data) || 'Dismissed');
@@ -14492,6 +14511,12 @@ function openMemForm(table, id) {
   fc.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 async function saveMemory() {
+  var held = memTarget;
+  if (!held || held.saving) return;
+  held.saving = true;
+  try { await saveMemoryNow(); } finally { held.saving = false; }
+}
+async function saveMemoryNow() {
   var content = document.getElementById('mem_content').value.trim();
   if (!content || !memTarget) return;
   var r = await sb.from('memories').insert({
