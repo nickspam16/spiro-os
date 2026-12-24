@@ -83,3 +83,9 @@ test('no esc() interpolated into inline handler JS strings', () => {
     `${count} inline on*-handler interpolation(s) use esc() where escJs() is required — ` +
     `the HTML parser decodes &#39; back to a live quote before the JS runs. Use escJs().`);
 });
+
+test('quoted handler arguments use escJs(), in either spelling', () => {
+  // The third spelling: "'" + esc(x) + "'" built into a variable and placed in a button later.
+  const count = (app.match(/"'" *\+ *esc\(/g) || []).length;
+  assert.equal(count, 0, `${count} quoted handler argument(s) use esc() where escJs() is required`);
+});

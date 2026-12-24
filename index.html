@@ -4652,7 +4652,7 @@ function renderCalendarSuggestionsCard() {
   var h = '';
   if (flagged.length) {
     h += '<div class="flabel">Calendar changed on a confirmed showing</div>' + flagged.map(function (s) {
-      var q = "'" + esc(String(s.id)) + "'";
+      var q = "'" + escJs(String(s.id)) + "'";
       if (s.flag === 'missing') {
         return '<div class="qi"><div class="txt"><div class="t1">' + esc(s.title || 'Showing') + '</div>'
           + '<div class="t2">Was ' + esc(whenShort(s.start_ts)) + ' — event no longer on your calendar</div>'
@@ -8544,7 +8544,7 @@ function dsReviewHtml() {
   var shown = dsFilterKind === 'all' ? props : props.filter(function (p) { return p.kind === dsFilterKind; });
   if (!shown.length) h += '<div class="hint">Nothing in this filter.</div>';
   h += shown.map(function (p) {
-    var eq = "'" + esc(p.envelope_id) + "'";
+    var eq = "'" + escJs(p.envelope_id) + "'";
     var right = '';
     if (p.match && p.match.confidence === 'high') {
       right = '<button class="qbtn done" onclick="event.stopPropagation();dsApprove(' + eq + ',\'' + escJs(p.match.property_id) + '\',\'\')">File to ' + esc(p.match.display) + '</button>';
@@ -9133,13 +9133,13 @@ function txnEmailTagHtml(sid) {
   return '<div class="flabel" style="margin-top:10px;">Email tag</div>'
     + '<div class="hint" style="margin:-4px 0 6px;">Ask escrow, lender, and title to include this in the subject line of replies on this deal — once replies carry it, inbound routing can match them to this transaction automatically.</div>'
     + '<div class="qi"><div class="txt"><div class="t1" style="font-family:monospace;letter-spacing:.5px;">' + esc(tag) + '</div></div>'
-    + '<button class="qbtn" onclick="event.stopPropagation();copyTxnTag(' + "'" + esc(sid) + "'" + ')">Copy</button></div>';
+    + '<button class="qbtn" onclick="event.stopPropagation();copyTxnTag(' + "'" + escJs(sid) + "'" + ')">Copy</button></div>';
 }
 function escrowExtras(sid) {
   var tx = null;
   DATA.transactions.forEach(function (x) { if (String(x.id) === sid) tx = x; });
   if (!tx) return '';
-  var q = "'" + esc(sid) + "'";
+  var q = "'" + escJs(sid) + "'";
   var h = '';
   if (tx.address) h += '<div style="margin:2px 0 10px;"><button class="qbtn done" onclick="event.stopPropagation();farmBlock(' + q + ')">Farm the block &#8614; neighbors</button> <span class="hint">pulls every parcel on this street into Prospects to mail.</span></div>';
   h += clientHtml(tx);
@@ -9156,8 +9156,8 @@ function escrowExtras(sid) {
       var when = (n === null) ? '' : countdownPhrase(n);
       var cls = (!done && n !== null && n <= 3) ? ' hot' : '';
       var right = done
-        ? '<button class="qbtn" onclick="event.stopPropagation();setDeadlineStatus(' + "'" + esc(d.id) + "','open')\">Undo</button>"
-        : '<button class="qbtn done" onclick="event.stopPropagation();setDeadlineStatus(' + "'" + esc(d.id) + "','done')\">&#10003;</button>";
+        ? '<button class="qbtn" onclick="event.stopPropagation();setDeadlineStatus(' + "'" + escJs(d.id) + "','open')\">Undo</button>"
+        : '<button class="qbtn done" onclick="event.stopPropagation();setDeadlineStatus(' + "'" + escJs(d.id) + "','done')\">&#10003;</button>";
       return '<div class="qi' + (done ? '' : ' deadline') + '"><div class="txt"><div class="t1"' + (done ? ' style="text-decoration:line-through;opacity:.55;"' : '') + '>' + esc(d.kind) + '</div>'
         + '<div class="t2">' + esc(fmtDate(d.due_date) + (d.rule ? ' · ' + d.rule : '')) + '</div></div>'
         + (done ? '' : '<span class="pill' + cls + '" style="margin-right:6px;">' + esc(when || '—') + '</span>') + right + '</div>';
@@ -9192,7 +9192,7 @@ function escrowExtras(sid) {
       var st = e.status || 'created';
       var meta = st + (who ? ' · ' + who : '') + (e.sent_at ? ' · sent ' + new Date(e.sent_at).toLocaleDateString() : '') + (e.completed_at ? ' · signed ' + new Date(e.completed_at).toLocaleDateString() : '');
       var pill = st === 'completed' ? '<span class="pill ok">Signed</span>' : st === 'sent' ? '<span class="pill">Out for signature</span>' : '<span class="pill warn">Ready to send</span>';
-      var eq = "'" + esc(e.id) + "'";
+      var eq = "'" + escJs(e.id) + "'";
       var act = (st === 'completed')
         ? '<button class="qbtn" onclick="event.stopPropagation();setEnvelopeStatus(' + eq + ",'sent')\">Undo</button>"
         : (st === 'sent')
@@ -9243,7 +9243,7 @@ function tcCommissionHtml(tx) {
   var paidTotal = items.filter(function (i) { return i.status === 'paid'; }).reduce(function (s, i) { return s + (Number(i.amount) || 0); }, 0);
   var h = '<div class="flabel" style="margin-top:12px;">Commission &amp; disbursement</div>';
   h += '<div onclick="event.stopPropagation()" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">';
-  h += '<span class="hint">Commission %:</span> <input type="text" inputmode="decimal" placeholder="e.g. 2.5" value="' + esc(tx.commission_pct || '') + '" style="width:70px;" onblur="saveCommissionPct(' + "'" + esc(sid) + "'" + ', this.value)">';
+  h += '<span class="hint">Commission %:</span> <input type="text" inputmode="decimal" placeholder="e.g. 2.5" value="' + esc(tx.commission_pct || '') + '" style="width:70px;" onblur="saveCommissionPct(' + "'" + escJs(sid) + "'" + ', this.value)">';
   h += priceNum ? '<span class="hint">on ' + money(priceNum) + ' contract price</span>' : '<span class="hint">(no contract price on file yet)</span>';
   h += '</div>';
   if (gross !== null) {
@@ -9255,14 +9255,14 @@ function tcCommissionHtml(tx) {
   } else {
     h += '<span class="hint">no disbursement line items yet</span>';
   }
-  h += '<div style="margin-top:6px;"><button class="qbtn" onclick="event.stopPropagation();addCommissionItemForm(' + "'" + esc(sid) + "'" + ')">Add a disbursement line</button></div>';
+  h += '<div style="margin-top:6px;"><button class="qbtn" onclick="event.stopPropagation();addCommissionItemForm(' + "'" + escJs(sid) + "'" + ')">Add a disbursement line</button></div>';
   h += '<div id="ci-' + esc(sid) + '"></div>';
   return h;
 }
 function tcCommissionItemRowHtml(i) {
   var pill = i.status === 'paid' ? '<span class="pill ok">Paid</span>' : i.status === 'invoiced' ? '<span class="pill warn">Invoiced</span>' : '<span class="pill">Pending</span>';
   var meta = [i.amount ? money(i.amount) : (i.pct_of_gross ? i.pct_of_gross + '% of gross' : null), i.paid_date ? 'paid ' + fmtDate(i.paid_date) : null, i.notes || null].filter(Boolean).join(' · ');
-  var iq = "'" + esc(i.id) + "'";
+  var iq = "'" + escJs(i.id) + "'";
   var next = i.status === 'pending' ? 'invoiced' : i.status === 'invoiced' ? 'paid' : null;
   var act = (next ? '<button class="qbtn done" onclick="event.stopPropagation();setCommissionItemStatus(' + iq + ",'" + next + "')\">Mark " + next + '</button> ' : '')
     + (i.status !== 'pending' ? '<button class="qbtn" onclick="event.stopPropagation();setCommissionItemStatus(' + iq + ",'pending')\">Undo</button> " : '')
@@ -9645,7 +9645,7 @@ function tcDocRowHtml(d) {
   var pill = '<span class="pill ' + pillCls + '">' + esc(TC_DOC_STATUS_LABELS[d.status] || d.status) + '</span>';
   var autoNote = (d.esign_envelope_id && (d.status === 'signed' || d.status === 'filed')) ? ' <span class="hint">(auto from e-sign)</span>' : '';
   var statuteNote = d.statute_note ? ' <span class="hint" title="' + esc(d.statute_note) + '">&#9432;</span>' : '';
-  var dq = "'" + esc(d.id) + "'";
+  var dq = "'" + escJs(d.id) + "'";
   var next = tcDocNextStatus(d.status);
   var prev = tcDocPrevStatus(d.status);
   var right = (next ? '<button class="qbtn done" onclick="event.stopPropagation();setTcDocStatus(' + dq + ",'" + next + "')\">Mark " + esc(TC_DOC_STATUS_LABELS[next]) + '</button> ' : '')
@@ -9709,7 +9709,7 @@ function ucCancel(sid) { var b = document.getElementById('uc-' + sid); if (b) b.
    deadlines' own `source` stops claiming 'ca_rpa_defaults' when it wasn't. */
 function underContractForm(sid) {
   var box = document.getElementById('uc-' + sid); if (!box) return;
-  var q = "'" + esc(sid) + "'";
+  var q = "'" + escJs(sid) + "'";
   var tx = null; DATA.transactions.forEach(function (x) { if (String(x.id) === sid) tx = x; });
   var prior = (tx && tx.extra && tx.extra.rpa_terms) || null;
   /* Regenerating (prior already set) pre-fills what was actually entered last time, not the
@@ -9784,7 +9784,7 @@ async function setDeadlineStatus(id, status) {
 function peCancel(sid) { var b = document.getElementById('pe-' + sid); if (b) b.innerHTML = ''; }
 function prepareEnvelopeForm(sid) {
   var box = document.getElementById('pe-' + sid); if (!box) return;
-  var q = "'" + esc(sid) + "'";
+  var q = "'" + escJs(sid) + "'";
   box.innerHTML = '<div style="margin-top:8px;padding:10px;border:1px solid var(--line);background:var(--panel);border-radius:var(--radius);" onclick="event.stopPropagation()">'
     + '<div class="hint" style="margin-bottom:6px;">Prepare a document to send for signature (nothing is sent yet):</div>'
     + '<input type="text" id="pe-doc-' + esc(sid) + '" placeholder="Document (e.g. Listing Agreement)" style="width:100%;margin-bottom:6px;">'
@@ -9935,13 +9935,13 @@ async function scheduleShowingFollowup(showing) {
 }
 
 function buyerShowingsHtml(buyerId) {
-  var buyer = recOf('buyers', buyerId), q = "'" + esc(buyerId) + "'";
+  var buyer = recOf('buyers', buyerId), q = "'" + escJs(buyerId) + "'";
   var list = (DATA.showings || []).filter(function (s) { return String(s.buyer_id) === String(buyerId) && s.status !== 'cancelled'; })
     .sort(function (a, b) { return String(a.showing_ts || '').localeCompare(String(b.showing_ts || '')); });
   var h = '<div class="flabel" style="margin-top:12px;">Showings</div>';
   if (list.length) {
     h += '<div onclick="event.stopPropagation()">' + list.map(function (s) {
-      var done = s.status === 'done', sid = "'" + esc(s.id) + "'";
+      var done = s.status === 'done', sid = "'" + escJs(s.id) + "'";
       var cal = s.showing_ts ? ' <a href="' + esc(gcalUrl('Showing — ' + (s.property_ref || 'property') + (buyer ? ' (' + buyer.name + ')' : ''), s.showing_ts, null, s.notes || '', s.property_ref || '')) + '" target="_blank" rel="noopener" class="hint" onclick="event.stopPropagation();">+ Calendar &#8599;</a>' : '';
       return '<div class="qi"><div class="txt"><div class="t1"' + (done ? ' style="text-decoration:line-through;opacity:.55;"' : '') + '>' + esc(s.property_ref || 'Property') + '</div><div class="t2">' + esc(whenShort(s.showing_ts) + (s.notes ? ' · ' + s.notes : '')) + '</div></div>'
         + (done ? '' : '<button class="qbtn done" onclick="event.stopPropagation();setShowingStatus(' + sid + ",'done')\">&#10003;</button>")
@@ -9981,7 +9981,7 @@ async function saveShowingEdit(id) {
 }
 function showingForm(buyerId) {
   var box = document.getElementById('sh-' + buyerId); if (!box) return;
-  var q = "'" + esc(buyerId) + "'";
+  var q = "'" + escJs(buyerId) + "'";
   box.innerHTML = '<div style="margin-top:8px;padding:10px;border:1px solid var(--line);background:var(--panel);border-radius:var(--radius);" onclick="event.stopPropagation()">'
     + '<input type="text" id="sh-prop-' + esc(buyerId) + '" placeholder="Property (address)" style="width:100%;margin-bottom:6px;">'
     + '<input type="datetime-local" id="sh-when-' + esc(buyerId) + '" style="margin:0 8px 6px 0;">'
@@ -10014,7 +10014,7 @@ async function setShowingStatus(id, status) {
   toast(status === 'done' ? 'Marked shown' : 'Cancelled');
 }
 function listingOpenHouseHtml(listingId) {
-  var lst = recOf('listings', listingId), addr = lst ? lst.address : '', q = "'" + esc(listingId) + "'";
+  var lst = recOf('listings', listingId), addr = lst ? lst.address : '', q = "'" + escJs(listingId) + "'";
   var list = (DATA.open_houses || []).filter(function (o) { return String(o.listing_key) === String(listingId); })
     .sort(function (a, b) { return String(a.start_ts || '').localeCompare(String(b.start_ts || '')); });
   var h = '<div class="flabel" style="margin-top:12px;">Open houses</div>';
@@ -10022,14 +10022,14 @@ function listingOpenHouseHtml(listingId) {
     h += '<div onclick="event.stopPropagation()">' + list.map(function (o) {
       var cal = ' <a href="' + esc(gcalUrl('Open house — ' + addr, o.start_ts, o.end_ts, o.remarks || '', addr)) + '" target="_blank" rel="noopener" class="hint" onclick="event.stopPropagation();">+ Calendar &#8599;</a>';
       return '<div class="qi"><div class="txt"><div class="t1">' + esc(o.oh_type || 'Open house') + '</div><div class="t2">' + esc(whenShort(o.start_ts) + (o.remarks ? ' · ' + o.remarks : '')) + '</div></div>'
-        + '<button class="qbtn" onclick="event.stopPropagation();deleteOpenHouse(' + "'" + esc(String(o.listing_key)) + "','" + esc(String(o.start_ts)) + "')\">&#10005;</button>" + cal + '</div>';
+        + '<button class="qbtn" onclick="event.stopPropagation();deleteOpenHouse(' + "'" + escJs(String(o.listing_key)) + "','" + esc(String(o.start_ts)) + "')\">&#10005;</button>" + cal + '</div>';
     }).join('') + '</div>';
   } else h += '<span class="hint">none scheduled</span>';
   return h + '<div style="margin-top:6px;"><button class="qbtn" onclick="event.stopPropagation();openHouseForm(' + q + ')">Schedule an open house</button></div><div id="oh-' + esc(listingId) + '"></div>';
 }
 function openHouseForm(listingId) {
   var box = document.getElementById('oh-' + listingId); if (!box) return;
-  var q = "'" + esc(listingId) + "'";
+  var q = "'" + escJs(listingId) + "'";
   box.innerHTML = '<div style="margin-top:8px;padding:10px;border:1px solid var(--line);background:var(--panel);border-radius:var(--radius);" onclick="event.stopPropagation()">'
     + '<label class="hint">Start</label> <input type="datetime-local" id="oh-start-' + esc(listingId) + '" style="margin:0 8px 6px 0;"> '
     + '<label class="hint">End</label> <input type="datetime-local" id="oh-end-' + esc(listingId) + '" style="margin:0 8px 6px 0;"><br>'
@@ -10068,13 +10068,13 @@ async function deleteOpenHouse(listingKey, startTs) {
    optional) rather than a new one — a showing here just has no buyer_id since not every attendee
    is a tracked buyer record; who's coming lives in notes, same as open-house remarks already do. */
 function listingShowingsHtml(listingId) {
-  var lst = recOf('listings', listingId), pid = lst ? lst.property_id : null, q = "'" + esc(listingId) + "'";
+  var lst = recOf('listings', listingId), pid = lst ? lst.property_id : null, q = "'" + escJs(listingId) + "'";
   var list = (DATA.showings || []).filter(function (s) { return pid && String(s.property_id) === String(pid) && s.status !== 'cancelled'; })
     .sort(function (a, b) { return String(a.showing_ts || '').localeCompare(String(b.showing_ts || '')); });
   var h = '<div class="flabel" style="margin-top:12px;">Showings</div>';
   if (list.length) {
     h += '<div onclick="event.stopPropagation()">' + list.map(function (s) {
-      var done = s.status === 'done', sid = "'" + esc(s.id) + "'";
+      var done = s.status === 'done', sid = "'" + escJs(s.id) + "'";
       var cal = s.showing_ts ? ' <a href="' + esc(gcalUrl('Showing — ' + (lst ? lst.address : ''), s.showing_ts, null, s.notes || '', lst ? lst.address : '')) + '" target="_blank" rel="noopener" class="hint" onclick="event.stopPropagation();">+ Calendar &#8599;</a>' : '';
       return '<div class="qi"><div class="txt"><div class="t1"' + (done ? ' style="text-decoration:line-through;opacity:.55;"' : '') + '>' + esc(s.notes || 'Showing') + '</div><div class="t2">' + esc(s.showing_ts ? whenShort(s.showing_ts) : 'Time TBD') + '</div></div>'
         + (done ? '' : '<button class="qbtn done" onclick="event.stopPropagation();setListingShowingStatus(' + sid + ",'done')\">&#10003;</button>")
@@ -10111,7 +10111,7 @@ async function saveListingShowingEdit(id, listingId) {
 }
 function listingShowingForm(listingId) {
   var box = document.getElementById('lsh-' + listingId); if (!box) return;
-  var q = "'" + esc(listingId) + "'";
+  var q = "'" + escJs(listingId) + "'";
   box.innerHTML = '<div style="margin-top:8px;padding:10px;border:1px solid var(--line);background:var(--panel);border-radius:var(--radius);" onclick="event.stopPropagation()">'
     + '<input type="text" id="lsh-who-' + esc(listingId) + '" placeholder="Who (e.g. Jane Smith)" style="width:100%;margin-bottom:6px;">'
     + '<label class="hint">When</label> <input type="datetime-local" id="lsh-when-' + esc(listingId) + '" style="margin:0 8px 6px 0;"> <span class="hint">(leave blank if time TBD)</span>'
@@ -10221,25 +10221,25 @@ function recordExtras(table, id) {
       h += '<div class="flabel" style="margin-top:10px;">Your call &nbsp;' + badge + '</div><div class="triage-actions">' + triageButtons(px) + '</div>';
       h += propensityWhyHtml(px);
       h += '<div class="flabel" style="margin-top:12px;">Outreach <span class="hint" style="font-weight:400;text-transform:none;">&mdash; mail-first, nothing sends</span></div>';
-      h += '<button class="qbtn" onclick="event.stopPropagation();draftLetter(' + "'" + esc(sid) + "'" + ')">Draft a letter</button>';
+      h += '<button class="qbtn" onclick="event.stopPropagation();draftLetter(' + "'" + escJs(sid) + "'" + ')">Draft a letter</button>';
       var ox = (px.extra && px.extra.outreach) || {};
       var mailed = ox.mailed_at, responded = ox.responded_at;
       h += mailed
-        ? ' <span class="pill ok">Mailed ' + esc(new Date(mailed).toLocaleDateString()) + '</span> <button class="qbtn" onclick="event.stopPropagation();unmarkMailed(' + "'" + esc(sid) + "'" + ')">Undo</button>'
-        : ' <button class="qbtn" onclick="event.stopPropagation();markMailed(' + "'" + esc(sid) + "'" + ')">Mark as mailed</button>';
+        ? ' <span class="pill ok">Mailed ' + esc(new Date(mailed).toLocaleDateString()) + '</span> <button class="qbtn" onclick="event.stopPropagation();unmarkMailed(' + "'" + escJs(sid) + "'" + ')">Undo</button>'
+        : ' <button class="qbtn" onclick="event.stopPropagation();markMailed(' + "'" + escJs(sid) + "'" + ')">Mark as mailed</button>';
       if (mailed) {
         h += responded
-          ? ' <span class="pill ok">Responded ' + esc(new Date(responded).toLocaleDateString()) + '</span> <button class="qbtn" onclick="event.stopPropagation();unmarkResponded(' + "'" + esc(sid) + "'" + ')">Undo</button>'
-          : ' <button class="qbtn done" onclick="event.stopPropagation();markResponded(' + "'" + esc(sid) + "'" + ')">They responded</button>';
+          ? ' <span class="pill ok">Responded ' + esc(new Date(responded).toLocaleDateString()) + '</span> <button class="qbtn" onclick="event.stopPropagation();unmarkResponded(' + "'" + escJs(sid) + "'" + ')">Undo</button>'
+          : ' <button class="qbtn done" onclick="event.stopPropagation();markResponded(' + "'" + escJs(sid) + "'" + ')">They responded</button>';
       }
       if (responded) {
         var oc = ox.outcome, ocLabels = { appointment: 'Appointment set', listed: 'Listed', not_interested: 'Not interested' };
         if (oc) {
           var ocDate = ox.outcome_at ? ' ' + esc(new Date(ox.outcome_at).toLocaleDateString()) : '';
           var ocPill = oc === 'not_interested' ? 'pill' : 'pill ok';
-          h += '<div style="margin-top:8px;"><span class="flabel" style="text-transform:none;font-weight:600;">Outcome</span> <span class="' + ocPill + '">' + ocLabels[oc] + ocDate + '</span> <button class="qbtn" onclick="event.stopPropagation();unmarkOutcome(' + "'" + esc(sid) + "'" + ')">Undo</button></div>';
+          h += '<div style="margin-top:8px;"><span class="flabel" style="text-transform:none;font-weight:600;">Outcome</span> <span class="' + ocPill + '">' + ocLabels[oc] + ocDate + '</span> <button class="qbtn" onclick="event.stopPropagation();unmarkOutcome(' + "'" + escJs(sid) + "'" + ')">Undo</button></div>';
         } else {
-          var q = "'" + esc(sid) + "'";
+          var q = "'" + escJs(sid) + "'";
           h += '<div style="margin-top:8px;"><span class="flabel" style="text-transform:none;font-weight:600;">Outcome</span> '
             + '<button class="qbtn" onclick="event.stopPropagation();markOutcome(' + q + ",'appointment')\">Appointment set</button> "
             + '<button class="qbtn done" onclick="event.stopPropagation();markOutcome(' + q + ",'listed')\">Listed it</button> "
@@ -10310,7 +10310,7 @@ function shareLinkResultHtml(slug) {
      right next to Copy, so you can eyeball what went out (or is about to) before/after sending. */
   return '<div style="margin-top:8px;" onclick="event.stopPropagation();">'
     + '<input type="text" readonly value="' + esc(url) + '" style="width:65%;max-width:340px;font-size:12px;" onclick="this.select();"> '
-    + '<button class="qbtn ns-btn" onclick="copyShareLink(' + "'" + esc(url) + "'" + ')">Copy link</button> '
+    + '<button class="qbtn ns-btn" onclick="copyShareLink(' + "'" + escJs(url) + "'" + ')">Copy link</button> '
     + '<a class="qbtn ns-btn" style="text-decoration:none;display:inline-block;" href="' + esc(url) + '" target="_blank" rel="noopener">Preview &#8599;</a></div>';
 }
 
@@ -11741,7 +11741,7 @@ function portalPhotosHtml(table, id) {
   if (!p || !p.urls || !p.urls.length) return '';
   var h = '<div class="flabel" style="margin-top:10px;">Photos <span style="font-weight:400;text-transform:none;">· from the portal listing</span></div><div class="pthumbs">';
   p.urls.forEach(function (u, i) {
-    h += '<img loading="lazy" src="' + esc(u) + '" onclick="event.stopPropagation();openLightbox(' + "'" + esc(ref) + "'," + i + ')">';
+    h += '<img loading="lazy" src="' + esc(u) + '" onclick="event.stopPropagation();openLightbox(' + "'" + escJs(ref) + "'," + i + ')">';
   });
   return h + '</div>';
 }
@@ -12346,8 +12346,8 @@ function renderPortal() { try {
     else if (pid.state === 'auto_linkable') badge += ' <span class="pill warn">matches ' + esc(pid.crmName) + ' &mdash; not linked</span>';
     else if (pid.state === 'orphan' && b.active) badge += ' <span class="pill warn">not in tracker</span>';
     /* The only client-facing send on this card. Explicit button + confirm — never automatic. */
-    var announce = hot ? '<button class="qbtn" onclick="announceToBuyer(' + "'" + esc(b.id) + "'," + (b.unnotified || 0) + ')">Announce ' + b.unnotified + ' new</button>' : '';
-    var showBtn = '<button class="qbtn" onclick="portalTogglePick(' + "'" + esc(b.id) + "'" + ')">' + (PORTAL_PICK[b.id] ? 'Done' : '&#65291; Show a listing') + '</button>';
+    var announce = hot ? '<button class="qbtn" onclick="announceToBuyer(' + "'" + escJs(b.id) + "'," + (b.unnotified || 0) + ')">Announce ' + b.unnotified + ' new</button>' : '';
+    var showBtn = '<button class="qbtn" onclick="portalTogglePick(' + "'" + escJs(b.id) + "'" + ')">' + (PORTAL_PICK[b.id] ? 'Done' : '&#65291; Show a listing') + '</button>';
     var linkBtn = pid.state === 'auto_linkable' ? '<button class="qbtn done" onclick="event.stopPropagation();linkBuyer(\'' + escJs(b.id) + '\',\'' + escJs(pid.crmId) + '\',\'' + escJs(pid.crmName) + '\')">Link to ' + esc(pid.crmName) + '</button>' : '';
     var activeBtn = '<button class="qbtn" onclick="event.stopPropagation();setBuyerActive(\'' + escJs(b.id) + '\',' + (b.active ? 'false' : 'true') + ')">' + (b.active ? 'Deactivate' : 'Activate') + '</button>';
     var resetBtn = pid.state === 'demo' ? '' : '<button class="qbtn" onclick="event.stopPropagation();resetBuyerPassword(\'' + escJs(b.id) + '\')">Reset password</button>';
@@ -12364,15 +12364,15 @@ function portalPickPanel(b, listings) {
   var sl = (b.shared_listings || []);
   var cur = sl.map(function (s, i) {
     var tag = s.notified ? '<span class="pill ok">announced</span>' : '<span class="pill warn">not announced</span>';
-    var up = '<button class="qbtn"' + (i === 0 ? ' disabled style="opacity:.35;"' : '') + ' title="Move up" onclick="portalNudge(' + "'" + esc(b.id) + "','" + esc(s.id) + "','up'" + ')">&#9650;</button>';
-    var dn = '<button class="qbtn"' + (i === sl.length - 1 ? ' disabled style="opacity:.35;"' : '') + ' title="Move down" onclick="portalNudge(' + "'" + esc(b.id) + "','" + esc(s.id) + "','down'" + ')">&#9660;</button>';
+    var up = '<button class="qbtn"' + (i === 0 ? ' disabled style="opacity:.35;"' : '') + ' title="Move up" onclick="portalNudge(' + "'" + escJs(b.id) + "','" + esc(s.id) + "','up'" + ')">&#9650;</button>';
+    var dn = '<button class="qbtn"' + (i === sl.length - 1 ? ' disabled style="opacity:.35;"' : '') + ' title="Move down" onclick="portalNudge(' + "'" + escJs(b.id) + "','" + esc(s.id) + "','down'" + ')">&#9660;</button>';
     return '<div class="qi"><div class="txt"><div class="t2">' + (i + 1) + '. ' + esc(s.title || s.area || 'Listing') + ' ' + tag + '</div></div>' +
-      '<div class="acts">' + (sl.length > 1 ? up + dn : '') + '<button class="qbtn" onclick="unshareListing(' + "'" + esc(b.id) + "','" + esc(s.id) + "'" + ')">Remove</button></div></div>';
+      '<div class="acts">' + (sl.length > 1 ? up + dn : '') + '<button class="qbtn" onclick="unshareListing(' + "'" + escJs(b.id) + "','" + esc(s.id) + "'" + ')">Remove</button></div></div>';
   }).join('') || '<div class="hint">Nothing shared yet.</div>';
   var avail = listings.filter(function (l) { return l.status === 'published' && !mine[l.id]; });
   var add = avail.length ? avail.map(function (l) {
     return '<div class="qi"><div class="txt"><div class="t2">' + esc(l.title || l.area || 'Listing') + '</div></div>' +
-      '<button class="qbtn done" onclick="shareListing(' + "'" + esc(b.id) + "','" + esc(l.id) + "'" + ')">&#65291; Add</button></div>';
+      '<button class="qbtn done" onclick="shareListing(' + "'" + escJs(b.id) + "','" + esc(l.id) + "'" + ')">&#65291; Add</button></div>';
   }).join('') : '<div class="hint">No more published listings to add.</div>';
   var orderHint = sl.length > 1 ? ' <span class="hint" style="font-weight:400;text-transform:none;letter-spacing:0;">&mdash; top to bottom is the order ' + esc(b.name) + ' sees them</span>' : '';
   return '<div class="portal-pick"><div class="flabel">Currently shared' + orderHint + '</div>' + cur +
@@ -12409,8 +12409,8 @@ function portalListingsSection(listings) {
     var meta = portalListingBadge(l) + ' · ' + aud + ' buyer' + (aud === 1 ? '' : 's');
     var checked = PORTAL_LISTING_SEL[id] ? ' checked' : '';
     var btn = l.status === 'published'
-      ? '<button class="qbtn" onclick="event.stopPropagation();setListingStatus(' + "'" + esc(l.id) + "','draft'" + ')">Unpublish</button>'
-      : '<button class="qbtn done" onclick="event.stopPropagation();setListingStatus(' + "'" + esc(l.id) + "','published'" + ')">Publish</button>';
+      ? '<button class="qbtn" onclick="event.stopPropagation();setListingStatus(' + "'" + escJs(l.id) + "','draft'" + ')">Unpublish</button>'
+      : '<button class="qbtn done" onclick="event.stopPropagation();setListingStatus(' + "'" + escJs(l.id) + "','published'" + ')">Publish</button>';
     return '<div class="qi" style="align-items:flex-start;"><input type="checkbox" style="margin-top:4px;" onchange="portalListingToggle(\'' + escJs(id) + '\', this.checked)"' + checked + '>'
       + '<div class="txt" style="margin-left:8px;"><div class="t2">' + esc(l.title || l.area || 'Listing') + ' ' + meta + '</div></div>' + btn + '</div>';
   }).join('') || '<div class="empty">Nothing in ' + esc(PORTAL_LISTING_TAB) + '.</div>';
@@ -12790,7 +12790,7 @@ function sendStatusLine(sentAt, response, responseAt, responseNotes) {
   return '<div class="t2">Sent ' + esc(fmtDateTime(sentAt)) + ' &rarr; ' + lbl + respStr + (responseNotes ? ' &mdash; ' + esc(responseNotes) : '') + '</div>';
 }
 function sendActionsHtml(via, recType, recId, buyerId, matchId, sentAt, response) {
-  var q = "'" + esc(via) + "','" + esc(recType) + "','" + esc(recId) + "','" + esc(buyerId) + "','" + esc(matchId || '') + "'";
+  var q = "'" + escJs(via) + "','" + esc(recType) + "','" + esc(recId) + "','" + esc(buyerId) + "','" + esc(matchId || '') + "'";
   if (!sentAt) return '<button class="qbtn" onclick="event.stopPropagation();markSentToBuyer(' + q + ')">Sent to buyer</button>';
   if (!response || response === 'pending') {
     return '<button class="qbtn done" onclick="event.stopPropagation();logBuyerResponse(' + q + ',\'interested\')">Interested</button>'
@@ -13083,7 +13083,7 @@ function buyerBudgetMax(id) { var r = recOf('buyers', id); if (!r) return null; 
 function buyerMatchable(id) { var c = buyerCriteria(id); return !!(c && Array.isArray(c.areas) && c.areas.length && !c.areas_incomplete && buyerBudgetMax(id) != null); }
 function criteriaAreaSuggest(id) { var r = recOf('buyers', id); if (!r) return []; return centroidsIn(r.areas).map(function (c) { return c.name; }); }
 function buyerCriteriaHtml(id) {
-  var q = "'" + esc(String(id)) + "'";
+  var q = "'" + escJs(String(id)) + "'";
   var matchable = buyerMatchable(id), c = buyerCriteria(id), noBudget = buyerBudgetMax(id) == null;
   var status = matchable
     ? '<span class="pill ok">matched to new listings</span> <span class="hint">' + c.areas.length + ' area' + (c.areas.length === 1 ? '' : 's') + (c.beds_min ? ' · ' + c.beds_min + '+ bd' : '') + (c.property_type ? ' · ' + esc(String(c.property_type).replace('_', ' ')) : '') + '</span>'
@@ -13120,7 +13120,7 @@ function criteriaForm(id) {
     + '<button class="qbtn" onclick="event.stopPropagation();bldClear(\'crit-' + escJs(id) + '\')">Cancel</button></div>'
     + '<div class="hint" style="margin-top:6px;">Used by the nightly matcher to surface new listings. Budget comes from the buyer&rsquo;s budget fields.</div></div>';
 }
-function q_(id) { return "'" + esc(String(id)) + "'"; }
+function q_(id) { return "'" + escJs(String(id)) + "'"; }
 function bldClear(boxId) { var b = document.getElementById(boxId); if (b) b.innerHTML = ''; }
 async function saveCriteria(id) {
   var r = recOf('buyers', id); if (!r) return;
@@ -16372,7 +16372,7 @@ async function farmStreetInsert(street, city, fresh, total, anchor) {
   if (typeof loadAll === 'function') loadAll(false); else render();
 }
 function triageButtons(x) {
-  var id = "'" + esc(String(x.id)) + "'";
+  var id = "'" + escJs(String(x.id)) + "'";
   var t = triageOf(x);
   if (t === 'new') return '<button class="qbtn done" onclick="event.stopPropagation();triageProspect(' + id + ",'pursue')\">&#10003; Pursue</button><button class=\"qbtn\" onclick=\"event.stopPropagation();triageProspect(" + id + ",'pass')\">&#10005; Pass</button>";
   if (t === 'pursue') return '<button class="qbtn" onclick="event.stopPropagation();triageProspect(' + id + ",'new')\">Back to review</button><button class=\"qbtn\" onclick=\"event.stopPropagation();triageProspect(" + id + ",'pass')\">&#10005; Pass</button>";
@@ -16686,7 +16686,7 @@ function buildableDbPrepTask(sid) {
 function buildablePanel(table, id) {
   if (table === 'listings' && underbuiltWiringOn()) return buildableDbPanel(id); /* switch underbuilt_wiring: the database answers, this only lays it out */
   var x = recOf(table, id); if (!x) return '';
-  var e = x.extra || {}, b = e.buildable, q = "'" + esc(table) + "','" + esc(String(id)) + "'";
+  var e = x.extra || {}, b = e.buildable, q = "'" + escJs(table) + "','" + esc(String(id)) + "'";
   var h = '<div class="flabel" style="margin-top:12px;">Buildable <span class="hint" style="font-weight:400;text-transform:none;letter-spacing:0;">&mdash; LA estimate, verify with the City</span></div>';
   /* Stored estimates made BEFORE the unit guard (2026-07-30) still carry fabricated numbers, and
      re-detecting here is what makes them safe without a migration over every record: the panel is
@@ -16807,7 +16807,7 @@ async function scanUnderbuilt() {
 }
 function buildableForm(table, id) {
   var box = document.getElementById('bld-' + id); if (!box) return;
-  var x = recOf(table, id), b = (x && x.extra && x.extra.buildable) || {}, q = "'" + esc(table) + "','" + esc(String(id)) + "'";
+  var x = recOf(table, id), b = (x && x.extra && x.extra.buildable) || {}, q = "'" + escJs(table) + "','" + esc(String(id)) + "'";
   box.innerHTML = '<div style="margin-top:8px;padding:10px;border:1px solid var(--line);background:var(--panel);border-radius:var(--radius);" onclick="event.stopPropagation()">'
     + '<div style="margin-bottom:8px;"><button class="qbtn done" id="bld-af-' + esc(id) + '" onclick="event.stopPropagation();buildableAutoFill(' + q + ')">Auto-fill from address</button> <span class="hint">lot &amp; home sq ft from LA County records</span></div>'
     + '<input type="number" id="bld-lot-' + esc(id) + '" placeholder="Lot size (sq ft)" value="' + (b.lot_sqft || '') + '" style="width:48%;margin:0 2% 6px 0;">'
@@ -16823,7 +16823,7 @@ function buildableForm(table, id) {
     + '<input type="text" id="bld-hoanote-' + esc(id) + '" placeholder="Covenant note (optional)" value="' + esc(b.hoa_note || '') + '" style="width:100%;margin:0 0 6px;display:' + (b.hoa_restricted ? 'block' : 'none') + ';">'
     + '<datalist id="la-zones"><option value="R1"></option><option value="RE"></option><option value="RA"></option><option value="RS"></option><option value="R2"></option><option value="R3"></option></datalist>'
     + '<button class="qbtn done" onclick="event.stopPropagation();runBuildable(' + q + ')">Estimate</button> '
-    + '<button class="qbtn" onclick="event.stopPropagation();bldCancel(' + "'" + esc(id) + "'" + ')">Cancel</button>'
+    + '<button class="qbtn" onclick="event.stopPropagation();bldCancel(' + "'" + escJs(id) + "'" + ')">Cancel</button>'
     + '<div class="hint" style="margin-top:6px;">Rough estimate from LA base floor-area ratios &mdash; not a guarantee. Verify allowable development with the City of LA / an architect.</div></div>';
 }
 async function runBuildable(table, id) {
@@ -16901,7 +16901,7 @@ function permitLedgerPanel(table, id) {
   var x = recOf(table, id); if (!x) return '';
   var addr = String(x.address || x.address_area || '').trim();
   if (!addr) return '';
-  var pl = x.extra && x.extra.permit_ledger, q = "'" + esc(table) + "','" + esc(String(id)) + "'";
+  var pl = x.extra && x.extra.permit_ledger, q = "'" + escJs(table) + "','" + esc(String(id)) + "'";
   var h = '<div class="flabel" style="margin-top:12px;">Permit Ledger <span class="hint" style="font-weight:400;text-transform:none;">&mdash; LADBS public permit history</span></div>';
   /* SCOPE DISCLAIMER (2026-08-18, "state Permit Ledger's scope explicitly"). This pulls only from
      LADBS's PERMIT_FC_PRO service — City of LA proper. Buildable's zoning coverage is wider
@@ -17053,7 +17053,7 @@ function floorPlanFactsFor(x) {
 function floorPlanPanel(table, id) {
   var x = recOf(table, id); if (!x) return '';
   var fp = x.extra && x.extra.floor_plan;
-  var q = "'" + esc(table) + "','" + esc(String(id)) + "'";
+  var q = "'" + escJs(table) + "','" + esc(String(id)) + "'";
   var h = '<div class="flabel" style="margin-top:12px;">Floor Plan <span class="hint" style="font-weight:400;text-transform:none;">&mdash; seeded from photos, yours to edit</span></div>';
   if (!fp || !fp.rooms || !fp.rooms.length) {
     h += '<button class="qbtn" onclick="event.stopPropagation();openFloorPlanEditor(' + q + ')">Build floor plan</button>';
@@ -17452,7 +17452,7 @@ function draftLetter(id) {
   if (!x) return;
   var box = document.getElementById('letter-' + id); if (!box) return;
   box.innerHTML = '<textarea class="letterbox" id="lt-' + esc(id) + '" onclick="event.stopPropagation();">' + esc(generateLetter(x)) + '</textarea>'
-    + '<div style="margin-top:6px;"><button class="qbtn done" onclick="event.stopPropagation();copyLetter(' + "'" + esc(id) + "'" + ')">Copy</button>'
+    + '<div style="margin-top:6px;"><button class="qbtn done" onclick="event.stopPropagation();copyLetter(' + "'" + escJs(id) + "'" + ')">Copy</button>'
     + '<span class="hint" style="margin-left:8px;">Editable draft — print &amp; mail or copy. Nothing is sent.</span></div>';
   logEvent('prospects', (x.extra && x.extra.crm_buyer_id) || id, 'prospect.letter_drafted', 'Drafted outreach letter for ' + (x.address || ''));
 }
