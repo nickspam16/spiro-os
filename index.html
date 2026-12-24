@@ -599,7 +599,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
     <div class="card">
       <h2>Sign in</h2>
       <p class="hint" style="margin:0 0 12px;">One-time setup. Enter your email to get a sign-in email &mdash; or paste the sign-in link from an email you already have (either box works). After this, the app stays signed in; your phone&rsquo;s Face ID is the lock.</p>
-      <input type="email" id="email" placeholder="you@email.com" autocomplete="email" inputmode="email">
+      <input type="email" id="email" aria-label="Email" placeholder="you@email.com" autocomplete="email" inputmode="email">
       <button class="primary" id="send-btn" onclick="sendCode()">Send sign-in email</button>
       <button class="quiet" onclick="show('screen-code')">I already have a sign-in link</button>
       <div class="err" id="email-err"></div>
@@ -617,7 +617,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
     <div class="card">
       <h2>Enter the code</h2>
       <p class="hint" style="margin:0 0 12px;">Open the sign-in email, press and hold the <b>Sign in</b> link, choose <b>Copy Link</b>, then paste it below. (A 6-digit code works here too.)</p>
-      <input type="text" id="code" placeholder="Paste sign-in link here" autocomplete="one-time-code">
+      <input type="text" id="code" aria-label="Sign-in code or link" placeholder="Paste sign-in link here" autocomplete="one-time-code">
       <button class="primary" id="verify-btn" onclick="verifyCode()">Verify</button>
       <button class="quiet" onclick="backToEmail()">Use a different email</button>
       <div class="err" id="code-err"></div>
@@ -634,7 +634,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
     </div>
     <div class="card">
       <h2>Enter PIN</h2>
-      <input type="password" id="pin-input" inputmode="numeric" maxlength="8" placeholder="&#8226;&#8226;&#8226;&#8226;">
+      <input type="password" id="pin-input" aria-label="PIN" inputmode="numeric" maxlength="8" placeholder="&#8226;&#8226;&#8226;&#8226;">
       <button class="primary" onclick="unlockApp()">Unlock</button>
       <div class="err" id="pin-err"></div>
       <p class="hint">Forgot it? Sign out from another signed-in device, or clear this app and sign in again with a fresh link.</p>
@@ -715,7 +715,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
     <!-- #10: one search box for the whole OS. Type any address or name -> jump to the record if it
          exists, or add it if it doesn't. -->
     <div style="margin:2px 0 10px;">
-      <input type="search" id="gsearch-q" placeholder="Search any address or name&hellip;" autocomplete="off" oninput="gsInput()" style="width:100%;box-sizing:border-box;">
+      <input type="search" id="gsearch-q" aria-label="Search any address or name" placeholder="Search any address or name&hellip;" autocomplete="off" oninput="gsInput()" style="width:100%;box-sizing:border-box;">
       <div id="gsearch-results" style="margin-top:4px;"></div>
     </div>
 
@@ -731,7 +731,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
          First thing under the masthead on every screen, so it's the hero on mobile. -->
     <div class="card omni" id="omni-card">
       <div class="omni-row">
-        <textarea id="omni-text" rows="1" placeholder="Jot a note, add a lead, or ask a question&hellip;" oninput="omniGrow(this);omniHint()" onkeydown="omniKey(event)"></textarea>
+        <textarea id="omni-text" aria-label="Note, lead or question" rows="1" placeholder="Jot a note, add a lead, or ask a question&hellip;" oninput="omniGrow(this);omniHint()" onkeydown="omniKey(event)"></textarea>
         <button class="omni-mic" id="omni-cam" onclick="omniPhotoPick()" title="Add photos or screenshots" aria-label="Add photos or screenshots">&#128247;</button>
         <button class="omni-mic" id="omni-mic" onclick="omniMic()" title="Dictate" style="display:none;" aria-label="Dictate">&#127908;</button>
         <!-- SIMPLIFIED (2026-07-23): one photo picker for everything. Used to be three separate hidden
@@ -778,7 +778,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
       <h2><span><span id="records-head-word">Records</span><span id="records-head-active"></span></span></h2>
       <div class="tabs" id="tabs"></div>
       <div id="tab-add" style="margin:2px 0 16px;"></div>
-      <input type="search" id="browse-q" placeholder="Filter this list&hellip;" oninput="browseFilterInput()">
+      <input type="search" id="browse-q" aria-label="Filter this list" placeholder="Filter this list&hellip;" oninput="browseFilterInput()">
       <div id="browse"></div>
     </div>
 
@@ -815,7 +815,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
     <div class="card" id="content-card" style="display:none;">
       <h2>The Canyon Line</h2>
       <div class="hint" style="margin:-6px 0 10px;">Ask for a house the way you'd say it &mdash; &ldquo;MCM this week&rdquo;, &ldquo;farmhouse in Brentwood&rdquo;, &ldquo;untraded 40 years Bel Air&rdquo;, &ldquo;then now Silver Lake&rdquo;. Ranked from the hero list with why. Drafting a post creates the prospect and the owner note; nothing is published from here.</div>
-      <div style="display:flex;gap:6px;margin-bottom:10px;"><input id="tcl-q" placeholder="need a…" style="flex:1;" onkeydown="if(event.key==='Enter')tclSearch()"><button class="qbtn done" onclick="tclSearch()">Find</button></div>
+      <div style="display:flex;gap:6px;margin-bottom:10px;"><input id="tcl-q" aria-label="Find a post by need" placeholder="need a…" style="flex:1;" onkeydown="if(event.key==='Enter')tclSearch()"><button class="qbtn done" onclick="tclSearch()">Find</button></div>
       <div id="tcl-body"><div class="empty">Type an ask.</div></div>
     </div>
     <div class="card" id="photos-card" style="display:none;">
@@ -912,7 +912,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
     <!-- Clients roster (packet roster): every client relationship in one list, read live from v_client_roster. No client data lives in this file; it loads at runtime behind the signed-in session. -->
     <div class="card" id="clients-card" style="display:none;">
       <h2>Clients</h2>
-      <input type="search" id="ros-q" placeholder="Search clients&hellip;" autocomplete="off" oninput="rosRender()" style="width:100%;box-sizing:border-box;margin:0 0 6px;">
+      <input type="search" id="ros-q" aria-label="Search clients" placeholder="Search clients&hellip;" autocomplete="off" oninput="rosRender()" style="width:100%;box-sizing:border-box;margin:0 0 6px;">
       <div class="hint" id="ros-stamp" style="margin:0 0 10px;"></div>
       <div id="alerts-box" style="margin:0 0 12px;"></div>
       <div id="ros-body"><div class="empty">Loading&hellip;</div></div>
@@ -976,21 +976,21 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
       <h2>Architect Registry</h2>
       <div class="hint" style="margin:-6px 0 10px;">~300 known addresses tied to 55 LA-area architects — search by architect and/or area. Tier A = standing, undesignated, real prospecting target · B = standing but landmarked/famous (content only) · C = demolished/lost · Flag = status unconfirmed, re-verify before use. Sale history is from a one-time public-records check (2026-08-02), not live MLS data. Tier B rows are the natural fit for the Instagram drafts below — content-only, no prospecting angle needed. Drafting never posts anything; you copy the caption and post it yourself.</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-        <input type="text" id="archreg-q-architect" placeholder="Architect (e.g. A Quincy Jones)" oninput="archRegSetFilter('architect',this.value)" style="flex:1;min-width:160px;">
-        <input type="text" id="archreg-q-area" placeholder="Area / city (e.g. Brentwood)" oninput="archRegSetFilter('area',this.value)" style="flex:1;min-width:160px;">
-        <select id="archreg-q-tier" onchange="archRegSetFilter('tier',this.value)" style="min-width:110px;">
+        <input type="text" id="archreg-q-architect" aria-label="Architect" placeholder="Architect (e.g. A Quincy Jones)" oninput="archRegSetFilter('architect',this.value)" style="flex:1;min-width:160px;">
+        <input type="text" id="archreg-q-area" aria-label="Area or city" placeholder="Area / city (e.g. Brentwood)" oninput="archRegSetFilter('area',this.value)" style="flex:1;min-width:160px;">
+        <select id="archreg-q-tier" aria-label="Tier" onchange="archRegSetFilter('tier',this.value)" style="min-width:110px;">
           <option value="">All tiers</option>
           <option value="A">A — prospect</option>
           <option value="B">B — content only</option>
           <option value="C">C — lost</option>
           <option value="Flag">Flag — unconfirmed</option>
         </select>
-        <select id="archreg-q-sort" onchange="archRegSetFilter('sort',this.value)" style="min-width:150px;">
+        <select id="archreg-q-sort" aria-label="Sort order" onchange="archRegSetFilter('sort',this.value)" style="min-width:150px;">
           <option value="name">Sort: A–Z</option>
           <option value="tenure">Sort: longest tenure first</option>
           <option value="recent">Sort: most recent sale first</option>
         </select>
-        <select id="archreg-q-ig" onchange="archRegSetFilter('ig',this.value)" style="min-width:130px;">
+        <select id="archreg-q-ig" aria-label="Instagram status" onchange="archRegSetFilter('ig',this.value)" style="min-width:130px;">
           <option value="">IG: all</option>
           <option value="queued">IG: queued</option>
           <option value="posted">IG: posted</option>
@@ -1060,7 +1060,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
       <div class="hint" style="margin:-6px 0 10px;">Ask anything about your data — follow-up questions keep context, and answers link back to the real records they're about.</div>
       <div id="ask-thread"></div>
       <div style="display:flex;gap:6px;align-items:flex-end;margin-top:8px;">
-        <textarea id="ask-input" rows="1" placeholder="Ask a question…" style="flex:1;" oninput="omniGrow(this)" onkeydown="askThreadKey(event)"></textarea>
+        <textarea id="ask-input" aria-label="Question" rows="1" placeholder="Ask a question…" style="flex:1;" oninput="omniGrow(this)" onkeydown="askThreadKey(event)"></textarea>
         <button class="primary" onclick="askThreadSend()">Send</button>
       </div>
     </div>
@@ -4803,7 +4803,7 @@ function renderPricingPreviewCard() {
     return '<option value="' + esc(String(l.id)) + '"' + (PP_SELECTED_LISTING === String(l.id) ? ' selected' : '') + '>'
       + esc(l.address || 'Listing') + (noPrice ? ' — no price set' : '') + '</option>';
   }).join('');
-  var h = '<select onchange="pricingPreviewSetListing(this.value)" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:var(--radius);margin-bottom:6px;">' + opts + '</select>';
+  var h = '<select aria-label="Listing to price" onchange="pricingPreviewSetListing(this.value)" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:var(--radius);margin-bottom:6px;">' + opts + '</select>';
   if (PP_SELECTED_LISTING) {
     var picked = recOf('listings', PP_SELECTED_LISTING);
     if (picked && !(Number(picked.price_num) > 0)) {
@@ -7166,7 +7166,7 @@ function fieldHtml(f, v, required) {
   var h = '<div class="field-row">';
   h += '<div class="flabel">' + f[1] + (required ? ' <span style="color:#b3382c;">*</span>' : '') + '</div>';
   if (f[4]) h += '<div class="hint" style="margin:0 0 6px;">' + f[4] + '</div>';
-  var idAttr = ' id="f_' + f[0] + '"';
+  var idAttr = ' id="f_' + f[0] + '" aria-label="' + esc(String(f[1]).replace(/<[^>]*>/g, '')) + '"';
   var ph = f[3] ? ' placeholder="' + esc(f[3]) + '"' : '';
   if (f[2] === 'textarea') h += '<textarea' + idAttr + ph + '>' + esc(v) + '</textarea>';
   else if (f[2] === 'agentpicker') {
@@ -7597,7 +7597,7 @@ function capTypeLabel(t) { return CAP_LABELS[t] || (t || 'item'); }
 function capReclassSelect(i, cur) {
   if (CAP_RECLASS.indexOf(cur) < 0) return '';
   var opts = CAP_RECLASS.map(function (t) { return '<option value="' + t + '"' + (t === cur ? ' selected' : '') + '>' + esc(CAP_LABELS[t]) + '</option>'; }).join('');
-  return '<select onchange="event.stopPropagation();aiReclassify(' + i + ',this.value)" onclick="event.stopPropagation()" style="margin-left:6px;font-size:12px;">' + opts + '</select>';
+  return '<select onchange="event.stopPropagation();aiReclassify(' + i + ',this.value)" aria-label="Record type" onclick="event.stopPropagation()" style="margin-left:6px;font-size:16px;">' + opts + '</select>';
 }
 function aiReclassify(i, newType) {
   var p = AI_PROPOSALS[i]; if (!p || !p.action) return;
@@ -10377,7 +10377,7 @@ function shareLinkResultHtml(slug) {
      test account/recipient to pick, every link (fresh or already-sent) gets a direct QA-open
      right next to Copy, so you can eyeball what went out (or is about to) before/after sending. */
   return '<div style="margin-top:8px;" onclick="event.stopPropagation();">'
-    + '<input type="text" readonly value="' + esc(url) + '" style="width:65%;max-width:340px;font-size:12px;" onclick="this.select();"> '
+    + '<input type="text" readonly value="' + esc(url) + '" aria-label="Link" style="width:65%;max-width:340px;font-size:16px;" onclick="this.select();"> '
     + '<button class="qbtn ns-btn" onclick="copyShareLink(' + "'" + escJs(url) + "'" + ')">Copy link</button> '
     + '<a class="qbtn ns-btn" style="text-decoration:none;display:inline-block;" href="' + esc(url) + '" target="_blank" rel="noopener">Preview &#8599;</a></div>';
 }
@@ -11359,7 +11359,7 @@ function newShareRecipientStepHtml() {
     }).join(' ') + '</div>';
   }
   var dlid = 'dl_newshare_agent';
-  h += '<input type="text" id="newshare-agent-q" list="' + dlid + '" autocomplete="off" placeholder="Or search any agent…" style="width:70%;max-width:300px;">';
+  h += '<input type="text" id="newshare-agent-q" aria-label="Search agents" list="' + dlid + '" autocomplete="off" placeholder="Or search any agent…" style="width:70%;max-width:300px;">';
   h += '<datalist id="' + dlid + '">' + (DATA.agents || []).map(function (a) { return '<option value="' + esc(a.name || '') + '">' + esc(a.brokerage || '') + '</option>'; }).join('') + '</datalist>';
   h += '<div style="margin-top:8px;"><button class="qbtn done ns-btn" onclick="newShareSubmitAgentSearch()">Use this agent</button> '
     + '<button class="qbtn ns-btn" onclick="newShareSkipRecipient()">Skip — anonymous link</button> '
@@ -11481,7 +11481,7 @@ function newShareItemsStepHtml() {
       + (NEW_SHARE.propFilter === 'mine' ? ' <label style="margin-left:8px;font-weight:400;"><input type="checkbox" style="width:20px;height:20px;vertical-align:middle;"' + (NEW_SHARE.activeOnly ? ' checked' : '') + ' onchange="newShareToggleActiveOnly()"> active only</label>' : '')
       + '</div>';
   }
-  h += '<input type="text" id="newshare-q" placeholder="' + (NEW_SHARE.contentType === 'buyers' ? 'Search buyers…' : 'Search address…') + '" value="' + esc(NEW_SHARE.q || '') + '" oninput="newShareFilterInput()" style="width:100%;box-sizing:border-box;margin-bottom:8px;padding:12px 10px;font-size:16px;">';
+  h += '<input type="text" id="newshare-q" aria-label="Search" placeholder="' + (NEW_SHARE.contentType === 'buyers' ? 'Search buyers…' : 'Search address…') + '" value="' + esc(NEW_SHARE.q || '') + '" oninput="newShareFilterInput()" style="width:100%;box-sizing:border-box;margin-bottom:8px;padding:12px 10px;font-size:16px;">';
   h += '<div id="newshare-items">' + (NEW_SHARE.contentType === 'buyers' ? newShareBuyerRowsHtml() : newSharePropertyRowsHtml()) + '</div>';
   if (NEW_SHARE.contentType === 'buyers') h += newShareBudgetPickerHtml();
   return h;
@@ -12077,7 +12077,7 @@ function renderPhotos() { try {
     if (inbox.length) { h += '<div class="flabel">Waiting to be attached <span style="font-weight:400;text-transform:none;">· arrived but no listing matched</span></div>';
       var mine = L.filter(function (l) { return l.mine; }), others = L.filter(function (l) { return !l.mine; });
       var opts = '<option value="">Attach to…</option><optgroup label="My listings">' + mine.map(function (l) { return '<option value="' + l.id + '">' + esc(phLabel(l)) + '</option>'; }).join('') + '</optgroup><optgroup label="Others">' + others.map(function (l) { return '<option value="' + l.id + '">' + esc(phLabel(l)) + '</option>'; }).join('') + '</optgroup>';
-      inbox.forEach(function (r) { h += '<div class="qi" style="flex-wrap:wrap;gap:8px;"><div class="txt"><div>' + esc(r.address_hint || '(no address found)') + '</div><div class="hint" style="margin:2px 0 0;">' + (r.paths || []).length + ' photo' + ((r.paths || []).length === 1 ? '' : 's') + ' · ' + esc(r.sender || r.source) + '</div><div class="pthumbs" style="margin-top:6px;">' + (r.paths || []).slice(0, 3).map(function (p) { return phImg(p, 'onclick="phBig(\'' + escJs(p) + '\')"'); }).join('') + '</div></div><div style="display:flex;gap:6px;align-items:center;"><select onchange="phAttach(\'' + r.id + '\', this.value)">' + opts + '</select><button class="qbtn" onclick="phDiscard(\'' + r.id + '\')">Discard</button></div></div>'; }); }
+      inbox.forEach(function (r) { h += '<div class="qi" style="flex-wrap:wrap;gap:8px;"><div class="txt"><div>' + esc(r.address_hint || '(no address found)') + '</div><div class="hint" style="margin:2px 0 0;">' + (r.paths || []).length + ' photo' + ((r.paths || []).length === 1 ? '' : 's') + ' · ' + esc(r.sender || r.source) + '</div><div class="pthumbs" style="margin-top:6px;">' + (r.paths || []).slice(0, 3).map(function (p) { return phImg(p, 'onclick="phBig(\'' + escJs(p) + '\')"'); }).join('') + '</div></div><div style="display:flex;gap:6px;align-items:center;"><select aria-label="Attach photos to" onchange="phAttach(\'' + r.id + '\', this.value)">' + opts + '</select><button class="qbtn" onclick="phDiscard(\'' + r.id + '\')">Discard</button></div></div>'; }); }
     if (PH_FILTER === 'mine') {
       var M = phMineCrm().filter(function (m) { return !PH_Q || String(m.address || '').toLowerCase().indexOf(PH_Q.toLowerCase()) >= 0; });
       var noPhotos = M.filter(function (m) { var pl = m.portal_listing_id ? phListing(m.portal_listing_id) : null; return !pl || pl.n === 0; });
@@ -13101,7 +13101,7 @@ function zipformSetupHtml() {
   var h = '<div style="margin-top:16px;border-top:1px solid var(--line);padding-top:10px;">'
     + '<div class="flabel">zipForm contacts ' + status + '</div>'
     + '<div class="hint" style="margin-bottom:6px;">One-tap adds a buyer, seller, or prospect to your zipForm address book so they’re ready when you draft a contract. Paste the Zapier &ldquo;Catch Hook&rdquo; URL from the setup steps.</div>'
-    + '<input type="text" id="zf-hook" placeholder="https://hooks.zapier.com/hooks/catch/..." value="' + esc(url) + '" style="width:68%;margin-right:2%;" onclick="event.stopPropagation();">'
+    + '<input type="text" id="zf-hook" aria-label="zipForm web address" placeholder="https://hooks.zapier.com/hooks/catch/..." value="' + esc(url) + '" style="width:68%;margin-right:2%;" onclick="event.stopPropagation();">'
     + '<button class="qbtn done" onclick="event.stopPropagation();saveZipformHook()">Save</button>';
   if (url) {
     var opts = zipformPushOptions();
@@ -14946,7 +14946,7 @@ function omRender() {
   var leaseN = OM.rows.filter(function (r) { return r.source === 'mls_lease'; }).length;
   var dateN = OM.rows.filter(function (r) { return r.expected_mls_date; }).length;
   var h = '<div class="chip-row">' + seg('all', 'All', OM.rows.length) + seg('pocket', 'Pockets', pocketN) + seg('tan', 'TAN', tanN) + (leaseN ? seg('lease', 'Leases', leaseN) : '') + seg('debut', 'MLS debuts', dateN) + '</div>';
-  h += '<div class="om-bar"><input type="search" id="om-q" placeholder="Search area, street, agent&hellip;" value="' + esc(OM.q) + '" oninput="omQ(this.value)" autocomplete="off">';
+  h += '<div class="om-bar"><input type="search" id="om-q" aria-label="Search off-market" placeholder="Search area, street, agent&hellip;" value="' + esc(OM.q) + '" oninput="omQ(this.value)" autocomplete="off">';
   function sel(key, opts) {
     return '<select class="om-sel" aria-label="' + key + '" onchange="omSet(\'' + key + '\',this.value)">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (OM[key] === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>';
   }
@@ -15051,7 +15051,7 @@ function omPickPaint(keepOpenOnly) {
   host.className = 'om-pick on';
   var q = host.querySelector('#omp-q');
   if (keepOpenOnly || !q) {
-    host.innerHTML = '<input type="search" id="omp-q" placeholder="Find a buyer&hellip;" autocomplete="off" value="' + esc(P.q) + '" oninput="omPickQ(this.value)"><div id="omp-list"></div><div id="omp-go"></div>';
+    host.innerHTML = '<input type="search" id="omp-q" aria-label="Find a buyer" placeholder="Find a buyer&hellip;" autocomplete="off" value="' + esc(P.q) + '" oninput="omPickQ(this.value)"><div id="omp-list"></div><div id="omp-go"></div>';
   }
   var done = {}; omAssignments(r).forEach(function (m) { done[String(m.buyer_id)] = 1; });
   var words = P.q.split(/\s+/).filter(Boolean);
