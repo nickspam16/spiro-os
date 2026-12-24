@@ -19029,6 +19029,9 @@ function updSafeToReload() {
     if (typeof editing !== 'undefined' && editing && editing.table) return false;
     if ((typeof memTarget !== 'undefined' && memTarget) || (typeof linkTarget !== 'undefined' && linkTarget)) return false;
     var om = document.getElementById('omni-text'); if (om && om.value.trim()) return false; /* unsent words in the box */
+    var ai = document.getElementById('ask-input'); if (ai && ai.value.trim()) return false;
+    var typed = document.querySelectorAll('textarea, input:not([type]), input[type=text], input[type=number], input[type=date], input[type=datetime-local], input[type=email]');
+    for (var i = 0; i < typed.length; i++) { var f = typed[i]; if (f.getClientRects().length && !f.readOnly && f.value.trim() && f.value !== f.defaultValue) return false; } /* a changed box still on screen */
     if (typeof PANEL_HOME !== 'undefined' && PANEL_HOME) return false;
     return true;
   } catch (e) { return false; }
@@ -19065,6 +19068,7 @@ async function updReload(want) {
     }
   } catch (e) { /* silent-ok: offline or cache unavailable; handled by the return value below */ }
   if (want && !fresh) return false;
+  if (want && !updSafeToReload()) return false; /* he started typing while the new build downloaded */
   location.reload();
   return true;
 }
