@@ -14530,7 +14530,8 @@ async function saveMemory() {
 }
 async function saveMemoryNow() {
   var content = document.getElementById('mem_content').value.trim();
-  if (!content || !memTarget) return;
+  if (!memTarget) return; /* silent-ok: no memory form open, a state guard */
+  if (!content) { document.getElementById('form-err').textContent = 'Type the memory first.'; return; }
   var r = await sb.from('memories').insert({
     entity_type: memTarget.table, entity_id: memTarget.id, kind: document.getElementById('mem_kind').value,
     content: content, confidence: 0.9, source: 'manual'
