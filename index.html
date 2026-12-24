@@ -8221,7 +8221,7 @@ async function renderPropertyGallery(propertyId, elId) {
   el.innerHTML = urls.map(function (u, i) {
     var first = i === 0, last = i === urls.length - 1;
     return '<span style="display:inline-block;position:relative;margin:0 8px 8px 0;">'
-      + '<img src="' + u.url + '" style="width:120px;height:90px;object-fit:cover;border:1px solid var(--line);border-radius:2px;display:block;">'
+      + '<img src="' + esc(u.url) + '" style="width:120px;height:90px;object-fit:cover;border:1px solid var(--line);border-radius:2px;display:block;">'
       + (first ? '<span style="position:absolute;top:3px;left:3px;background:#2f4f4f;color:#fff;font-size:10px;border-radius:2px;padding:1px 5px;">Cover</span>' : '')
       + '<button class="qbtn" title="Remove photo" onclick="event.stopPropagation();removePropertyPhoto(\'' + u.id + '\',\'' + propertyId + '\',\'' + elId + '\')" style="position:absolute;top:3px;right:3px;padding:0 6px;line-height:1.6;">&#10005;</button>'
       + '<span style="position:absolute;bottom:3px;left:3px;right:3px;display:flex;justify-content:space-between;">'
@@ -9591,7 +9591,7 @@ function tcDocumentsHtml(tx) {
   }
   var resolved = docs.filter(function (d) { return d.status !== 'required'; });
   var missing = docs.filter(function (d) { return d.status === 'required'; });
-  var missingLabels = missing.slice(0, 3).map(function (d) { return shortDocLabel(d.label); });
+  var missingLabels = missing.slice(0, 3).map(function (d) { return esc(shortDocLabel(d.label)); });
   var missingNote = missing.length
     ? ' — missing ' + missingLabels.join(', ') + (missing.length > 3 ? ' +' + (missing.length - 3) + ' more' : '')
     : '';
@@ -9610,7 +9610,7 @@ function tcDocumentsHtml(tx) {
     var open = hasMissing || !!openSections[secId];
     if (open) openSections[secId] = true;
     return '<div class="hint" style="cursor:pointer;margin:10px 0 2px;font-weight:600;" onclick="toggleSec(' + "'" + secId + "')\">"
-      + '<span id="' + secId + '-c">' + (open ? '&#9662;' : '&#9656;') + '</span> ' + (TC_DOC_CATEGORY_LABELS[cat] || cat) + ' <span style="font-weight:400;color:var(--muted);">(' + cDone + '/' + items.length + ' resolved)</span></div>'
+      + '<span id="' + secId + '-c">' + (open ? '&#9662;' : '&#9656;') + '</span> ' + esc(TC_DOC_CATEGORY_LABELS[cat] || cat) + ' <span style="font-weight:400;color:var(--muted);">(' + cDone + '/' + items.length + ' resolved)</span></div>'
       + '<div id="' + secId + '" style="display:' + (open ? 'block' : 'none') + ';">' + items.map(tcDocRowHtml).join('') + '</div>';
   }).join('') + '</div>';
   return h;
@@ -9634,7 +9634,7 @@ function tcDocPrevStatus(status) {
 function tcDocRowHtml(d) {
   var resolved = d.status !== 'required';
   var pillCls = d.status === 'filed' ? 'ok' : d.status === 'waived' ? '' : d.status === 'required' ? 'warn' : '';
-  var pill = '<span class="pill ' + pillCls + '">' + (TC_DOC_STATUS_LABELS[d.status] || d.status) + '</span>';
+  var pill = '<span class="pill ' + pillCls + '">' + esc(TC_DOC_STATUS_LABELS[d.status] || d.status) + '</span>';
   var autoNote = (d.esign_envelope_id && (d.status === 'signed' || d.status === 'filed')) ? ' <span class="hint">(auto from e-sign)</span>' : '';
   var statuteNote = d.statute_note ? ' <span class="hint" title="' + esc(d.statute_note) + '">&#9432;</span>' : '';
   var dq = "'" + esc(d.id) + "'";
@@ -9710,7 +9710,7 @@ function underContractForm(sid) {
   var d = prior || TC_CONTINGENCY_DEFAULTS;
   var accVal = (prior && prior.acceptance) || (tx && tx.escrow_open_date) || todayIso();
   var coeVal = (prior && prior.coe) || (tx && tx.closing_date) || '';
-  var numIn = function (id, val) { return '<input type="number" min="0" step="1" id="' + id + '" value="' + val + '" style="width:48px;margin:0 10px 6px 4px;">'; };
+  var numIn = function (id, val) { return '<input type="number" min="0" step="1" id="' + id + '" value="' + esc(val) + '" style="width:48px;margin:0 10px 6px 4px;">'; };
   box.innerHTML = '<div style="margin-top:8px;padding:10px;border:1px solid var(--line);background:var(--panel);border-radius:var(--radius);" onclick="event.stopPropagation()">'
     + '<div class="hint" style="margin-bottom:6px;">From the executed contract:</div>'
     + '<label class="hint">Acceptance </label><input type="date" id="uc-acc-' + esc(sid) + '" value="' + esc(accVal) + '" style="margin:0 10px 6px 0;">'
@@ -11699,8 +11699,8 @@ function portalStatusHtml(table, id) {
   if (!p) inner = 'Not on the portal yet <button class="qbtn" onclick="event.stopPropagation();stageToPortal(' + "'" + table + "','" + id + "'" + ')">&#8599; Stage to portal</button>';
   else if (p.queued) inner = 'Queued — lands in the portal approval pipeline at 7 AM';
   else {
-    var bits = [p.published ? 'PUBLISHED' : (p.status === 'review' ? 'awaiting your approval' : p.status)];
-    bits.push(p.buyer_names && p.buyer_names.length ? 'visible to ' + p.buyer_names.join(', ') : 'no buyers assigned');
+    var bits = [p.published ? 'PUBLISHED' : (p.status === 'review' ? 'awaiting your approval' : esc(p.status))];
+    bits.push(p.buyer_names && p.buyer_names.length ? 'visible to ' + esc(p.buyer_names.join(', ')) : 'no buyers assigned');
     bits.push((p.photo_count || 0) + ' photo' + (p.photo_count === 1 ? '' : 's'));
     if (p.views_7d) bits.push(p.views_7d + ' views this week');
     if (p.inquiries) bits.push('&#128293; ' + p.inquiries + ' inquiry' + (p.inquiries === 1 ? '' : 'ies'));
@@ -17090,7 +17090,7 @@ async function openFloorPlanEditor(table, id) {
     var ph = document.getElementById('fp-photos');
     if (ph) {
       if (!urls.length) { ph.innerHTML = '<div class="hint">No photos on file for this property yet &mdash; add some first, or build the plan by hand below.</div>'; var sb2 = document.getElementById('fp-suggest-btn'); if (sb2) sb2.disabled = true; }
-      else ph.innerHTML = urls.slice(0, 8).map(function (u) { return '<img src="' + u.url + '" style="width:64px;height:48px;object-fit:cover;border:1px solid var(--line);border-radius:2px;margin:0 6px 6px 0;">'; }).join('');
+      else ph.innerHTML = urls.slice(0, 8).map(function (u) { return '<img src="' + esc(u.url) + '" style="width:64px;height:48px;object-fit:cover;border:1px solid var(--line);border-radius:2px;margin:0 6px 6px 0;">'; }).join('');
     }
   } else {
     var sb3 = document.getElementById('fp-suggest-btn'); if (sb3) { sb3.disabled = true; sb3.title = 'Link a property record first'; }
