@@ -16164,10 +16164,13 @@ function rowHtml(nm, side, sub, det, hot, id, actions) {
      rowTable (buyers/listings/transactions/agents) renders through this same function untouched. */
   var swipeCls = (rowTable === 'prospects' || rowTable === 'offmarket') ? ' arch-swipe' : '';
   var onclick = (rowTable === 'listings') ? 'openListingPage(\'' + escJs(String(id)) + '\')' : 'toggleRow(this)';
+  /* A listing row opens the listing page and never expands. Its hidden detail repeated every id on that page,
+     so the page's buttons filled the hidden copy. Still built (building it loads figures), not put in the page. */
+  var full = (det ? esc(det) : '') + topActionsHtml(rowTable, id) + recordExtras(rowTable, id);
   return '<div class="row' + swipeCls + '" data-rid="' + esc(String(id)) + '" data-atable="' + esc(rowTable) + '" onclick="' + onclick + '">' + cov
     + '<div class="r1"><span class="nm">' + esc(nm) + (hot ? ' <span class="pill hot">HOT</span>' : '') + '</span><span class="rside">' + esc(side || '') + (actions || '') + '</span></div>'
     + (sub ? '<div class="r2">' + esc(sub) + '</div>' : '')
-    + '<div class="det">' + (det ? esc(det) : '') + topActionsHtml(rowTable, id) + recordExtras(rowTable, id) + '</div>'
+    + (rowTable === 'listings' ? '' : '<div class="det">' + full + '</div>')
     + '</div>';
 }
 /* Leads grouped by neighborhood (2026-07-24) -- see the call site in renderBrowse() for the why.
