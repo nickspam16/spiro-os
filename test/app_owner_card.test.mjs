@@ -29,11 +29,11 @@ async function written(page) {
   });
 }
 
-async function run(withCard) {
+async function run(record) {
   const browser = await playwright.chromium.launch();
   try {
     const fx = fixtures();
-    fx.tables.app_config = [{ id: 1, owner_card: withCard ? card : null }];
+    fx.tables.app_config = [{ id: 1, owner_card: record }];
     const { page, log } = await openPhone(browser, stageApp(), { fx });
     const out = await written(page);
     assert.deepEqual(log.pageErrors, []);
@@ -44,7 +44,7 @@ async function run(withCard) {
 }
 
 test('owner details are read from the record', async () => {
-  const r = await run(true);
+  const r = await run(card);
   assert.match(r.sheet, /Sample Owner · Sample &amp; Co · DRE# 00000000 · 310-555-0100 · owner@example\.com/);
   assert.match(r.sheet, /Spiro · Sample &amp; Co/);
   assert.match(r.letters, /I am Sample Owner, a real estate advisor with Sample &amp; Co\./);
@@ -57,11 +57,22 @@ test('owner details are read from the record', async () => {
 });
 
 test('with no record the wording is neutral and nothing is guessed', async () => {
-  const r = await run(false);
+  const r = await run(null);
   assert.match(r.sheet, /Your name · Your brokerage</);
   assert.match(r.letters, /I am Your name, a real estate advisor with Your brokerage\./);
   assert.equal(r.sig, 'Warmly,\n\nYour name\nYour brokerage');
   assert.match(r.reminder, /\n\nBest,$/);
   assert.equal(r.client, '', 'the owner cannot be told from the client, so no name is offered');
   assert.doesNotMatch(r.plate, /DRE/);
+});
+
+test('a badly filled record does not break documents or match every signer', async () => {
+  const blanks = await run({ name: '', forward_marks: ['', ' '], signer_skip_email: [''], signer_skip_name: [null] });
+  assert.equal(blanks.mine, false, 'a blank mark does not flag every listing');
+  assert.match(blanks.sig, /Your name/);
+  const odd = await run({ name: 12345, brokerage: { a: 1 }, forward_marks: 'courtesy sam', signer_skip_email: 'x@example.org', signer_skip_name: 5 });
+  assert.match(odd.plate, /12345<\/text>/);
+  assert.doesNotMatch(odd.sheet, /object Object/);
+  assert.equal(odd.mine, true);
+  assert.equal(odd.client, 'Client Sample');
 });

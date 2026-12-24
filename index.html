@@ -5515,15 +5515,18 @@ var loadToken = 0;
 async function loadOwnerCard() {
   try {
     var r = await withTimeout(sb.from('app_config').select('owner_card').eq('id', 1), 8000, { error: { message: 'timeout' } });
-    if (r.error || !r.data) return; /* silent-ok: keep the saved copy; loadAll reports a failed connection itself */
+    if (r.error || !r.data) return null; /* silent-ok: keep the saved copy; loadAll reports a failed connection itself */
     var c = r.data[0] && r.data[0].owner_card;
-    DATA.owner_card = c ? [c] : [];
-  } catch (e) { reportError('loadOwnerCard', e, {toast:false}); }
+    return c ? [c] : [];
+  } catch (e) { reportError('loadOwnerCard', e, {toast:false}); return null; }
 }
 function ownerCard() {
   var c = (DATA.owner_card && DATA.owner_card[0]) || {};
-  return { name: c.name || 'Your name', brokerage: c.brokerage || 'Your brokerage', licence: c.licence || '', phone: c.phone || '', email: c.email || '',
-    first: c.first_name || '', intake: c.intake_email || '', skipEmail: c.signer_skip_email || [], skipName: c.signer_skip_name || [], marks: c.forward_marks || [] };
+  /* The record is hand-filled: only text is used, one value stands for a one-item list, and a blank entry is dropped (a blank would match every signer and every listing). */
+  function text(v) { return typeof v === 'string' || typeof v === 'number' ? String(v).trim() : ''; }
+  function list(v) { return [].concat(v || []).filter(function (x) { return text(x) !== ''; }).map(String); }
+  return { name: text(c.name) || 'Your name', brokerage: text(c.brokerage) || 'Your brokerage', licence: text(c.licence), phone: text(c.phone), email: text(c.email),
+    first: text(c.first_name), intake: text(c.intake_email), skipEmail: list(c.signer_skip_email), skipName: list(c.signer_skip_name), marks: list(c.forward_marks) };
 }
 function ownerFooter() {
   var o = ownerCard();
@@ -5696,8 +5699,9 @@ async function loadAll(manual) {
   /* A newer load has been issued while this one was in flight. Its results are the fresher
      truth, so this response is dropped entirely rather than partially applied — writing even
      some of these arrays would leave DATA a mix of two different points in time. */
-  await ownerRead;
+  var ownerList = await ownerRead;
   if (myToken !== loadToken) return; /* silent-ok: a newer load has taken over */
+  if (ownerList) DATA.owner_card = ownerList;   /* written here so an older load, or the saved copy landing later, cannot replace a newer read */
   var okCount = 0;
   for (var i = 0; i < res.length; i++) {
     if (!res[i].error && res[i].data) { DATA[names[i]] = res[i].data; if (names[i] !== 'properties') okCount++; } /* 'properties' is a placeholder that always succeeds, so it proves nothing */
