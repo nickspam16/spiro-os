@@ -51,3 +51,25 @@ for (const [route, go] of Object.entries(ROUTES)) {
     } finally { await ctx.close(); }
   });
 }
+
+test('what the page forms save is the listing they are on', async () => {
+  const { page, ctx, log } = await openPhone(browser, staged, { fx: fx() });
+  try {
+    await ROUTES['the Listings tab'](page); await page.waitForTimeout(250);
+    await tap(page, 'button:has-text("Schedule an open house")');
+    await page.fill(PAGE + '#oh-start-l1', '2031-01-05T13:00');
+    await page.fill(PAGE + '#oh-rem-l1', 'Made-up remark');
+    await tap(page, '#oh-l1 button:has-text("Save")');
+    await page.waitForTimeout(300);
+    await tap(page, 'button:has-text("Schedule a showing")');
+    await page.fill(PAGE + '#lsh-who-l1', 'Made-up visitor');
+    await page.fill(PAGE + '#lsh-when-l1', '2031-01-06T10:00');
+    await tap(page, '#lsh-l1 button:has-text("Save")');
+    await page.waitForTimeout(300);
+    const w = await page.evaluate(() => window.__writes.filter((x) => x.table === 'open_houses' || x.table === 'showings').map((x) => [x.table, x.op, [].concat(x.v)[0]]));
+    assert.equal(w.length, 2);
+    assert.deepEqual([w[0][0], w[0][1], w[0][2].listing_key, w[0][2].remarks], ['open_houses', 'insert', 'l1', 'Made-up remark']);
+    assert.deepEqual([w[1][0], w[1][1], w[1][2].notes, w[1][2].property_id], ['showings', 'insert', 'Made-up visitor', 'p1000000-0000-0000-0000-000000000000']);
+    assert.deepEqual(log.pageErrors, []);
+  } finally { await ctx.close(); }
+});
