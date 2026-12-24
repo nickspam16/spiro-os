@@ -5268,14 +5268,18 @@ async function insertOnce(table, row, cols, id) {
   var send = byStart || !/^[0-9a-f-]{36}$/i.test(mine.id) ? row : Object.assign({}, row, { id: mine.id });
   TRIED[sig] = mine;
   triedWrite();
-  var r = await sb.from(table).insert(send).select(cols || '*');
+  var r = await sb.from(table).insert(send).select(cols || '*'), found = null;
   if (r.error && r.error.code === '23505' && (byStart ? had : send.id)) {
     var q = sb.from(table).select(cols || '*');
     q = byStart ? q.eq('listing_key', row.listing_key).eq('start_ts', row.start_ts) : q.eq('id', send.id);
     var have = await q.limit(1);
     if (have.error) return have;
-    if (have.data && have.data.length) r = { data: have.data, error: null };
+    if (have.data && have.data.length) { r = { data: have.data, error: null }; found = have.data[0]; }
   }
+  /* A row found again may already be on screen; the caller lists it once more, so take that copy off first. */
+  if (found && cols !== 'id' && Array.isArray(DATA[table])) DATA[table] = DATA[table].filter(function (x) {
+    return byStart ? !(String(x.listing_key) === String(found.listing_key) && Date.parse(x.start_ts) === Date.parse(found.start_ts)) : String(x.id) !== String(found.id);
+  });
   triedRead();   /* another try may have answered while this one was out */
   /* Saved: forget every version tried under this id. Once a reply was lost, an error answered to a LATER try says nothing
      about that first one, so the id is kept. */

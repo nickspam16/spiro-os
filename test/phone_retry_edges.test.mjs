@@ -83,6 +83,21 @@ test('the app restarting between the lost reply and the next try still adds one'
   assert.deepEqual(r, [true, 1]);
 }));
 
+test('a row found again is listed once', () => phone(async ({ page }) => {
+  const r = await page.evaluate(async () => {
+    const show = (where) => { put('sh-prop-b1', where); put('sh-when-b1', '2031-01-05T10:00'); put('sh-note-b1', ''); return saveShowing('b1'); };
+    const listed = (where) => DATA.showings.filter((x) => x.property_ref === where).length;
+    window.__mode = 'lost'; await show('26 Example Way'); window.__mode = '';
+    await loadAll(false); await show('26 Example Way');
+    const out = [listed('26 Example Way')];
+    /* a double tap */
+    await Promise.all([show('28 Example Way'), show('28 Example Way')]);
+    out.push(listed('28 Example Way'));
+    return out;
+  });
+  assert.deepEqual(r, [1, 1]);
+}));
+
 test('200 different records get 200 ids, and the same words after a good save get a new one', () => phone(async ({ page }) => {
   const r = await page.evaluate(async () => {
     window.__ms = 0;
