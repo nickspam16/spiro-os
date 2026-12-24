@@ -5268,7 +5268,9 @@ function trying(key, before) {
   return function (saved, value) {
     if (saved && no > t.goodNo) { t.goodNo = no; t.good = value; }
     if (--t.open) return null;
-    delete TRYING[key]; return { good: t.good };
+    delete TRYING[key];
+    if (t.sent > 1) setTimeout(function () { loadAll(false); }, 0);   /* replies can cross: ask the server which one it kept */
+    return { good: t.good };
   };
 }
 function saveFailed(err, context) {
