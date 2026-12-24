@@ -1433,7 +1433,7 @@ function archSaleLineHtml(r) {
 function renderArchitectRegistry() {
   var body = document.getElementById('archreg-body'); if (!body) return;
   var rows = DATA.architect_registry || [];
-  if (!rows.length) { body.innerHTML = '<div class="empty">Registry not loaded yet — reopen this panel after the next sync.</div>'; return; }
+  if (!rows.length) { body.innerHTML = '<div class="empty">Registry not loaded yet — reopen this panel after the next update.</div>'; return; }
   var qA = ARCH_REG_FILTER.architect.trim().toLowerCase();
   var qArea = ARCH_REG_FILTER.area.trim().toLowerCase();
   var qTier = ARCH_REG_FILTER.tier;
@@ -5676,7 +5676,7 @@ async function loadAll(manual) {
       var qSummary = document.getElementById('focus-summary'); if (qSummary) qSummary.textContent = 'Locked';
       document.getElementById('queue').innerHTML = '<div class="empty">&#128274; Signed in, but data access is locked. This app only opens for the owner&rsquo;s email &mdash; make sure you signed in with your own address, then tell Claude if it still will not load.</div>';
     }
-    else if (manual) toast('Couldn’t reach the server — showing last synced data');
+    else if (manual) toast('Couldn’t reach the server — showing the last saved copy');
     return;
   }
   lastLoad = Date.now();
@@ -5870,10 +5870,10 @@ var SYS_PLAIN = {
   'caravan-route':                'The Monday caravan route',
   'selftest':                     'The system self-test',
   'daily-digest':                 'Your daily digest email',
-  'mls-reconcile':                'Listing status sync with the MLS',
+  'mls-reconcile':                'Listing status updates from the MLS',
   'registered-parties-daily':     'The per-listing registered-buyer list',
   'photo-cache-drip':             'Listing photo caching',
-  'caldav-showing-sync':          'Showings syncing from your calendar'
+  'caldav-showing-sync':          'Showings coming in from your calendar'
 };
 /* Things that mean "you could lose work or miss inventory", not "a nightly tidy-up skipped". */
 var SYS_SERIOUS = /backup|hotsheet|mls|showing|caldav|digest/i;
@@ -6366,7 +6366,7 @@ function renderSyncAge() {
   if (!lastLoad) { el.textContent = ''; return; }
   var mins = Math.floor((Date.now() - lastLoad) / 60000);
   var when = mins < 1 ? 'just now' : mins === 1 ? '1 min ago' : mins + ' min ago';
-  el.textContent = 'Synced ' + when + (lastLoadPartial ? ' · some data didn’t refresh — tap ⟳ to retry' : '');
+  el.textContent = 'Updated ' + when + (lastLoadPartial ? ' · some data didn’t refresh — tap ⟳ to retry' : '');
 }
 
 function renderStats() {
@@ -7749,7 +7749,7 @@ function omniHint() {
   var mode = document.getElementById('omni-mode');
   var q = looksLikeQuestion(t), off = offlineCount();
   var msg = '';
-  if (!t.trim()) msg = off ? (off + ' note' + (off === 1 ? '' : 's') + ' waiting to sync') : '';
+  if (!t.trim()) msg = off ? (off + ' note' + (off === 1 ? '' : 's') + ' waiting to send') : '';
   else msg = q ? 'Looks like a question — I’ll answer it' : 'I’ll file this for you';
   if (mode) mode.textContent = msg;
 }
@@ -7807,7 +7807,7 @@ async function flushOfflineCaptures() {
   /* silent-ok: if storage is unavailable the queue could never have persisted to begin with */
   try { localStorage.setItem(OFFLINE_KEY, JSON.stringify(remaining)); } catch (e) { reportError('flushOfflineCaptures', e, {toast:false}); }
   var synced = q.length - remaining.length;
-  if (synced) { renderCaptures(); omniHint(); toast(synced + ' offline note' + (synced === 1 ? '' : 's') + ' synced ✓'); }
+  if (synced) { renderCaptures(); omniHint(); toast(synced + ' offline note' + (synced === 1 ? '' : 's') + ' sent ✓'); }
 }
 function initOmni() {
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -8933,7 +8933,7 @@ function freshnessScan() {
   rows.push({ id: 'market_monitor', label: 'MLS monitor (Mon/Thu sweep)', lastAt: marketLast || null, expectedDays: 4 });
   var zfLast = (DATA.events || []).filter(function (e) { return e.event_type === 'zipform.contact'; })
     .map(function (e) { return e.ts; }).filter(Boolean).sort().pop();
-  rows.push({ id: 'zipform', label: 'zipForm contact sync', lastAt: zfLast || null, expectedDays: null });
+  rows.push({ id: 'zipform', label: 'zipForm contacts', lastAt: zfLast || null, expectedDays: null });
   return rows;
 }
 /* Structured buyer-criteria backfill (2026-07-22): the nightly listing-matcher only ever
@@ -9033,7 +9033,7 @@ function renderCoverage() {
 
   var fresh = freshnessScan();
   var staleCount = fresh.filter(function (r) { var d = daysAgo(r.lastAt); return d == null || (r.expectedDays != null && d > r.expectedDays); }).length;
-  h += secToggleHtml('cov-freshness', 'Background sync freshness' + (staleCount ? ' — ' + staleCount + ' stale' : ' — all fresh')) + secBodyOpen('cov-freshness')
+  h += secToggleHtml('cov-freshness', 'Background updates' + (staleCount ? ' — ' + staleCount + ' stale' : ' — all fresh')) + secBodyOpen('cov-freshness')
     + fresh.map(function (r) {
       var d = daysAgo(r.lastAt);
       var stale = r.expectedDays != null && d != null && d > r.expectedDays;
@@ -12448,7 +12448,7 @@ function portalPushLabel(bid, type, id) {
   var pb = portalBuyerForCrm(bid);
   if (!pb) return 'Give portal access first';
   var pl = portalListingForCrm(type, id);
-  if (!pl) return 'Not synced to portal yet';
+  if (!pl) return 'Not on the portal yet';
   if (pl.status !== 'published') return 'Publish + add to cart';
   var already = (pb.shared_listings || []).some(function (s) { return String(s.id) === String(pl.id); });
   return already ? null : 'Push to portal cart';
@@ -12993,7 +12993,7 @@ async function addToZipform(table, id) {
     /* no-cors gives an opaque response — we can't read status, so we don't claim confirmed receipt. */
     toast('Sent to zipForm — verify it landed in your address book');
     logEvent(table, String(id), 'zipform.contact', 'Sent ' + (c.firstName + ' ' + c.lastName).trim() + ' to zipForm (delivery unconfirmed)');
-  } catch (e) { toast('Could not reach zipForm sync'); }
+  } catch (e) { toast('Could not reach zipForm'); }
 }
 async function saveZipformHook() {
   var el = document.getElementById('zf-hook'); if (!el) return;
@@ -13003,7 +13003,7 @@ async function saveZipformHook() {
   if (r.error) { toast('Could not save'); return; }
   if (!DATA.app_config[0]) DATA.app_config[0] = { id: 1 };
   DATA.app_config[0].zipform_webhook_url = url || null;
-  toast(url ? 'zipForm sync connected ✓' : 'zipForm sync cleared');
+  toast(url ? 'zipForm connected ✓' : 'zipForm disconnected');
   renderPortal();
 }
 /* Pushing a contact to zipForm used to be a "→ zipForm" button on every single buyer/listing/
@@ -13035,7 +13035,7 @@ function zipformSetupHtml() {
   var url = zfHook();
   var status = url ? '<span class="pill ok">connected</span>' : '<span class="pill warn">not connected</span>';
   var h = '<div style="margin-top:16px;border-top:1px solid var(--line);padding-top:10px;">'
-    + '<div class="flabel">zipForm contact sync ' + status + '</div>'
+    + '<div class="flabel">zipForm contacts ' + status + '</div>'
     + '<div class="hint" style="margin-bottom:6px;">One-tap adds a buyer, seller, or prospect to your zipForm address book so they’re ready when you draft a contract. Paste the Zapier &ldquo;Catch Hook&rdquo; URL from the setup steps.</div>'
     + '<input type="text" id="zf-hook" placeholder="https://hooks.zapier.com/hooks/catch/..." value="' + esc(url) + '" style="width:68%;margin-right:2%;" onclick="event.stopPropagation();">'
     + '<button class="qbtn done" onclick="event.stopPropagation();saveZipformHook()">Save</button>';
@@ -15638,7 +15638,7 @@ async function renderClimateCard(force) {
 
   /* Mortgage rates -- read the latest reading per series from market_rates. fred-sync already runs
      weekly (Fridays); "Sync now" below hits it on demand for a fresher read, same $0 public feed. */
-  var ratesH = '<div class="bucket">Mortgage rates <button class="hbtn" onclick="event.stopPropagation();fredSyncNow()" title="Sync latest from FRED">&#8635; Sync now</button></div>';
+  var ratesH = '<div class="bucket">Mortgage rates <button class="hbtn" onclick="event.stopPropagation();fredSyncNow()" title="Get the latest rates">&#8635; Update now</button></div>';
   var rr = await sb.from('market_rates').select('series,rate_date,value').order('rate_date', { ascending: false }).limit(20);
   if (!rr.error && rr.data && rr.data.length) {
     var bySeries = {};
@@ -15651,10 +15651,10 @@ async function renderClimateCard(force) {
         return '<div class="qi"><div class="txt"><div class="t1">' + esc(labels[k] || k) + ': ' + esc(row.value) + '%</div><div class="t2">as of ' + esc(row.rate_date) + '</div></div></div>';
       }).join('');
     } else {
-      ratesH += '<div class="empty">No rate readings yet — tap Sync now.</div>';
+      ratesH += '<div class="empty">No rate readings yet — tap Update now.</div>';
     }
   } else {
-    ratesH += '<div class="empty">No rate readings yet — tap Sync now.</div>';
+    ratesH += '<div class="empty">No rate readings yet — tap Update now.</div>';
   }
 
   /* Flood risk -- every geocoded listing/off-market/prospect record. Prospects use extra.gps_lat/
