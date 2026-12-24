@@ -19174,6 +19174,7 @@ function updSafeToReload() {
   try {
     var a = document.activeElement, tag = a && a.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (a && a.isContentEditable)) return false;
+    if (SF_OPEN > 0 || CAP_BUSY || AI_BUSY || FLUSHING) return false; /* a save is on its way: reloading would cut it off */
     if (typeof editing !== 'undefined' && editing && editing.table) return false;
     if ((typeof memTarget !== 'undefined' && memTarget) || (typeof linkTarget !== 'undefined' && linkTarget)) return false;
     var om = document.getElementById('omni-text'); if (om && om.value.trim()) return false; /* unsent words in the box */
@@ -19265,6 +19266,36 @@ window.addEventListener('focus', function () { if (Date.now() - UPD_LAST > 60000
 setInterval(function () { if (document.visibilityState === 'visible') updTick('timer'); }, 30 * 60000);
 setTimeout(function () { updTick('start'); }, 4000);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(function (reg) { try { reg.update(); } catch (e) { /* silent-ok */ } }).catch(function () {});
+
+/* SAVES ON THEIR WAY. Only counted, so the self-update waits for them: no tap is held back or merged. */
+var SF_OPEN = 0;
+function countSaves(name) {
+  var run = window[name];
+  if (typeof run !== 'function') return;
+  window[name] = function () {
+    var out = run.apply(this, arguments);
+    if (out && typeof out.then === 'function') { SF_OPEN++; var done = function () { SF_OPEN--; }; out.then(done, done); }
+    return out;
+  };
+}
+[
+  'acceptArchitectSuggestion', 'archIgSaveDraft', 'archIgMarkPosted', 'archIgReset', 'mtApplyAi', 'mtBulkApply', 'rmOpenPlan', 'saveCalSugMatch',
+  'confirmCalendarSuggestion', 'dismissCalendarSuggestion', 'applySuggestionReschedule', 'clearSuggestionFlag', 'cancelFlaggedShowing',
+  'toggleBrokerConfirmed', 'markShown', 'acceptAddr', 'rejectAddr', 'restoreFu', 'mlsSaveKept', 'cardSave', 'movePropertyPhoto',
+  'removePropertyPhoto', 'dsApprove', 'dsMarkNotPropertyRelated', 'skipTracerfyProspect', 'pickTracerfyCandidate', 'tracerfyCandidatesSkip',
+  'saveCommissionPct', 'saveCommissionItem', 'setCommissionItemStatus', 'deleteCommissionItem', 'setDealKind', 'generateTcTasks', 'setTcTaskStatus',
+  'tcGateSubmit', 'tcLinkEnvelopeSubmit', 'generateTcDocuments', 'setTcDocStatus', 'tcWaiveSubmit', 'generateDeadlines', 'setDeadlineStatus',
+  'stageEnvelope', 'setEnvelopeStatus', 'saveShowingEdit', 'saveShowing', 'setShowingStatus', 'saveOpenHouse', 'deleteOpenHouse',
+  'saveListingShowingEdit', 'saveListingShowing', 'setListingShowingStatus', 'toggleChainChecked', 'togglePressChecked', 'toggleShareHideAddress',
+  'archiveShareLink', 'extendShareLink', 'tclDraft', 'setMatchOutcome', 'markSentToBuyer', 'logBuyerResponse', 'saveZipformHook', 'saveCriteria',
+  'applyCriteriaProposal', 'beliefWrong', 'saveAgentDeal', 'removeAgentDeal', 'addListingAgent', 'removeListingAgent', 'setClient', 'setCoopAgent',
+  'addTransactionParty', 'removeTransactionParty', 'addDealVendor', 'removeDealVendor', 'agentApplySuggest', 'previewMarkInvited', 'unlinkBuyer',
+  'confirmMatch', 'retireMemory', 'sendMarketDismiss', 'undoMarketEventReview', 'confirmFlagMarketEvent', 'confirmTrackMarketEvent',
+  'untrackMarketEvent', 'markMarketTrackOutcome', 'convertTrackedToProspect', 'triageProspect', 'runBuildable', 'permitLedgerAutoFill', 'fpSave',
+  'markMailed', 'unmarkMailed', 'markResponded', 'unmarkResponded', 'markOutcome', 'unmarkOutcome', 'contactSetEngage', 'contactClearEngage',
+  'engageSetFollowup', 'contactSetReengage', 'removeContactExternal', 'toggleVip', 'archiveDuplicate', 'archiveRecord', 'restoreArchived',
+  'phAttach', 'phPick', 'phMoreLike', 'submitHotsheetPaste', 'alertsEnable'
+].forEach(countSaves);
 </script>
 <!-- Photo and map libraries load after the app, so a slow or unreachable library host never holds the app blank. Both are optional where used. -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exifr/7.1.3/full.umd.js"></script>
