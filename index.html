@@ -6984,7 +6984,7 @@ function toggleCapText(el) {
 function renderCaptures() {
   var visible = (DATA.captures || []).filter(function (c) { return DISMISSED_CAPTURES.indexOf(String(c.id)) === -1; });
   var h = visible.slice(0, 3).map(function (c) {
-    var tag = c.status === 'new' ? '<span class="pill warn">queued</span>' : '<span class="pill ok">' + esc(c.routed_to || 'filed') + '</span>';
+    var tag = c.status === 'new' ? '<span class="pill warn">queued</span>' : '<span class="pill ok">' + esc(humanizeNote(c.routed_to) || 'filed') + '</span>';
     var text = humanizeNote(c.text); /* bug fix: this was showing raw "offmarket:<uuid> (dedupe, no new insert)" plumbing straight in the capture strip — humanizeNote() already existed to fix exactly this, it just wasn't being called here */
     var long = text.length > 80;
     var shown = long ? text.slice(0, 80) + '…' : text;
