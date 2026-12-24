@@ -41,19 +41,19 @@ test('two units in one building (#17C vs #17D, different property ids) stay two'
   await withPage(async (page) => {
     await load(page, {
       prospects: [
-        { id: 'p1', address: '1 W Century Dr #17C', property_id: 'ad27b7f4' },
-        { id: 'p2', address: '1 W Century Dr #17D', property_id: '9693b173' }],
+        { id: 'p1', address: '1 W Sample Dr #17C', property_id: 'ad27b7f4' },
+        { id: 'p2', address: '1 W Sample Dr #17D', property_id: '9693b173' }],
       esign_envelopes: [
-        { id: 'e1', source: 'docusign', envelope_id: 'E1', doc_name: 'Fully Executed 1999 Century Park E', property_id: 'ad27b7f4', completed_at: '2026-01-02' },
-        { id: 'e2', source: 'docusign', envelope_id: 'E2', doc_name: 'Fully Executed 1999 Century Park E', property_id: '9693b173', completed_at: '2026-01-03' }],
+        { id: 'e1', source: 'docusign', envelope_id: 'E1', doc_name: 'Fully Executed 1999 Sample Park E', property_id: 'ad27b7f4', completed_at: '2026-01-02' },
+        { id: 'e2', source: 'docusign', envelope_id: 'E2', doc_name: 'Fully Executed 1999 Sample Park E', property_id: '9693b173', completed_at: '2026-01-03' }],
     });
     const r = await page.evaluate(() => ({
       dups: findDuplicateGroups().length, roles: findRoleGroups().length,
       // a captured note for #17D with its own property id must not land on #17C's record
-      capByIdOther: captureMatchExisting({ table: 'prospects', payload: { address: '1 W Century Dr #17D', property_id: '9693b173' } }),
+      capByIdOther: captureMatchExisting({ table: 'prospects', payload: { address: '1 W Sample Dr #17D', property_id: '9693b173' } }),
       // text only, a unit that matches neither record: not even a candidate (the building text alone matches both)
-      capText: captureMatchExisting({ table: 'prospects', payload: { address: '1 W Century Dr #17B' } }),
-      unitDiffers: addrTextCandidate('1 W Century Dr #17C', '1 W Century Dr #17D'),
+      capText: captureMatchExisting({ table: 'prospects', payload: { address: '1 W Sample Dr #17B' } }),
+      unitDiffers: addrTextCandidate('1 W Sample Dr #17C', '1 W Sample Dr #17D'),
     }));
     assert.equal(r.dups, 0); assert.equal(r.roles, 0);
     assert.equal(r.capByIdOther && r.capByIdOther.id, 'p2', 'matched by its own id (#17D), never #17C');
@@ -61,8 +61,8 @@ test('two units in one building (#17C vs #17D, different property ids) stay two'
     assert.equal(r.unitDiffers, false);
     // two signed-doc closings with identical building text but different property ids: two deals to log, never one merged on text
     await load(page, { esign_envelopes: [
-      { id: 'e1', source: 'docusign', envelope_id: 'E1', doc_name: 'Fully Executed 1999 Century Park E', property_id: 'ad27b7f4', completed_at: '2026-01-02' },
-      { id: 'e2', source: 'docusign', envelope_id: 'E2', doc_name: 'Fully Executed 1999 Century Park E', property_id: '9693b173', completed_at: '2026-01-03' }] });
+      { id: 'e1', source: 'docusign', envelope_id: 'E1', doc_name: 'Fully Executed 1999 Sample Park E', property_id: 'ad27b7f4', completed_at: '2026-01-02' },
+      { id: 'e2', source: 'docusign', envelope_id: 'E2', doc_name: 'Fully Executed 1999 Sample Park E', property_id: '9693b173', completed_at: '2026-01-03' }] });
     const n = await page.evaluate(() => closedDealsToLog().length);
     assert.equal(n, 2, 'one deal per unit');
   });
@@ -71,20 +71,20 @@ test('two units in one building (#17C vs #17D, different property ids) stay two'
 test('a listing and a prospect with the same property id are one house, however the address is written', async () => {
   await withPage(async (page) => {
     await load(page, {
-      listings: [{ id: 'b24e05e1', address: '940 N Tigertail Rd', property_id: 'a7fe6b11' }],
-      prospects: [{ id: '30fb8fec', address: '940 North Tigertail Road, Los Angeles, CA 90049', property_id: 'a7fe6b11' }],
+      listings: [{ id: 'b24e05e1', address: '100 N Sample Rd', property_id: 'a7fe6b11' }],
+      prospects: [{ id: '30fb8fec', address: '100 North Sample Road, Los Angeles, CA 90049', property_id: 'a7fe6b11' }],
     });
     const r = await page.evaluate(() => ({
       roles: findRoleGroups().length, dups: findDuplicateGroups().length,
       sameIds: sameHouseIds(DATA.listings[0], DATA.prospects[0]),
-      cap: captureMatchExisting({ table: 'prospects', payload: { address: 'Tigertail (typed differently)', property_id: 'a7fe6b11' } }),
+      cap: captureMatchExisting({ table: 'prospects', payload: { address: 'Sample (typed differently)', property_id: 'a7fe6b11' } }),
     }));
     assert.equal(r.roles, 1); assert.equal(r.dups, 0);
     assert.equal(r.sameIds, true);
     assert.equal(r.cap && r.cap.id, '30fb8fec', 'matched by property id although the text shares nothing');
     // a signed closing doc already anchored to that property is not a new "closed deal to log"
     await load(page, {
-      transactions: [{ id: 't1', address: '940 N Tigertail Rd', property_id: 'a7fe6b11' }],
+      transactions: [{ id: 't1', address: '100 N Sample Rd', property_id: 'a7fe6b11' }],
       esign_envelopes: [{ id: 'e1', source: 'docusign', envelope_id: 'E1', doc_name: 'Fully Executed 100 Different Words Ln', property_id: 'a7fe6b11', completed_at: '2026-01-02' }] });
     assert.equal(await page.evaluate(() => closedDealsToLog().length), 0);
   });

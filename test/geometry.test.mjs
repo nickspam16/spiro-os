@@ -7,7 +7,7 @@
 //   * choosing a second panel from the menu APPENDED it a full screen below the one on screen, so
 //     the whole menu read as dead
 //   * "Track" on a market row opened its picker 887px above the button, on an 880px viewport —
-//     Nick reported it as "wont let me click track on this". It let him. He just couldn't see it.
+//     N reported it as "wont let me click track on this". It let him. He just couldn't see it.
 //
 // The existing CI reads index.html as text. It can prove the markup is well-formed and the handlers
 // are escaped; it cannot prove a person can see the thing they just summoned. This renders the real
@@ -64,7 +64,7 @@ test('the geometry gate can actually run (playwright resolvable, app present)', 
     'file exists to catch. Fix: npm i -D playwright && npx playwright install chromium');
 });
 
-const VIEWPORT = { width: 390, height: 780 };   // the phone Nick actually uses
+const VIEWPORT = { width: 390, height: 780 };   // the phone N actually uses
 
 // index.html loads <script src="supabase.js"> as a SIBLING. Rendering it from a directory without
 // that file leaves `supabase` undefined and every test here fails on boot for a reason that has
@@ -272,7 +272,7 @@ test('every home card opened as a panel lands on screen, goes home, and re-hides
   assert.equal(failures.length, 0, 'panel round-trip failures:\n' + failures.join('\n'));
 });
 
-// The morning digest links to <app>#triage-deck, and from Nick's phone that is always a COLD load:
+// The morning digest links to <app>#triage-deck, and from N's phone that is always a COLD load:
 // the hash is present before any data exists. The deep link must survive the first loadAll() and open
 // the deck once data is in (MT_DEEP_DONE / mtDeepLink at the end of a complete load). This needs a
 // SIGNED-IN session; with none the app stops at the email screen and never loads, which is exactly

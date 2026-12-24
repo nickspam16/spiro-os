@@ -192,7 +192,7 @@
   .row.open .det{display:block}
 .lptabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:0 0 8px}
 /* ---- Global hierarchy pass (2026-09-09) -------------------------------------------------------
-   Nick: "this should feel high end not cluttered… headers are the same size font as the body… audit
+   N: "this should feel high end not cluttered… headers are the same size font as the body… audit
    the rest of the OS for the same aesthetic drag." Same palette and type family; only scale and
    spacing change. Scoped to opened panels (#panel-slot) so the dashboard cards keep their compact
    form, plus a few app-wide row/label tweaks. */
@@ -284,7 +284,7 @@ details.om-passed[open]>summary .om-chev{transform:rotate(90deg)}
 .mtgrp-name{font-family:var(--serif);font-size:18px;color:var(--ink);text-decoration:none}
 .mtgrp-n{font-size:11px;color:var(--ink-dim);margin-left:8px;border:1px solid var(--line);border-radius:999px;padding:1px 7px;vertical-align:middle}
 .mtgrp .qi{padding:10px 0}
-/* Listing page typography (2026-09-09, Nick: "should feel high end, not cluttered… headers are the same
+/* Listing page typography (2026-09-09, N: "should feel high end, not cluttered… headers are the same
    size font as the body"). Scoped to the page so the rest of the app is untouched. */
 #listing-card{padding-top:18px}
 #listing-card h2{margin-bottom:14px}
@@ -653,7 +653,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
           <button class="refresh" onclick="loadAll(true)" title="Refresh">&#8635;</button>
         </div>
         <!-- More menu (2026-07-23): Data Coverage and the stats strip aren't daily-glance items —
-             Nick uses them occasionally, not every visit — so they're tucked behind this dropdown
+             N uses them occasionally, not every visit — so they're tucked behind this dropdown
              instead of sitting permanently on the launch pad. Nothing is deleted or disabled, just
              reached one tap deeper. See openMoreMenu/closeMoreMenu/menuShowCoverage/menuShowStats
              below. Agents dropped as its own destination here (2026-07-23) — every agent already
@@ -704,7 +704,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
       <span class="sub" id="today-line"></span><span class="sub" id="sync-age"></span>
     </div>
 
-    <!-- 2026-07-23 (Nick): "the function of the dropdown menu is to help me navigate off the home
+    <!-- 2026-07-23 (N): "the function of the dropdown menu is to help me navigate off the home
          page and into a subsection... deemed important enough to access readily but not keep on
          the home screen." This #home-view wrapper + #panel-view below it (see openPanel/closePanel)
          is what makes that real: a dropdown item now hides the whole home screen and shows just
@@ -737,7 +737,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
              file inputs (this one for general/walk-by capture, plus dedicated mls-file/card-file ones
              behind their own buttons) — now every photo comes through here and the photo-intake edge
              function classifies MLS screenshot vs business card vs "something else" server-side, so
-             there's nothing for Nick to pick or know in advance. See omniImages/omniRoutePhotos below. -->
+             there's nothing for N to pick or know in advance. See omniImages/omniRoutePhotos below. -->
         <input type="file" id="omni-file" accept="image/*" multiple style="display:none;" onchange="omniImages(this.files)">
       </div>
       <!-- SIMPLIFIED (2026-07-23): one box, one button. The inference model already decided file-vs-
@@ -750,7 +750,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
         <button class="primary" id="omni-go" onclick="omniGo()">Go</button>
       </div>
       <div class="hint" id="omni-mode" style="margin:8px 0 0;"></div>
-      <!-- "Save for later" is gone from the UI (per Nick: he won't use it this way) — saveCapture()/
+      <!-- "Save for later" is gone from the UI (per N: he won't use it this way) — saveCapture()/
            omniSave() stay in the code since the offline queue still calls them automatically when
            there's no connection; there's just no manual button for it anymore.
            "MLS email" / "Business card" buttons are gone too (2026-07-23) — any photo dropped into the
@@ -765,7 +765,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
       <div id="omni-recent"></div>
     </div>
 
-    <!-- 2026-07-23 (Nick): "the thing I want visible when I open the app on my phone is the
+    <!-- 2026-07-23 (N): "the thing I want visible when I open the app on my phone is the
          capture box and the records tab" — on mobile .cols stacks these two column divs top to
          bottom (the side-by-side grid only kicks in at >=1000px, see the .cols media query above),
          so whichever column comes first in the DOM is what's actually above the fold on a phone.
@@ -781,7 +781,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
       <div id="browse"></div>
     </div>
 
-    <!-- 2026-07-23 (Nick): clicking "Buyer Portal" in the "⋮" dropdown just scrolled here — this
+    <!-- 2026-07-23 (N): clicking "Buyer Portal" in the "⋮" dropdown just scrolled here — this
          card is a read-only, in-app overview (buyer identity reconciliation, unread counts, etc.,
          via portal-bridge — see fetchPortal), it was never meant to BE the live nickspiro.com site,
          but the name alone doesn't make that clear. Added an actual external link so there's a real
@@ -793,7 +793,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
       <div id="portal-body"><div class="empty">Loading&hellip;</div></div>
     </div>
 
-    <!-- Listing page (2026-09-09): Nick — "when I click on this listing card it should take me to a
+    <!-- Listing page (2026-09-09): N — "when I click on this listing card it should take me to a
          separate window for the listing; not enough functionality when it keeps collapsing." Same
          content as the inline expander (topActionsHtml + recordExtras) but in its own panel, so
          taps inside it never collapse it and re-renders keep it open. -->
@@ -805,7 +805,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
 
     <!-- Photos (2026-09-09): one place for listing photos -- what's missing, what arrived by email/Drive
          and needs attaching, per-listing gallery (hero/order/remove) and virtual staging. Backend is
-         photo-stage (JWT-gated sibling of portal-bridge); the browser never holds portal keys. Nick's
+         photo-stage (JWT-gated sibling of portal-bridge); the browser never holds portal keys. N's
          brief: "robust engine underneath, simplistic interface". -->
     <div class="card" id="house-card" style="display:none;">
       <h2 id="house-title">House</h2>
@@ -828,7 +828,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
       <div id="share-links-body" style="display:none;"></div>
     </div>
 
-    <!-- 2026-07-23 (Nick): dashboard should read as home page/deal HQ (Records skeleton + Today's
+    <!-- 2026-07-23 (N): dashboard should read as home page/deal HQ (Records skeleton + Today's
          Focus) with everything else one tap away in the dropdown — Morning Brief is a narrative
          AI summary, not core browsing, so it moved off the always-visible dashboard here and into
          the "⋮" dropdown (see menuShowBrief) like Buyer Portal/Share Links/Recent Activity. -->
@@ -845,7 +845,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
     </div>
 
     <div>
-    <!-- Collapsed by default (2026-08-02, per Nick): this used to be the first big block on the
+    <!-- Collapsed by default (2026-08-02, per N): this used to be the first big block on the
          desktop/wide layout, right beside Records, but most of what led it (automation-health
          warnings, feed noise) isn't something he can act on in the moment -- it just read as
          clutter up top. Same collapse pattern as Morning Brief / Activity / Share Links (caret +
@@ -880,7 +880,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
     <!-- Review queue (2026-07-31): read-only adoption of fn_match_review_queue. The 600+ open
          suggestions were unreadable as a flat list; this groups them by client, strongest three
          first, the rest behind a count. DELIBERATELY no dismiss/bulk controls here — dismissing
-         is Nick's judgment, made from the client's card where the full context lives. -->
+         is N's judgment, made from the client's card where the full context lives. -->
     <div class="card" id="review-queue-card" style="display:none;">
       <h2>Review queue</h2>
       <div class="hint" style="margin:-6px 0 10px;">Suggested matches, grouped by client &mdash; strongest first. Open a client to act; nothing here changes anything.</div>
@@ -888,7 +888,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
     </div>
 
     <!-- Match Triage (2026-09-04): the Review queue above was deliberately read-only ("dismissing
-         is Nick's judgment, made from the client's card") -- correct for a handful of suggestions,
+         is N's judgment, made from the client's card") -- correct for a handful of suggestions,
          but the suggested-match backlog reached 431 (selftest's own healthy threshold is 400,
          currently failing) with nowhere to act on more than one at a time. This is an ADDITIVE
          second surface, not a replacement: Review queue stays exactly as it was for a considered,
@@ -959,12 +959,12 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
 
     <!-- Architect Registry (2026-08-01, sale/tenure backfill added 2026-08-02): standing lookup of
          ~300 known-architect LA-area addresses, built from an Exa deep-research pass across 55
-         architects (legacy, standing/demolished status, prospecting sweep). Dual-purpose per Nick:
+         architects (legacy, standing/demolished status, prospecting sweep). Dual-purpose per N:
          Instagram content research AND a real prospecting/farming tool — "I type in A. Quincy Jones
          houses in Brentwood and Spiro has a record of them." Complementary to the existing
          extra.architect chain-tagging system (see chainIntroHtml/setRecordArchitect) — that system
-         is Nick's own manual tags on his CRM records; this is Spiro's own reference knowledge of
-         where the architecturally-significant addresses actually are, independent of whether Nick
+         is N's own manual tags on his CRM records; this is Spiro's own reference knowledge of
+         where the architecturally-significant addresses actually are, independent of whether N
          has a record there yet. Read-only — this table has no editor in the app; it's refreshed by
          re-running the research, not by hand-editing rows in Spiro OS. The 2026-08-02 addition is a
          one-time public-records sale-history backfill (192/306 addresses had a locatable sale;
@@ -999,7 +999,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
       <div id="archreg-body"><div class="empty">Loading&hellip;</div></div>
     </div>
 
-    <!-- Pricing Preview dashboard (2026-07-24): moved out of the per-listing detail card, per Nick
+    <!-- Pricing Preview dashboard (2026-07-24): moved out of the per-listing detail card, per N
          — off-market pricing previews to agents happen ~3x/year, not something that should sit in
          the daily listing view every time he opens a property. Same previewSuggestHtml/previewDraft/
          previewMarkInvited logic as before, just relocated behind the "..." menu with a listing
@@ -1010,7 +1010,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
       <div id="pricing-preview-body"><div class="empty">Loading&hellip;</div></div>
     </div>
 
-    <!-- Calendar suggestions (2026-07-24, per Nick): candidate showings synced read-only from his
+    <!-- Calendar suggestions (2026-07-24, per N): candidate showings synced read-only from his
          iCloud calendar via CalDAV (caldav-showing-sync edge function, Supabase Cron every 30 min —
          see calendar_suggestions table). Never auto-written into real showings; each one needs a
          one-tap confirm or dismiss here first, since matching a personal-calendar event's free text
@@ -1021,11 +1021,11 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
       <div id="calendar-suggestions-body"><div class="empty">Loading&hellip;</div></div>
     </div>
 
-    <!-- Market review queue (2026-07-24, per Nick): the Mon/Thu MLS-monitor feed (market_events)
+    <!-- Market review queue (2026-07-24, per N): the Mon/Thu MLS-monitor feed (market_events)
          used to be a flat read-only list wedged inside the generic Records panel — no way to act on
          an event, and "Market" isn't really a record type. Now its own panel: each event gets X
          (dismiss, reversible) and Flag for buyer (a lightweight "maybe, still reviewing" tag —
-         deliberately NOT the same as the matches table's buyer-card suggestions, per Nick's call
+         deliberately NOT the same as the matches table's buyer-card suggestions, per N's call
          2026-07-24: this is a Market-only queue, not a second entry point into that pipeline).
          Needs-review items group together up top so they're easy to parse in one pass; already-
          handled ones collapse below for reference/undo. -->
@@ -1052,7 +1052,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
          the quick single-shot omnibox answer. Follow-up questions carry conversation history (last
          4 exchanges) so "what about the other one" actually works; answers render clickable
          citations back to the real record they're about, via the shared renderAskAnswerHtml above.
-         Thread is session-only (not persisted) -- a deliberate simple default, reversible if Nick
+         Thread is session-only (not persisted) -- a deliberate simple default, reversible if N
          wants history saved across visits later. -->
     <div class="card" id="ask-card" style="display:none;">
       <h2>Ask Spiro <button class="hbtn" onclick="event.stopPropagation();newAskThread()" title="Start a new conversation">New</button></h2>
@@ -1065,7 +1065,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
     </div>
 
     <!-- TC Templates (Piece D, 2026-07-24): the 29-row transaction-task template library, grouped
-         by deal kind. Nick's real brokerage compliance manual is the only source of truth for which
+         by deal kind. N's real brokerage compliance manual is the only source of truth for which
          "generic — confirm" templates actually match his brokerage's policy (Phase 4 of the TC
          mini-roadmap, explicitly blocked on his own input) -- this panel doesn't guess at that, it
          just gives him a fast one-tap-per-row way to record "yes, I checked this one" once he does
@@ -1078,7 +1078,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
       <div id="tc-templates-body"><div class="empty">Loading&hellip;</div></div>
     </div>
 
-    <!-- Climate & Rates (2026-07-24, per Nick): low-priority, dropdown-only, "mostly for machine
+    <!-- Climate & Rates (2026-07-24, per N): low-priority, dropdown-only, "mostly for machine
          learning" -- two free $0 enrichment feeds surfaced in one panel rather than as portal-facing
          features. Mortgage rates: fred-sync already runs weekly (Fridays) into market_rates, this
          just reads the latest 30yr/15yr readings -- no new backend needed, just the first UI on it.
@@ -1122,7 +1122,7 @@ button.primary { font-size: 16px; letter-spacing: .02em; text-transform: none; f
        on a phone, the hardest place on the screen to reach and the easiest to miss. These five
        surface the destinations used daily; every button calls the SAME menuShow*/menuGo* function
        the dropdown calls, so there is no second navigation path to keep in sync.
-       P11: the bar is now built around RECORDS, not queues. Nick, verbatim: "It seems sloppy if I'm
+       P11: the bar is now built around RECORDS, not queues. N, verbatim: "It seems sloppy if I'm
        trying to check on a listing or a buyer that I am brought to a page where I'm passing through
        potential matches in a triage of stuff that I don't need to access at that moment." Triage
        held the #2 slot and neither Buyers nor Listings were reachable from the bar OR the menu. So:
@@ -1258,7 +1258,7 @@ document.addEventListener('click', function (e) {
   if (wrap && !wrap.contains(e.target)) closeMoreMenu();
 });
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMoreMenu(); });
-/* "Dashboard" is always the first dropdown entry (2026-07-24, per Nick) -- a guaranteed way back
+/* "Dashboard" is always the first dropdown entry (2026-07-24, per N) -- a guaranteed way back
    to the home/splash screen from wherever the dropdown itself is reachable, independent of the
    per-panel "← Back to Spiro OS" button (which lives inside #panel-view and is what this calls
    under the hood). No-ops safely if already on the dashboard. */
@@ -1268,7 +1268,7 @@ function goDashboard() {
   window.scrollTo(0, 0);
 }
 /* ===== Panel navigation (2026-07-23) =====
-   Nick's framing: "the function of the dropdown menu is to help me navigate off the home page
+   N's framing: "the function of the dropdown menu is to help me navigate off the home page
    and into a subsection... deemed important enough to access readily but not keep on the home
    screen." A scroll-to-card (what this used to do) doesn't deliver that — it's still the home
    page, just scrolled, and it read as "nothing happened" (raised specifically for Buyer Portal,
@@ -1484,14 +1484,14 @@ function renderArchitectRegistry() {
       + '</div></div>';
   }).join('') + (filtered.length > 150 ? '<div class="hint" style="margin-top:6px;">Showing first 150 of ' + filtered.length + ' — narrow your search for the rest.</div>' : '');
 }
-/* ===== Architect Registry -> Instagram pipeline (2026-08-15, per Nick's overnight mandate).
+/* ===== Architect Registry -> Instagram pipeline (2026-08-15, per N's overnight mandate).
    QUEUE/PREP TOOL ONLY -- this never posts anything itself. It drafts a caption from this row's
    property facts plus architect_ig_content (backfilled from the "Architect Image & IG Catalog"
-   research doc), lets Nick edit and copy it, and tracks idle -> queued -> posted so he has one
-   place to see what's ready. Actually posting to Instagram stays a manual, Nick-does-it-himself
+   research doc), lets N edit and copy it, and tracks idle -> queued -> posted so he has one
+   place to see what's ready. Actually posting to Instagram stays a manual, N-does-it-himself
    action from his own phone -- same "button-triggered, human sends it" rule as every outbound
    channel in this app (email, share links, pricing-preview invites). "Mark Posted" only ever
-   fires from Nick clicking it after he has actually posted; nothing here can post for him. */
+   fires from N clicking it after he has actually posted; nothing here can post for him. */
 var ARCH_IG_OPEN = {};   /* regId -> true while its draft box is expanded */
 var ARCH_IG_DRAFT = {};  /* regId -> current (possibly unsaved) draft text */
 var ARCH_IG_STATUS_LABEL = { queued: 'Queued for IG', posted: 'Posted to IG', skipped: 'Skipped' };
@@ -1579,9 +1579,9 @@ async function archIgReset(regId) {
   renderArchitectRegistry();
   toast('Reset to idle');
 }
-/* "Add to Prospects" from a registry row (2026-08-02, per Nick — registry was read-only, no way to
+/* "Add to Prospects" from a registry row (2026-08-02, per N — registry was read-only, no way to
    act on a Tier A address he wants to work). Opens the normal New Prospect form pre-filled from the
-   registry row (address, a type tag, and a notes summary of what the registry knows) so Nick reviews
+   registry row (address, a type tag, and a notes summary of what the registry knows) so N reviews
    and completes it himself rather than silently inserting a row sight-unseen — same "a human confirms
    before it lands in the CRM" shape as every other manual-add path in this app. Only shown for rows
    with no existing CRM match (archExistingCrmMatches) since a match already has an "→ open" link.
@@ -1603,10 +1603,10 @@ function archAddrNorm(s) {
   return String(s).toLowerCase().replace(/\s+\([^)]*\)\s*$/, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 /* Conservative match: same leading house number AND overlapping first street-name token.
-   Deliberately NOT a loose substring match -- "100 Delfern Dr" vs "1000 Delfern Dr" must not
+   Deliberately NOT a loose substring match -- "100 Example Dr" vs "1000 Example Dr" must not
    collide just because one string contains the other. A wrong architect suggestion is worse than
    no suggestion (same principle as the geo-backfill work), so this only returns matches it's
-   confident in; anything looser is left for Nick's own eyes in the search panel above instead. */
+   confident in; anything looser is left for N's own eyes in the search panel above instead. */
 function architectMatchesForAddress(address) {
   // silent-ok: pure client-side lookup over already-loaded data, not I/O -- "no confident match"
   // is the normal/common case (most addresses aren't in a 306-row registry), not a failure to report.
@@ -1627,7 +1627,7 @@ function architectMatchesForAddress(address) {
     return !!rFirstWord && (rFirstWord === firstWord);
   });
 }
-/* For the search panel: does Nick already have a CRM record near/at this registry address?
+/* For the search panel: does N already have a CRM record near/at this registry address?
    Cheap linear scan over the (small) already-loaded arrays -- fine at this scale, matches the
    scanning approach convergenceSignals/styleNeighbors already use elsewhere in this file. */
 function archExistingCrmMatches(regRow) {
@@ -1648,7 +1648,7 @@ function archExistingCrmMatches(regRow) {
 /* Suggestion chip shown in place of the bare "+ Set architect" button when architectMatchesForAddress
    finds a confident hit and no architect tag is set yet. One tap accepts and writes extra.architect
    via the SAME sb.from(table).update() path setListingArchitect/setRecordArchitect already use --
-   this is a suggestion the user must actively confirm, never a silent auto-write (Nick's standing
+   this is a suggestion the user must actively confirm, never a silent auto-write (N's standing
    "a wrong coordinate is worse than a missing one" rule, applied here to architect tags). */
 function archSuggestChipHtml(table, id, matches) {
   var m = matches[0];
@@ -1757,7 +1757,7 @@ function mtToggleDismissUI() { MT_DISMISS_UI = !MT_DISMISS_UI; renderMatchTriage
    pre-recommendation layer the original design called for. Batches EVERY suggested match (not just
    what's visible/selected -- the backlog is the whole point) to the ask edge fn's new "match_triage"
    mode in chunks of 60, storing a confirm/dismiss/unsure verdict + one-line reason per match in
-   MT_AI. Purely advisory: nothing touches the DB until Nick reviews the AI-filtered list and taps
+   MT_AI. Purely advisory: nothing touches the DB until N reviews the AI-filtered list and taps
    one of the "Apply AI ..." buttons, which write through the SAME RPCs as a manual bulk action. */
 var MT_AI = {};          // matchId (string) -> {action, reason, reason_code}
 var MT_AI_BUSY = false;
@@ -1941,7 +1941,7 @@ async function mtMovePick(btn, matchId, buyerId) {
 function mtSeedAi() { (DATA.matches || []).forEach(function (m) { if (m.ai_action && !MT_AI[m.id]) MT_AI[m.id] = { action: m.ai_action, reason: m.ai_reason, reason_code: m.ai_reason_code }; }); }
 var MT_SHOWN_LOGGED = {};
 function mtLogShown(ids) {
-  /* 2026-09-10: what Nick sees and doesn't act on is a (mild) signal; log once per match per session. */
+  /* 2026-09-10: what N sees and doesn't act on is a (mild) signal; log once per match per session. */
   var fresh = ids.filter(function (id) { return !MT_SHOWN_LOGGED[id]; }).slice(0, 200); if (!fresh.length) return;
   fresh.forEach(function (id) { MT_SHOWN_LOGGED[id] = 1; });
   var rows = fresh.map(function (id) { var m = null; (DATA.matches || []).forEach(function (x) { if (String(x.id) === String(id)) m = x; }); return m ? { actor: 'system', subject_type: 'buyers', subject_id: String(m.buyer_id), object_type: m.target_type, object_id: String(m.target_id), signal: 'match.shown', verdict: 'neutral', meta: { features: m.features || {}, batch: new Date().toISOString().slice(0, 10) }, source: 'app' } : null; }).filter(Boolean);
@@ -1949,7 +1949,7 @@ function mtLogShown(ids) {
 }
 /* ===== Match Triage: Deck view (P11, 2026-11-05) =====
    This is the former standalone triage page, folded in as a MODE of the card above instead of a second page with
-   a second auth model (PIN + token through the triage-api edge function). Nick opens the app from one
+   a second auth model (PIN + token through the triage-api edge function). N opens the app from one
    home-screen icon and wants everything behind it. One card at a time, five verdicts, a reason step,
    yesterday's showings strip, and the needs-criteria flag: same behaviour, same server rules.
    WHAT CHANGED UNDERNEATH. The page posted to triage-api with a device token. Here the signed-in
@@ -2701,7 +2701,7 @@ async function alertsRender() {
     var on = false;
     try { var reg = await navigator.serviceWorker.ready; on = !!(await reg.pushManager.getSubscription()) && Notification.permission === 'granted'; } catch (e) { reportError('alerts-state', e, { toast: false }); }
     if (on) msg = 'Urgent alerts are on for this phone (3 a day at most, quiet 9pm–7am).';
-    else { msg = 'Get an urgent alert only for closing deadlines, strong fits, Century units and architecturally significant houses. Three a day at most, quiet overnight.'; btn = '<button class="qbtn done" style="min-height:48px;padding:0 20px;font-weight:600;margin-top:8px;" onclick="alertsEnable()">Enable alerts</button>'; }
+    else { msg = 'Get an urgent alert only for closing deadlines, strong fits, building-watch hits and architecturally significant houses. Three a day at most, quiet overnight.'; btn = '<button class="qbtn done" style="min-height:48px;padding:0 20px;font-weight:600;margin-top:8px;" onclick="alertsEnable()">Enable alerts</button>'; }
   }
   box.innerHTML = '<div style="padding:12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel2);"><div class="hint" style="margin:0;">' + esc(msg) + '</div>' + btn + '</div>';
 }
@@ -4574,7 +4574,7 @@ function renderMatchTriage() {
   if (rows.length > visible.length) body.innerHTML += '<button class="qbtn" style="margin-top:8px;" onclick="mtShowMore()">Show ' + Math.min(80, rows.length - visible.length) + ' more (' + (rows.length - visible.length) + ' remaining)</button>';
 }
 function menuShowCalendarSuggestions() { openPanel('calendar-suggestions-card'); renderCalendarSuggestionsCard(); }
-/* Calendar suggestions review (2026-07-24) — one row per candidate showing pulled from Nick's
+/* Calendar suggestions review (2026-07-24) — one row per candidate showing pulled from N's
    iCloud calendar (calendar_suggestions table, filled by the caldav-showing-sync edge function on
    its own Supabase Cron schedule, not a Claude session). Confirm writes a REAL showings row (using
    the matched listing's property_id when there is one, else just the free-text location/title) and
@@ -4587,7 +4587,7 @@ function calSugMatchLabel(s) {
   if (s.matched_buyer_id) return 'Buyer: ' + esc(recLabel('buyers', s.matched_buyer_id) || 'Unknown buyer');
   return 'No match';
 }
-/* "Change match" inline editor (2026-07-24, per Nick) -- the sync's auto-match is sometimes just
+/* "Change match" inline editor (2026-07-24, per N) -- the sync's auto-match is sometimes just
    wrong (a loose address/name overlap picking the wrong buyer), and there's a real case it can
    never get right at all: a showing for a buyer who is deliberately NOT in the CRM (a HNW client
    kept off-system by request) that nonetheless has a real transactions row once it closes. Before
@@ -4789,7 +4789,7 @@ function menuShowPricingPreview(presetListingId) {
 function pricingPreviewSetListing(id) { PP_SELECTED_LISTING = id || null; renderPricingPreviewCard(); }
 function renderPricingPreviewCard() {
   var el = document.getElementById('pricing-preview-body'); if (!el) return;
-  /* The dropdown offered EVERY listing, including ones already Pending (2026-07-30: 220 N Cliffwood,
+  /* The dropdown offered EVERY listing, including ones already Pending (2026-07-30: 220 N Example,
      in escrow and closing in six days). Pre-marketing a deal that is already under contract is not a
      thing you can do, so those are gone. Name-only placeholders stay — they are genuinely upcoming
      listings — but they carry no price, and price fit is worth +3 of the agent ranking, so the
@@ -4870,10 +4870,10 @@ async function askThreadSend() {
 }
 /* Piece D (2026-07-24): TC Templates review panel -- see the card's own comment above for why
    this exists. Deal-kind grouping order matches TC_PHASE_ORDER's underlying data model (traditional
-   sale is the overwhelmingly common case for Nick's book, so it sorts first). */
+   sale is the overwhelmingly common case for N's book, so it sorts first). */
 var TC_DEAL_KIND_ORDER = ['traditional_sale', 'trust_sale', 'lease'];
 var TC_DEAL_KIND_LABELS = { traditional_sale: 'Traditional sale', trust_sale: 'Trust sale', lease: 'Lease' };
-/* TC Week 2 (2026-07-31): Nick's usual negotiated contingency periods, confirmed directly by him --
+/* TC Week 2 (2026-07-31): N's usual negotiated contingency periods, confirmed directly by him --
    NOT the CAR form's generic 17-day figure. These are only the pre-filled starting point on the
    Under Contract intake form; every field there is editable per deal from the executed contract. */
 var TC_CONTINGENCY_DEFAULTS = { inspection: 14, appraisal: 14, loan: 14, emd_bdays: 3, disclosure: 7 };
@@ -5068,7 +5068,7 @@ function esc(s) { return String(s == null ? '' : s).split('\\').join('&#92;').sp
 /* SECURITY (2026-07-27): esc() is for HTML TEXT and QUOTED ATTRIBUTE VALUES only. It is the WRONG
    escaper inside an on*="..." handler body, because the HTML parser entity-decodes the attribute
    BEFORE the JS is compiled -- so esc()'s &#39; becomes a real apostrophe and closes the JS string
-   early. That was both a live bug (a buyer named O'Brien broke their own Link button) and a
+   early. That was both a live bug (a buyer named O'Example broke their own Link button) and a
    script-injection path. escJs() emits \xHH hex escapes for every quote/angle/ampersand, so its
    output can never contain a raw quote to close the attribute, nor an entity that decodes into one.
    Use escJs() for values interpolated into a JS string literal inside an attribute; esc() for text. */
@@ -5143,10 +5143,10 @@ async function reportUnconfirmedWrite() {
   await loadAll(false);
 }
 
-/* CLIENT ERROR TELEMETRY (2026-07-30, D2). Until now this app could fail on Nick's phone and
+/* CLIENT ERROR TELEMETRY (2026-07-30, D2). Until now this app could fail on N's phone and
    nobody would ever know: no window.onerror, no unhandledrejection handler, and a render
    exception simply produced a blank card. The portal has had client_errors since launch; the
-   app Nick actually uses all day did not.
+   app N actually uses all day did not.
    Insert-only by RLS — the app can write here and cannot read it back. Failures to report are
    swallowed on purpose: telemetry must never be able to cause the outage it is describing. */
 var _errSeen = {}, _errCount = 0, _toastSeen = {};
@@ -5361,7 +5361,7 @@ async function signOut() {
      shared, borrowed or lost device that is a real disclosure. Clear the PII keys and hard-reload
      so DATA and the rendered DOM go with it.
      Deliberate exception: spiro_offline_captures is KEPT if it still holds unsynced captures --
-     clearing it would silently destroy work Nick typed offline that never reached Supabase. */
+     clearing it would silently destroy work N typed offline that never reached Supabase. */
   signingOut = true;
   try { await sb.auth.signOut(); } catch (e) { reportError('signOut', e, {toast:false}); /* still clear locally */ }
   try {
@@ -5403,7 +5403,7 @@ async function signOut() {
  * dropped there too. Note this does shift the posture slightly: records now sit on the device
  * between sessions, readable via devtools without the PIN. The PIN was already documented as a
  * convenience lock rather than a security boundary, so this is a difference of degree, but it is a
- * real one and worth Nick knowing rather than discovering. */
+ * real one and worth N knowing rather than discovering. */
 var BOOT_CACHE_DB = 'spiro-os', BOOT_CACHE_STORE = 'cache', BOOT_CACHE_KEY = 'DATA';
 var bootCacheStamp = 0;        /* when the hydrated snapshot was taken */
 var bootedFromCache = false;   /* true until the first successful network load of this session */
@@ -5614,7 +5614,7 @@ async function loadAll(manual) {
        comment. Small table, loaded in full. */
     sb.from('tc_template_feedback').select('*').order('created_at', { ascending: false }),
     /* MLS SOLDS, FOR COMPS (2026-07-30). Until now compsSignals() read DATA.transactions ONLY --
-       Nick's own ~32 deals -- so "Comps nearby" could only ever surface a pocket he had personally
+       N's own ~32 deals -- so "Comps nearby" could only ever surface a pocket he had personally
        transacted in. Every sold the hotsheet ingests went into market_events and was read by
        nothing. Now that the saved search reports Sold again (~22/day vs 0 for the previous 11 days)
        that gap becomes the whole story, so the solds are loaded here and merged in.
@@ -5857,7 +5857,7 @@ function renderPulse() {
    collapsed Today's Focus card, and on 2026-08-02 it was deliberately excluded from the one-line
    summary, reasoning that automation health is "not something to tap here". That reasoning is
    defensible and it cost: the off-site CRM backup failed 28 nights running (2026-10-07 -> 11-04),
-   five market feeds sat dark for three weeks behind HTTP 402s, and thecanyonline.com was
+   five market feeds sat dark for three weeks behind HTTP 402s, and a side website was
    suspended for 41 days. Every one of those was computed, rendered, and never read.
    So: some infrastructure failures ARE the most important thing on the screen precisely because
    you cannot tap them. This line names them in plain English and disappears when all is well. */
@@ -5960,7 +5960,7 @@ function reactivationSignals() {
    buyer-reactivation) run independently; this is the one place they get cross-referenced. Pure
    computed aggregation of what those chains already produce, grouped by neighborhood centroid —
    no new reasoning, no LLM, nothing speculative. When 2+ distinct chain types are live in the same
-   area at once, that's worth Nick's attention even if no single chain alone would have surfaced
+   area at once, that's worth N's attention even if no single chain alone would have surfaced
    it. Satisfies the "extract a primitive on the third real use" rule in CLAUDE.md: this is the
    third+ real signal source (architect/style tags, real escrow prices, buyer passes), not a
    speculative fourth thing bolted on ahead of evidence. */
@@ -5995,14 +5995,14 @@ function convergenceSignals() {
     var area = areaKeyOf(tx.address); if (!area) return;
     add(area, 'deals', { id: tx.id, address: tx.address, label: Number(tx.contract_price_num).toLocaleString('en-US') });
   });
-  /* Market solds folded in (2026-08-02, chain audit per Nick — "fold that in"). 'deals' used to
-     count ONLY Nick's own ~32 closed transactions, so a neighborhood buzzing with real market
+  /* Market solds folded in (2026-08-02, chain audit per N — "fold that in"). 'deals' used to
+     count ONLY N's own ~32 closed transactions, so a neighborhood buzzing with real market
      activity he wasn't personally part of never showed up as a convergence signal even though
      compsSignals() has been reading DATA.market_solds (real hotsheet solds) for this exact purpose
      since 2026-07-30. Same source, same "his vs market" honesty compsHtml already uses. Uses
      e.neighborhood directly (market_solds carries no lat/lng — see compsSignals' own note) rather
      than areaKeyOf/propPoint, which would silently drop every row Spiro's centroid map doesn't
-     recognize the area name for. Deduped against Nick's own transactions by address so a deal he
+     recognize the area name for. Deduped against N's own transactions by address so a deal he
      closed himself doesn't get counted twice — once as his, once as market. */
   /* Records, not text (row 109): a sold is "his own deal" only when its property_id is one of his transactions' property_ids.
      No id on either side = unknown, so both are counted (an address that merely reads the same never drops a row). */
@@ -6026,7 +6026,7 @@ function convergenceSignals() {
   out.sort(function (a, b) { return b.kinds.length - a.kinds.length; });
   return out;
 }
-/* 'deals' label widened from "real escrow price" (2026-08-02) -- the bucket now mixes Nick's own
+/* 'deals' label widened from "real escrow price" (2026-08-02) -- the bucket now mixes N's own
    closed transactions with MLS solds from market_solds (see convergenceSignals' comment), and both
    are genuinely closed sales, just not both his own escrows. */
 var CONVERGENCE_LABEL = { architect: 'architect tag', style: 'style tag', deals: 'closed sale', reactivation: 'buyer passed, then something changed', propensity: 'sell-propensity lead' };
@@ -6088,7 +6088,7 @@ function propensityHotPocketsHtml() {
    catches the case BEFORE that manual link happens -- 2+ prospect/offmarket records sharing a
    normalized owner name that aren't already fully linked to one shared contact. Deliberately
    labeled "possible" and never auto-merged: owner NAME alone is a real but weak signal (common
-   names collide), so this surfaces candidates for Nick to confirm, not a conclusion. Tracerfy's
+   names collide), so this surfaces candidates for N to confirm, not a conclusion. Tracerfy's
    `mailing_address` field (a stronger signal -- an owner's mailing address matching across two
    different properties is a much tighter tell than a name match) isn't persisted into `extra`
    anywhere in this app yet, so that half of the match is wired here for forward-compatibility
@@ -6264,7 +6264,7 @@ function buyersToCallRows() {
     if (!mm.bestOnMarket) reasons.push('off-market prospects only');
     var pr = (mm.best >= 8 && !hasContact ? 2 : 0) + (mm.best >= 9 ? 1 : 0);
     /* Learned priority (2026-09-10, #1): the model's brief_priority for this buyer — acceptance, act
-       rate, how fast Nick moves on them — breaks ties after readiness. Visible as a reason so it can
+       rate, how fast N moves on them — breaks ties after readiness. Visible as a reason so it can
        be corrected on the buyer page ("What Spiro believes"). */
     var lp = beliefWeight('buyers', bu.id, 'brief_priority');
     if (lp >= 0.3) reasons.push('you tend to act on this one'); else if (lp <= -0.3) reasons.push('you rarely act on this one');
@@ -6355,7 +6355,7 @@ function renderSyncAge() {
     var stamp = (sameDay ? '' : fmtDate(d.toISOString().slice(0, 10)) + ', ') + hh + ':' + mm + ampm;
     /* 2026-11-05: this said "Offline" on EVERY cold start. !lastLoad only means the first fetch
        has not returned yet, which is true for a second or two of every launch whether or not
-       there is a network — so the app's opening statement was routinely a lie, and Nick learned
+       there is a network — so the app's opening statement was routinely a lie, and N learned
        to distrust the line. Only navigator.onLine can answer "are we actually offline"; without
        it, the honest sentence is that we are showing saved data WHILE refreshing. */
     el.textContent = navigator.onLine
@@ -6466,7 +6466,7 @@ function queueItems() {
       if (tx.closing_date) items.push({ kind: 'deadline', label: 'Closing — ' + (tx.address || 'escrow'), who: tx.client_name, due: tx.closing_date, imp: imp });
     }
     /* TC setup nudge (2026-07-31): a live escrow with NO checklist and NO deadlines is a silent
-       gap — 220 N Cliffwood reached 5 days from closing with zero tracked obligations and nothing
+       gap — 220 N Example reached 5 days from closing with zero tracked obligations and nothing
        anywhere said so. High importance (not the +1000 of a legal deadline: this is setup), due
        today, and it stays until the two-tap setup on the escrow card is done. */
     if (!txIsClosed(tx) && isLiveEscrowTx(tx) && !isDocAnchorTx(tx) && (tx.escrow_open_date || tx.closing_date)) {
@@ -6533,7 +6533,7 @@ function itemHtml(it) {
       + '<button class="qbtn" onclick="fuSnooze(this,1)" data-id="' + it.id + '">1d</button>'
       + '<button class="qbtn" onclick="fuSnooze(this,3)" data-id="' + it.id + '">3d</button>';
   }
-  /* Swipe-to-complete (2026-07-24, Today's Focus queue, per Nick's call) -- only real followup
+  /* Swipe-to-complete (2026-07-24, Today's Focus queue, per N's call) -- only real followup
      rows (kind 'fu') get it; deadline/auto items have no completion action to swipe toward. */
   var swipeCls = it.kind === 'fu' ? ' fu-swipe' : '';
   var tapAttr = it.kind === 'tcsetup' ? ' style="cursor:pointer;" onclick="jumpToRecord(\'transactions\',\'' + escJs(String(it.id)) + '\')"' : '';
@@ -6568,11 +6568,11 @@ var FEED_PROBLEM_LABEL = {
   stale: 'has stopped running',
   suspicious_zero: 'ran but produced nothing'
 };
-/* Postal-address resolution (2026-07-29). Nick's listings are labelled the way he talks about them --
-   "570 Evelyn Pl", "Tigertail" -- which is correct for him and useless for geography: not one of the 11
+/* Postal-address resolution (2026-07-29). N's listings are labelled the way he talks about them --
+   "123 Example Pl", "Example Rd" -- which is correct for him and useless for geography: not one of the 11
    had a zip, so his own inventory could not be area-matched to his own buyers at all. The US Census
    Geocoder (free, no key, PUBLIC DOMAIN so it can be cached permanently) resolves them; these are the
-   proposals, and Nick picks. Accepting NEVER overwrites listings.address -- the postal form is stored
+   proposals, and N picks. Accepting NEVER overwrites listings.address -- the postal form is stored
    in extra.postal_* purely so the matcher has coordinates. His labels stay his.
    Google is deliberately not used here: its ToS forbids storing geocodes beyond 30 days, and this is a
    permanent store. That is the standing rule already recorded in the roadmap. */
@@ -6626,7 +6626,7 @@ async function rejectAddr(id) {
 /* DUPLICATE CONTACTS (2026-07-30).
    219 contacts, 219 distinct name keys -- so nothing was ever going to surface these by exact match.
    fn_duplicate_identities_open() scores candidate PAIRS and explains its reasoning; this panel just
-   renders that and lets Nick pick which record survives.
+   renders that and lets N pick which record survives.
 
    Only confidence >= 6 is shown. The 3/4/5 bands exist precisely to say "these two share an inbox or
    a surname but are probably NOT one person" (spouses, assistants, a person and their own trust), and
@@ -6665,7 +6665,7 @@ function dupContactsHtml() {
         var la = Number(d.a_links || 0), lb = Number(d.b_links || 0);
         /* The two names are near-identical by definition, so the buttons are numbered rather
            than named. An earlier attempt labelled them with a distinguishing word from each name
-           and produced "Keep Manager" for "Bruce Soll, Manager" and "Keep 1989" for a trust --
+           and produced "Keep Manager" for "Sample Person, Manager" and "Keep 1990" for a trust --
            labels that read as a different record entirely. Numbers cannot misfire, and the
            numbers are printed against the names directly above the buttons. */
         return '<div class="qi"><div class="txt">'
@@ -6679,7 +6679,7 @@ function dupContactsHtml() {
           + '</div>';
       }).join('');
 }
-/* Trust and entity names run long ("The Trust A Under The Zeitlin Trust dated July 19, 1989").
+/* Trust and entity names run long ("The Trust A Under The Sample Trust dated January 1, 1990").
    Keeps the front, which is the identifying part. */
 function clip(name) {
   var s = String(name || '').trim();
@@ -6707,7 +6707,7 @@ async function notDuplicate(aId, bId) {
   toast('Kept as separate people'); fetchDuplicateContacts();
 }
 
-/* FEED HEALTH DISPLAY (2026-08-01 fix). Nick's read on this, verbatim: "none of those items are
+/* FEED HEALTH DISPLAY (2026-08-01 fix). N's read on this, verbatim: "none of those items are
    clickable or even things i can actually fix, they seem like items you need to address" -- correct
    on both counts, and the bucket was not saying so. Two real bugs, not one:
    (1) it rendered with the exact same bucket/qi shape as the genuinely actionable buckets above it
@@ -6839,7 +6839,7 @@ function putBackFu(f) {
    toast standing in for a confirm(). Optimistic removal + put-back-on-error, same shape as
    swipeArchive() for Prospects/Leads. Undo sets status back to 'open' (mirrors restoreFu's
    graveyard-restore semantics), not back to whatever it was before (snoozed, etc.) -- an edge
-   case Nick can adjust later if a snoozed item getting swiped needs to restore to 'snoozed'
+   case N can adjust later if a snoozed item getting swiped needs to restore to 'snoozed'
    specifically rather than 'open'. */
 function swipeCompleteFu(id) {
   var f = findFu(id);
@@ -6998,13 +6998,13 @@ function renderCaptures() {
 /* Field tuple: [key, label, type, placeholder, helper]. Only the FIRST field of each
    spec is required — everything else is optional and says so in the UI. */
 var FORM_SPECS = {
-  offmarket: [['address_area','Address or area',null,'9146 St. Ives Dr — Bird Streets'],['price','Asking price',null,'3.2M','Type it any way — 3.2M, 3,200,000, "around 3 million"'],['beds','Beds',null,'3'],['baths','Baths',null,'3'],['sqft','Sqft',null,'2738'],['lot_sqft','Lot sqft',null,'6800'],['priority','How hot?',['Hot','Warm','Cold']],['source','Where you heard it',null,'agent text, TAN, dinner party…'],['list_agent','Listing agent','agentpicker',null,'Who represents it — type to search your agents or add a new name. Links to their card.'],['follow_up_date','Follow up on','date'],['buyer_links','Link buyers','buyerlinks',null,'Any of your buyers who might want this — check as many as fit. You can always add more later from the buyer’s card.'],['notes','Notes','textarea','Anything worth remembering — private, never shared externally']],
-  buyers: [['name','Client name',null,'Alex & Sam'],['contact','Email or phone',null,'name@example.com or 310-555-0100','Either or both — so you can reach them from here'],['budget_min','Budget — from',null,'2.5M','Type it any way — 2.5M, 2,500,000, 900k'],['budget_max','Budget — up to',null,'5M'],['areas','Neighborhoods',null,'Brentwood, Santa Monica'],['timeline','How soon',null,'ASAP · 3–6 months · just looking'],['must_haves','Must-haves',null,'pool, view, room for an office'],['notes','Notes','textarea','Anything worth remembering']],
-  prospects: [['address','Address',null,'123 Ocean Ave'],['type','Type',null,'Cold Prospect'],['priority','Priority',['Hot','Warm','Cold']],['owner_name','Owner name',null,'Jane Smith'],['owner_contact','Owner email or phone',null,'name@example.com or 310-555-0100'],['connection','Your connection',null,'family friend, met at an open house, referred by an agent','How you already know this owner, if you do — flagged in the list so you never cold-approach someone you actually know.'],['target_owner','Farming for (optional)',null,'Penelope Cruz','Prospecting this one because of someone ELSE nearby — a listing angle off a connection you have, or a home you could sell them directly? Name them here. Groups with search and shows on the card, separate from this row’s own owner.'],['target_reason','Why this target (optional)',null,'adjacency listing angle, potential direct buyer for them'],['follow_up_date','Follow up on','date'],['notes','Notes','textarea']],
-  listings: [['address','Address',null,'2433 28th Street #B'],['listing_type','Type',['Sale','Lease']],['status','Status',['Prep','Coming Soon','Active','Pending','Sold','Leased','Off Market']],['price','Price',null,'1.775M (or 12,500 for a lease — per month)'],['beds','Beds',null,'4'],['baths','Baths',null,'3'],['seller_name','Seller name',null,'Rachel & Alex'],['seller_contact','Seller email or phone',null,'rachel@gmail.com or 310-555-1212'],['notes','Notes','textarea']],
+  offmarket: [['address_area','Address or area',null,'123 Example St — Bird Streets'],['price','Asking price',null,'3.2M','Type it any way — 3.2M, 3,200,000, "around 3 million"'],['beds','Beds',null,'3'],['baths','Baths',null,'3'],['sqft','Sqft',null,'2738'],['lot_sqft','Lot sqft',null,'6800'],['priority','How hot?',['Hot','Warm','Cold']],['source','Where you heard it',null,'agent text, TAN, dinner party…'],['list_agent','Listing agent','agentpicker',null,'Who represents it — type to search your agents or add a new name. Links to their card.'],['follow_up_date','Follow up on','date'],['buyer_links','Link buyers','buyerlinks',null,'Any of your buyers who might want this — check as many as fit. You can always add more later from the buyer’s card.'],['notes','Notes','textarea','Anything worth remembering — private, never shared externally']],
+  buyers: [['name','Client name',null,'Sample Buyer'],['contact','Email or phone',null,'name@example.com or 310-555-0100','Either or both — so you can reach them from here'],['budget_min','Budget — from',null,'2.5M','Type it any way — 2.5M, 2,500,000, 900k'],['budget_max','Budget — up to',null,'5M'],['areas','Neighborhoods',null,'Brentwood, Santa Monica'],['timeline','How soon',null,'ASAP · 3–6 months · just looking'],['must_haves','Must-haves',null,'pool, view, room for an office'],['notes','Notes','textarea','Anything worth remembering']],
+  prospects: [['address','Address',null,'123 Example Ave'],['type','Type',null,'Cold Prospect'],['priority','Priority',['Hot','Warm','Cold']],['owner_name','Owner name',null,'Jane Smith'],['owner_contact','Owner email or phone',null,'name@example.com or 310-555-0100'],['connection','Your connection',null,'family friend, met at an open house, referred by an agent','How you already know this owner, if you do — flagged in the list so you never cold-approach someone you actually know.'],['target_owner','Farming for (optional)',null,'Sample Neighbor','Prospecting this one because of someone ELSE nearby — a listing angle off a connection you have, or a home you could sell them directly? Name them here. Groups with search and shows on the card, separate from this row’s own owner.'],['target_reason','Why this target (optional)',null,'adjacency listing angle, potential direct buyer for them'],['follow_up_date','Follow up on','date'],['notes','Notes','textarea']],
+  listings: [['address','Address',null,'123 Example St #B'],['listing_type','Type',['Sale','Lease']],['status','Status',['Prep','Coming Soon','Active','Pending','Sold','Leased','Off Market']],['price','Price',null,'1.775M (or 12,500 for a lease — per month)'],['beds','Beds',null,'4'],['baths','Baths',null,'3'],['seller_name','Seller name',null,'Sample Seller'],['seller_contact','Seller email or phone',null,'name@example.com or 310-555-0100'],['notes','Notes','textarea']],
   transactions: [['address','Address'],['status','Status'],['contract_price','Contract price',null,'2.9M'],['contingency_date','Contingency date','date'],['closing_date','Closing date','date'],['notes','Notes','textarea']],
-  followups: [['action_text','What needs doing?',null,'Call Bianca about St. Ives photos'],['record_label','About which client / property? (optional)',null,'9146 St. Ives'],['due_date','Due date','date'],['urgency','How urgent?',['now','soon','later']]],
-  agents: [['name','Agent name',null,'Jordan Lee'],['brokerage','Brokerage',null,'Brokerage name…'],['email','Email',null,'name@example.com'],['phone','Phone',null,'310-555-0100'],['areas','Neighborhoods they work',null,'Bird Streets, Bel Air, Malibu'],['price_min','Their buyers — from',null,'5M','Type it any way — 5M, 5,000,000'],['price_max','Their buyers — up to',null,'40M'],['buyer_notes','Who their buyers are',null,'entertainment, intl, tech'],['relationship','Relationship / trust',null,'close · solid · new · careful'],['notes','Notes','textarea','Anything worth remembering']]
+  followups: [['action_text','What needs doing?',null,'Call Sample Buyer about Example St photos'],['record_label','About which client / property? (optional)',null,'123 Example St'],['due_date','Due date','date'],['urgency','How urgent?',['now','soon','later']]],
+  agents: [['name','Agent name',null,'Sample Agent'],['brokerage','Brokerage',null,'Brokerage name…'],['email','Email',null,'name@example.com'],['phone','Phone',null,'310-555-0100'],['areas','Neighborhoods they work',null,'Bird Streets, Bel Air, Malibu'],['price_min','Their buyers — from',null,'5M','Type it any way — 5M, 5,000,000'],['price_max','Their buyers — up to',null,'40M'],['buyer_notes','Who their buyers are',null,'entertainment, intl, tech'],['relationship','Relationship / trust',null,'close · solid · new · careful'],['notes','Notes','textarea','Anything worth remembering']]
 };
 var NEW_ALLOWED = { buyers: 1, offmarket: 1, listings: 1, prospects: 1, followups: 1, agents: 1 };
 var TITLES = { offmarket: 'Lead', buyers: 'Buyer', prospects: 'Prospect', listings: 'Listing', transactions: 'Escrow', followups: 'To-do', agents: 'Agent' };
@@ -7041,7 +7041,7 @@ function numFrom(s) {
   var suf = m[2] || '';
   if (suf === 'k' || suf === 'thousand') return n * 1000;
   if (suf) return n * 1000000;
-  /* No suffix: luxury shorthand tuned to Nick's real band (~$700k–$40M), so a bare number
+  /* No suffix: luxury shorthand tuned to N's real band (~$700k–$40M), so a bare number
      is read the way he'd say it out loud. "3" -> $3M, "40" -> $40M, "800" -> $800k, "2.5" -> $2.5M.
      An explicit comma or a 6+ digit number is taken as exact dollars (e.g. 1,000,000 / 700000).
      The live "= $X" preview under the field always shows the result before saving. */
@@ -7180,7 +7180,7 @@ function showFormErr(msg, focusKey) {
     el.addEventListener('input', clear);
   }
 }
-/* Postgres speaks to itself, not to Nick. "new row violates row-level security policy" is not a
+/* Postgres speaks to itself, not to N. "new row violates row-level security policy" is not a
    sentence anyone can act on mid-showing. Translate the failures we can recognise and keep the
    raw text for the ones we cannot — an unrecognised error shown verbatim is still better than a
    friendly lie about what went wrong. */
@@ -7255,7 +7255,7 @@ function openEdit(table, id) {
   showForm(table, row);
 }
 /* Dirty-state guard (scenario 2): compares every field against the value the form opened with,
-   so a fat-fingered Cancel mid-edit can't silently throw away Nick's typing. */
+   so a fat-fingered Cancel mid-edit can't silently throw away N's typing. */
 function formDirty() {
   if (!editing || !editing.table || !FORM_SPECS[editing.table]) return false;
   var spec = FORM_SPECS[editing.table];
@@ -7328,7 +7328,7 @@ async function saveForm() {
   if (!ed.row) await linkSpines(ed.table, r.data[0].id, vals); /* self-link new record to its person + parcel */
   /* Engage promote (2026-07-23): a new Buyer/Prospect that started life as "promote from Engage"
      auto-clears that contact's Engage tag, so they don't sit tagged AND show up as a real pipeline
-     record at the same time — per Nick's scoping call. Only fires for the exact new-record save
+     record at the same time — per N's scoping call. Only fires for the exact new-record save
      the promote button triggered (PROMOTING_ENGAGE_ID is cleared here either way). */
   if (!ed.row && PROMOTING_ENGAGE_ID && (ed.table === 'buyers' || ed.table === 'prospects')) {
     var promotedContactId = PROMOTING_ENGAGE_ID;
@@ -7352,7 +7352,7 @@ async function saveForm() {
   toast(saved + ' ✓');
 }
 /* When a listing is saved as Pending and no escrow is linked to it yet, offer to open the escrow
-   (linked via source_listing_id) so the deal becomes a real transaction — then Nick assigns the
+   (linked via source_listing_id) so the deal becomes a real transaction — then N assigns the
    other-side agent on it. Prompt, not silent; reversible (archivable); no client email. This is the
    listing→escrow "canonization" the app did not actually have wired (only some records were linked). */
 async function maybeOpenEscrowOnPending(listingId, status, address) {
@@ -7480,7 +7480,7 @@ function captureMatchExisting(p) {
   }
   /* Records, not text (row 109): a captured payload rarely carries a property_id. Where it does, ids decide (equal = match,
      different = never a match). Where it does not, address text only PROPOSES a candidate, with a unit mismatch (#17C vs #17D)
-     rejected; every caller shows it as a "possible match" and asks Nick, nothing is merged on text alone. */
+     rejected; every caller shows it as a "possible match" and asks N, nothing is merged on text alone. */
   function capSame(x, xAddr, pAddr) {
     var byId = sameHouseIds(pl, x);
     if (byId !== null) return byId;
@@ -7504,7 +7504,7 @@ function captureNoteText(p) { var pl = p.payload || {}; return (p.label || 'Capt
 /* #15: a NEW lead that arrives WITH a street address may be the same property as an existing lead
    that came in address-withheld (agent + price/details known, but no house number — common with TAN
    pocket listings). Match on the listing agent (required) plus price OR beds+sqft, so a later
-   "here's the address" capture ENRICHES the withheld lead instead of duplicating it. Nick confirms
+   "here's the address" capture ENRICHES the withheld lead instead of duplicating it. N confirms
    before the merge (aiApply). Returns a match tagged kind:'withheld_fill', or null. */
 function matchWithheldLead(p) {
   var pl = p.payload || {};
@@ -7546,7 +7546,7 @@ function aiReclassify(i, newType) {
   renderProposals();
 }
 /* #108: the capture model sometimes echoes a raw record key (e.g. "offmarket:<uuid> (already in
-   Spiro OS — dedupe, no new insert)") into its note. Never surface plumbing to Nick — swap any
+   Spiro OS — dedupe, no new insert)") into its note. Never surface plumbing to N — swap any
    table:id for the record's plain label and strip the internal phrasing. */
 function humanizeNote(t) {
   t = String(t || '');
@@ -7589,7 +7589,7 @@ async function aiCapture() {
   note.textContent = 'Thinking…'; omniBusy(true, 'Thinking…');
   var r = await withTimeout(sb.functions.invoke('ask', { body: { mode: 'capture', text: text } }), 20000, { error: { message: 'timed out — check your connection' } });
   if (r.error) { AI_BUSY = false; omniBusy(false); queueOffline(text); el.value = ''; omniGrow(el); omniHint(); return; } /* transport failure -> keep it on-device */
-  /* 2026-07-23: this used to tell Nick to click "Save for later" on a server-side error — that
+  /* 2026-07-23: this used to tell N to click "Save for later" on a server-side error — that
      button was removed in the omnibox simplification pass. Now it does what the other two failure
      paths above already do (offline / timeout): queue it on-device automatically so nothing is
      lost, instead of pointing at a control that no longer exists. */
@@ -7680,7 +7680,7 @@ async function aiApply(i) {
         if (upM.error) { p.pending = false; p.error = upM.error.message; renderProposals(); return; }
         p.done = 'added to existing'; logEvent(mx.table, mx.id, 'capture.deduped', 'Logged to existing ' + mx.label + ' (skipped duplicate)'); renderProposals(); toast('Added to ' + mx.label + ' ✓'); loadAll(false); return;
       }
-      p._forceNew = true; /* Nick chose to create a distinct record */
+      p._forceNew = true; /* N chose to create a distinct record */
     }
   }
   var r = await sb.from(p.table).insert(p.payload).select('id');
@@ -7858,7 +7858,7 @@ async function mapboxGeocodeCall(body) { return await edgeJson(MAPBOX_GEOCODE_FN
    only. Persisted coordinates go Census first (free, permanent, no cost risk) and only fall to
    Mapbox (the mapbox-geocode function, itself cache-permanent + MONTHLY_CALL_CAP-guarded) when
    Census has no TIGER/Line match -- most LA-area residential addresses hit Census, so this keeps
-   real Mapbox spend low per Nick's cost concern. Google/revgeo is intentionally NEVER used here --
+   real Mapbox spend low per N's cost concern. Google/revgeo is intentionally NEVER used here --
    it's display-only and uncached, wrong for anything written to a row. Returns {lat,lng,formatted,source}
    or null if no provider could resolve it (caller should just leave the neighborhood-centroid fallback in place). */
 async function geocodeForPersist(address) {
@@ -8040,7 +8040,7 @@ async function omniRoutePhotos(files) {
 }
 var SCRAPE_BUSY = false, CAPTURE_IMAGES = [], CAPTURE_ROLES = [], CAPTURE_SEL = [], CAPTURE_URLS = [], CAPTURE_SCRAPED = [];
 /* Send 1-4 images to the capture model (vision) and render the same lead proposals as a typed note.
-   Images are held (CAPTURE_IMAGES) so Nick can optionally keep them as property photos (Block D). */
+   Images are held (CAPTURE_IMAGES) so N can optionally keep them as property photos (Block D). */
 async function omniScrape(files) {
   if (SCRAPE_BUSY) return;
   files = files.slice(0, 4); /* cap matches the edge-side slice(0,4) */
@@ -8125,7 +8125,7 @@ async function mlsSaveKept() {
   toast('Saved ' + saved + ' listing' + (saved !== 1 ? 's' : '') + ' + matched to buyers ✓');
 }
 /* ---------- #6 Business-card auto-scan: snap a card → read it → file the agent or vendor ----------
-   The model classifies agent vs vendor; Nick can flip that before saving. Agents land in `agents`
+   The model classifies agent vs vendor; N can flip that before saving. Agents land in `agents`
    (brokerage + contact in extra); vendors land in `contacts` (kind='vendor', email/phone columns +
    company/role/website in extra). Reuses resolveOrCreateAgent / resolveOrCreateVendor so nobody
    duplicates.
@@ -8289,7 +8289,7 @@ function propertyPhotosSection(propertyId) {
   if (!propertyId) return '';
   var gid = 'pgal-' + propertyId;
   var n = propertyPhotoRows(propertyId).length;
-  /* 2026-07-23: the "Add photos" trigger moved up to topActionsHtml, right next to Edit — Nick
+  /* 2026-07-23: the "Add photos" trigger moved up to topActionsHtml, right next to Edit — N
      flagged this card as too crowded, and having an upload button buried mid-card while ANOTHER
      one lived at the very top made it worse. This section is now gallery-display only; if there's
      nothing uploaded yet it renders nothing at all (no dead "no photos" placeholder mid-card).
@@ -8298,8 +8298,8 @@ function propertyPhotosSection(propertyId) {
      right after an upload completes, to drop the new thumbnails in without a full card re-render.
      For a record's FIRST-EVER photo (n was 0 at the time the card drew), the container had never
      existed in the DOM — the upload succeeded (row written, toast shown) but had nowhere to render,
-     so the photos were only visible after fully closing and reopening the card. (Reported by Nick:
-     added 7 photos to the "2961 Angus" lead, saw none of them — confirmed via the DB that all 7
+     so the photos were only visible after fully closing and reopening the card. (Reported by N:
+     added 7 photos to the "200 Example" lead, saw none of them — confirmed via the DB that all 7
      rows existed correctly; this was a display bug, not data loss.) Fix: always emit the container,
      just empty/unlabeled at n=0, so there's always somewhere for the first upload to land. */
   if (!n) return '<div id="' + gid + '"></div>';
@@ -8322,7 +8322,7 @@ function topActionsHtml(table, id) {
     photoBtn = '<input type="file" id="' + fid + '" accept="image/*" multiple style="display:none;" onchange="event.stopPropagation();pickPropertyPhotos(\'' + pid + '\',\'' + gid + '\',this)">'
       + '<button class="qbtn" onclick="event.stopPropagation();document.getElementById(\'' + fid + '\').click()">Add photos</button>';
   }
-  /* Archive button (2026-08-15, per Nick -- "idk how to delete a buyer"). He was right: buyers
+  /* Archive button (2026-08-15, per N -- "idk how to delete a buyer"). He was right: buyers
      aren't in the swipe-to-archive tables (that's prospects/offmarket only) and the duplicate-banner
      archive button only ever shows up when an address collision is detected, so there was genuinely
      no path to it. Starts with buyers since that's the reported gap; same archived=true convention
@@ -8341,7 +8341,7 @@ function topActionsHtml(table, id) {
 }
 
 /* ---------- Capture router (Block D): optionally keep dropped images as property photos ---------- */
-/* After an image drop is scraped (Block B), Nick can ALSO keep those images as photos on a property
+/* After an image drop is scraped (Block B), N can ALSO keep those images as photos on a property
    (the "both" case for a JPG flyer, or a photos-only drop). Never automatic — data screenshots
    (e.g. a Rebingy grab) are not photos worth storing, so keeping is always a deliberate tap. */
 function captureCandidates(q) {
@@ -8362,7 +8362,7 @@ function captureCandidates(q) {
   return out.slice(0, 8);
 }
 /* Hold the dropped originals plus the per-image photo/data tags from the model. Real photos
-   (and floor/permit plans) are pre-selected; data screenshots are pre-skipped. Nick can toggle. */
+   (and floor/permit plans) are pre-selected; data screenshots are pre-skipped. N can toggle. */
 function captureHoldImages(files, roles) {
   captureClearImages();
   CAPTURE_IMAGES = files || [];
@@ -8429,7 +8429,7 @@ function captureDiscardPhotos() { captureClearImages(); var ph = document.getEle
 
 /* ===== DocuSign extract engine (Block 4, overnight 2026-07-21 — BUILD ONLY, runs at the joint sweep).
    Parses the messy titles of envelopes that never anchored, proposes a property + reconstructed deal,
-   and lets Nick bulk-approve. Nothing auto-writes: every anchor is a button press. Deterministic-first
+   and lets N bulk-approve. Nothing auto-writes: every anchor is a button press. Deterministic-first
    (handles underscores / camelCase / doc-prefixes); low-confidence rows fall to a review pile for the
    attended LLM-assisted pass. ===== */
 /* Normalize a DocuSign title into a best-guess street address, or null. */
@@ -8444,7 +8444,7 @@ function dsExtractAddress(docName) {
      "Create 625 ts + file" property buttons in the review queue for generic template paperwork). */
   s = s.replace(/[-_]ts\d+/gi, ' ');
   s = s.replace(/[_|#]+/g, ' ');
-  /* split camelCase and letter/digit runs: "3657AltaMesa" -> "3657 Alta Mesa" */
+  /* split camelCase and letter/digit runs: "1234SampleMesa" -> "1234 Sample Mesa" */
   s = s.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/([A-Za-z])(\d)/g, '$1 $2').replace(/(\d)([A-Za-z])/g, '$1 $2');
   s = s.replace(/\s+/g, ' ').trim();
   var m = s.match(/\b(\d{2,6})\s+([A-Za-z][A-Za-z.]*(?:\s+[A-Za-z][A-Za-z.]*){0,3})/);
@@ -8567,19 +8567,19 @@ function dsReviewHtml() {
 
 /* ===== Review hub, panels 2-4 (2026-07-23): Tracerfy readiness + leads/farms waiting on triage —
    generalizes the same scan-and-surface pattern as the DocuSign engine above to the prospects
-   pipeline, per Nick's ask ("do we need a separate engine to sort intuitively" — no, this one,
+   pipeline, per N's ask ("do we need a separate engine to sort intuitively" — no, this one,
    extended). Tracerfy can only be reached from a live Claude session (same wall as DocuSign: the
    static PWA holds no API key), so this panel's job stops at producing a vetted, deduped batch —
    "missing exactly what Tracerfy would provide" (owner_name + owner_contact), not just "missing
-   something" — with a clickable checkbox selection (Nick's explicit "for now, a clickable yes/no"),
-   then hands that batch to Nick to paste to Claude. A real schema (skiptrace_status column, an
+   something" — with a clickable checkbox selection (N's explicit "for now, a clickable yes/no"),
+   then hands that batch to N to paste to Claude. A real schema (skiptrace_status column, an
    automated send path via the dormant tracerfy_skiptrace edge-function adapter) is future work,
    not this pass. ===== */
 function tracerfyReadinessScan() {
   var out = { missing: [], nameOnly: [] };
   (DATA.prospects || []).forEach(function (p) {
     if (p.archived) return;
-    if (p.extra && p.extra.tracerfy_skip) return; /* Nick already ruled this one out — don't keep resurfacing it */
+    if (p.extra && p.extra.tracerfy_skip) return; /* N already ruled this one out — don't keep resurfacing it */
     var hasName = p.owner_name && String(p.owner_name).trim();
     var hasContact = p.owner_contact && String(p.owner_contact).trim();
     if (hasName && hasContact) return; /* Tracerfy has nothing left to add for this one */
@@ -8590,7 +8590,7 @@ function tracerfyReadinessScan() {
 /* Persistent skip (2026-07-23): "sort through the data" needs a way to actually rule an item out,
    not just leave a checkbox unchecked (which resets on reload and tells the system nothing). This
    writes to prospects.extra — no migration needed, jsonb already exists — and the scan above excludes
-   it going forward, so a decision Nick makes here sticks instead of resurfacing every session. */
+   it going forward, so a decision N makes here sticks instead of resurfacing every session. */
 async function skipTracerfyProspect(id) {
   var p = null; (DATA.prospects || []).forEach(function (x) { if (String(x.id) === String(id)) p = x; });
   if (!p) return;
@@ -8603,7 +8603,7 @@ async function skipTracerfyProspect(id) {
   toast('Skipped — won’t resurface here');
 }
 /* Priority ranking (2026-07-23): "ease of use" fixed the list length, but a flat 54-row list is
-   still just a dump unless it's ordered by what actually matters — Nick's "value add to the model
+   still just a dump unless it's ordered by what actually matters — N's "value add to the model
    and achieving our ultimate goal" ask. priority (Hot/Warm/Cold) is a real, already-populated field
    that reflects conversion likelihood, so every triage list below sorts by it instead of insertion
    order. Unrecognized/missing priority sorts last, not first — never assume urgency that isn't there. */
@@ -8651,7 +8651,7 @@ function copyTracerfyBatch() {
   var batch = selIds.length ? all.filter(function (p) { return tracerfyBatch[String(p.id)]; }) : shown;
   /* NO ADDRESS, NO LOOKUP (2026-07-30). This used to emit the literal string "no address on file"
      as a batch line for any prospect without one. Tracerfy is looked up BY address, so that line
-     either burns a credit on nothing or is quietly dropped by whoever runs it — and either way Nick
+     either burns a credit on nothing or is quietly dropped by whoever runs it — and either way N
      believes he covered N when he covered fewer. Costed in real money, one step removed: nothing
      here spends anything, but the text produced here is what gets pasted into a session that does.
      Un-lookupable rows are held back and counted out loud rather than padded in. */
@@ -8675,7 +8675,7 @@ function copyTracerfyBatch() {
    tracerfyReadinessScan() above only tracks the contact-info half of that value -- a prospect who
    already has a name+phone on file gets excluded from that batch even though it might still be
    worth a credit purely for the sell-propensity score. This is the OTHER funnel: the two-stage
-   filter Nick and I agreed on before any batch propensity spend -- free signals already sitting in
+   filter N and I agreed on before any batch propensity spend -- free signals already sitting in
    the CRM (probate, absentee, walk-found, underbuilt) narrow the pool BEFORE a paid Tracerfy hit,
    instead of running lookups blind across all ~190 remaining "pursue" prospects. A prospect with
    ZERO free signals doesn't make this batch at all -- that's the actual cost control, not a UI
@@ -8995,7 +8995,7 @@ function renderCoverage() {
   if (!gapCount) h += '<div class="hint" style="margin-top:8px;">No coverage gaps. Nice.</div>';
 
   /* 2026-07-23 restructure: this card had grown into one flat scroll — DocuSign (up to 36 rows) and
-     Tracerfy (up to 54) dumped inline, unconditionally, on top of everything else. Nick's own feedback:
+     Tracerfy (up to 54) dumped inline, unconditionally, on top of everything else. N's own feedback:
      "big list, no apparent way to parse any of it." Every panel below is now its own collapsed-by-default
      toggle (same secToggleHtml/secBodyOpen pattern the record cards already use for "N suggested matches")
      — the always-visible line is just a count, so this card reads as a menu, not a dump. */
@@ -9050,7 +9050,7 @@ function renderCoverage() {
 /* Full per-record history (2026-07-31): the events ledger was write-heavy and read-thin — ~115
    event types written, five shown. This reads the WHOLE ledger for one record on demand (never in
    render(); one fetch per open, day-grouped). Includes what bridge-sync writes hourly from the
-   portal — a lead's card now shows who viewed and inquired, not just what Nick typed. */
+   portal — a lead's card now shows who viewed and inquired, not just what N typed. */
 var HIST_OPEN = {};
 async function loadFullHistory(table, sid) {
   var el = document.getElementById('hist-' + table + '-' + sid); if (!el) return;
@@ -9116,11 +9116,11 @@ function escrowFollowups(sid, address) {
     return lab.indexOf(addr) !== -1 || addr.indexOf(lab) !== -1;
   });
 }
-/* TC Week 3 sub-deliverable 2 (inbound email routing), phase 1 of 3 -- 2026-08-01, per Nick's
+/* TC Week 3 sub-deliverable 2 (inbound email routing), phase 1 of 3 -- 2026-08-01, per N's
    explicit choice of the "explicit tag convention" matching strategy over address/roster-email
    matching. Derived deterministically from the transaction id (no new column, no migration): the
    same 8 hex chars are trivially recomputable server-side later by whatever parses inbound mail,
-   so the tag never drifts from what's on screen. Phase 2 is Nick asking escrow/lender/title to
+   so the tag never drifts from what's on screen. Phase 2 is N asking escrow/lender/title to
    use it going forward -- nothing to route on until real tagged replies exist. Phase 3 (the actual
    inbound parser -> followups rows with record_type='transactions') is intentionally NOT built yet:
    building it before any tagged email exists would be untestable. */
@@ -9236,7 +9236,7 @@ function escrowExtras(sid) {
    Gap #3 from the original 4-gaps list. transactions.commission_pct already existed in the schema
    but had zero UI and was null on every real row (verified live) -- this doesn't assume or backfill
    any commission figure, it's a plain editable field plus a new transaction_commission_items table
-   for tracking who gets paid what once Nick enters his real numbers. Gross commission is clearly
+   for tracking who gets paid what once N enters his real numbers. Gross commission is clearly
    labeled as a CALCULATION (price × pct), never presented as a fact pulled from anywhere. */
 function tcCommissionHtml(tx) {
   var sid = String(tx.id);
@@ -9708,7 +9708,7 @@ function ucCancel(sid) { var b = document.getElementById('uc-' + sid); if (b) b.
 /* TC Week 2 (2026-07-31): this used to only ask for acceptance + COE and silently apply the CAR
    form's generic 17/17/17/3/7 day-counts every time -- meaning a deal negotiated with different
    contingency periods just got the wrong deadlines with no way to say so. Now every day-count is
-   entered (pre-filled with Nick's usual practice, TC_CONTINGENCY_DEFAULTS) and read straight off
+   entered (pre-filled with N's usual practice, TC_CONTINGENCY_DEFAULTS) and read straight off
    the executed contract; generateDeadlines() below persists exactly what was entered so the
    deadlines' own `source` stops claiming 'ca_rpa_defaults' when it wasn't. */
 function underContractForm(sid) {
@@ -9718,7 +9718,7 @@ function underContractForm(sid) {
   var prior = (tx && tx.extra && tx.extra.rpa_terms) || null;
   /* Regenerating (prior already set) pre-fills what was actually entered last time, not the
      generic defaults again -- re-opening this form to fix one date shouldn't silently reset
-     every other negotiated period back to Nick's usual practice. */
+     every other negotiated period back to N's usual practice. */
   var d = prior || TC_CONTINGENCY_DEFAULTS;
   var accVal = (prior && prior.acceptance) || (tx && tx.escrow_open_date) || todayIso();
   var coeVal = (prior && prior.coe) || (tx && tx.closing_date) || '';
@@ -9869,7 +9869,7 @@ function whenShort(iso) {
    never checked whether the event is in the PAST, despite the name suggesting otherwise. So one tap
    on an old suggestion filed a showing dated then, and scheduleShowingFollowup() dutifully created a
    follow-up due the day after — arriving in Today's Focus already years overdue, on top of a
-   backlog Nick is deliberately not clearing. The consequence is spelled out in the prompt, because
+   backlog N is deliberately not clearing. The consequence is spelled out in the prompt, because
    "are you sure" without a reason is just a speed bump. */
 function confirmStaleEvent(iso) {
   if (!iso) return true;
@@ -9957,7 +9957,7 @@ function buyerShowingsHtml(buyerId) {
 }
 /* Edit an existing showing's time/property/notes (2026-07-24) — the create flow (showingForm/
    saveShowing) always existed, but there was no way to fix a wrong or TBD time after the fact
-   short of cancelling and re-creating. Caught from a real case: a listing showed "Ali Jack — Fri
+   short of cancelling and re-creating. Caught from a real case: a listing showed "Sample Buyer — Fri
    7/24 (time TBD)" with no edit path even though the actual time (10am) was known. */
 function editShowingForm(id) {
   var s = showingById(id); if (!s) return;
@@ -10067,7 +10067,7 @@ async function deleteOpenHouse(listingKey, startTs) {
 /* Showings on the listing side (2026-07-23): the showings table + booking UI already existed
    (buyerShowingsHtml/showingForm/saveShowing), but v5.89.0 dropped its only render spot (the buyer
    card) with nothing replacing it — flagged at the time as "Schedule a showing has no UI entry
-   point anywhere." Nick hit that gap directly asking to note a real upcoming showing on a listing
+   point anywhere." N hit that gap directly asking to note a real upcoming showing on a listing
    card, with nowhere to put it. Reuses the same showings table (property_id/property_ref, buyer_id
    optional) rather than a new one — a showing here just has no buyer_id since not every attendee
    is a tracked buyer record; who's coming lives in notes, same as open-house remarks already do. */
@@ -10149,7 +10149,7 @@ async function setListingShowingStatus(id, status) {
   toast(status === 'done' ? 'Marked shown' : 'Cancelled');
 }
 
-/* Multi-role client relationships (2026-07-22): Nick flagged that a client can be a buyer here,
+/* Multi-role client relationships (2026-07-22): N flagged that a client can be a buyer here,
    a seller there, AND show up on a third deal he isn't even repping — and the buyer card gave no
    hint of any of that. personRoles() already computes every role a contact plays (built for the
    People tab), it just never surfaced on the individual buyer/listing/prospect/transaction card
@@ -10184,7 +10184,7 @@ function recordExtras(table, id) {
     }
     h += buyerOffMarketHtml(sid);
     h += buyerPortalHtml(sid) + anchorChainHtml(sid);
-    more += buyerCriteriaHtml(sid); /* Showings + Timeline deliberately dropped from the buyer card per Nick's call — not useful there; sharing now lives in the Share Links panel */
+    more += buyerCriteriaHtml(sid); /* Showings + Timeline deliberately dropped from the buyer card per N's call — not useful there; sharing now lives in the Share Links panel */
   }
   if (table === 'offmarket') {
     h += listAgentHtml(sid) + leadBuyersHtml(sid) + offmarketChainHtml(sid);
@@ -10204,7 +10204,7 @@ function recordExtras(table, id) {
     h += agentContactFlagHtml(sid) + agentDealsHtml(sid);
     more += agentSuggestHtml(sid) + agentSignalsHtml(sid) + agentAreasHtml(sid) + agentLeadsHtml(sid) + agentSharesHtml(sid) + agentIgFeaturesHtml(sid);
   }
-  if (table === 'transactions') { h += escrowExtras(sid) + pressMentionsHtml('transactions', sid) + transactionChainHtml(sid) + permitLedgerPanel('transactions', sid); more += dealVendorsHtml(sid); } /* #6: vendors on the deal; chain tag added 2026-07-24 so closed off-book deals (e.g. Cromwell) can still surface as style/architect neighbors; Permit Ledger added 2026-08-18 (due diligence during escrow) */
+  if (table === 'transactions') { h += escrowExtras(sid) + pressMentionsHtml('transactions', sid) + transactionChainHtml(sid) + permitLedgerPanel('transactions', sid); more += dealVendorsHtml(sid); } /* #6: vendors on the deal; chain tag added 2026-07-24 so closed off-book deals (e.g. Sample Ave) can still surface as style/architect neighbors; Permit Ledger added 2026-08-18 (due diligence during escrow) */
   if (table === 'offmarket' || table === 'listings') h += portalStatusHtml(table, sid) + portalPhotosHtml(table, sid);
   if (table === 'listings') {
     var selfTx = (DATA.transactions || []).filter(function (t) { return String(t.source_listing_id) === String(sid); })[0];
@@ -10267,7 +10267,7 @@ function recordExtras(table, id) {
     more += '<div class="flabel" style="margin-top:10px;">Timeline</div>' + evs.map(evLine).join('')
       + '<div id="hist-' + table + '-' + esc(sid) + '"></div>'
       + '<a class="hint" href="javascript:void(0)" onclick="event.stopPropagation();loadFullHistory(\'' + table + '\',\'' + escJs(sid) + '\')">Full history &rarr;</a>';
-  } /* dropped from buyer card per Nick's call — not useful there */
+  } /* dropped from buyer card per N's call — not useful there */
   if (more) {
     var moreId = 'more-' + table + '-' + sid;
     h += secToggleHtml(moreId, 'More') + secBodyOpen(moreId) + more + '</div>';
@@ -10284,7 +10284,7 @@ function recordExtras(table, id) {
    simple Spiro-hosted landing page. Buyer pages never include the buyer's name or contact info. */
 var SHARE_FN = 'https://mtnkkeftmcfxeygkbkja.supabase.co/functions/v1/share'; // raw edge function — still what actually serves every share page under the hood
 /* 2026-07-23: nickspiro.com/s/:slug now rewrites (Netlify _redirects, on the nickspiro-portal
-   repo) straight through to SHARE_FN — confirmed live and byte-identical by Nick. Every new share
+   repo) straight through to SHARE_FN — confirmed live and byte-identical by N. Every new share
    link generates against the clean domain from here on; existing already-sent Supabase-URL links
    keep working too (same edge function, just reached the long way — nothing to migrate). */
 var SHARE_BASE = 'https://nickspiro.com/s/';
@@ -10309,7 +10309,7 @@ function copyShareLink(url) {
 function shareLinkResultHtml(slug) {
   var url = shareUrl(slug);
   /* "Preview" (2026-07-23) opens the exact page an agent/buyer would land on, in a new tab, one
-     tap. This is the "Nick Test" ask from the phone-use backlog item — instead of a separate
+     tap. This is the "N Test" ask from the phone-use backlog item — instead of a separate
      test account/recipient to pick, every link (fresh or already-sent) gets a direct QA-open
      right next to Copy, so you can eyeball what went out (or is about to) before/after sending. */
   return '<div style="margin-top:8px;" onclick="event.stopPropagation();">'
@@ -10320,7 +10320,7 @@ function shareLinkResultHtml(slug) {
 
 /* -- share SETTINGS for an off-market listing (2026-07-23: no longer where you actually send a
    link from — that moved to the centralized "Share Links" panel, reached via the "⋮" dropdown,
-   since a recipient-picker + generate buttons on every single card was the crowding Nick flagged).
+   since a recipient-picker + generate buttons on every single card was the crowding N flagged).
    This stays on the card because it's per-listing metadata you set rarely, not an action you take
    each time you share: what shows on the public page if/when this listing IS shared. Your `notes`
    field never reaches an outside agent — it's private working notes. Only extra.share_blurb, an
@@ -10347,7 +10347,7 @@ function editMarketingUrl(sid) {
   sb.from('offmarket').update({ extra: o.extra }).eq('id', sid).then(function () { toast('Marketing link saved ✓'); renderBrowse(); });
 }
 /* Same idea as the off-market marketing_url above, extended to on-market Listings (2026-07-23,
-   Nick's brainstorm dump ask: "save a URL of the listing that the marketing team may of made").
+   N's brainstorm dump ask: "save a URL of the listing that the marketing team may of made").
    Same extra.marketing_url convention, own edit function since it writes to a different table. */
 function listingMarketingUrlHtml(sid) {
   var l = recOf('listings', sid); if (!l) return '';
@@ -10372,7 +10372,7 @@ function editListingMarketingUrl(sid) {
    no-new-migration convention as marketing_url/share_blurb above — no new table, no new column.
    A listing enters Prep by being set to status='Prep' (added to the Status dropdown); the
    checklist auto-seeds a standard template the first time it's opened with no tasks yet, so
-   Nick edits/removes from a real starting point instead of an empty list. Every task with a due
+   N edits/removes from a real starting point instead of an empty list. Every task with a due
    date gets a one-click "+Calendar" link (same gcalUrl pattern as showings/open houses) AND
    automatically appears on the subscribed Google Calendar feed via ics-feed v6 (see edge fn —
    read-only, polls prep_tasks the same way it already polls transaction_deadlines). */
@@ -10457,7 +10457,7 @@ function listingPrepChecklistHtml(sid) {
    convention as prep_tasks/marketing_url). A listing with an architect set and not yet
    chain-checked surfaces in the "Needs you" pulse bar the moment it's signed (the listing row
    exists) — Spiro OS can't run the actual web research itself (static PWA, no LLM/search of its
-   own), so this only auto-FLAGS the need; a Claude session or Nick still does the research and
+   own), so this only auto-FLAGS the need; a Claude session or N still does the research and
    taps "Chain checked" when done. See CLAUDE.md "Prospecting chains" for the full workflow. */
 function listingsNeedingChainCheck() {
   return (DATA.listings || []).filter(function (l) { return l.extra && l.extra.architect && !l.extra.chain_checked; });
@@ -10472,7 +10472,7 @@ function setListingArchitect(sid) {
   if (!l.extra.architect) l.extra.chain_checked = false; /* clearing the architect un-flags any check */
   sb.from('listings').update({ extra: l.extra, updated_at: nowStamp() }).eq('id', sid).then(function () { toast('Saved ✓'); renderBrowse(); });
 }
-/* Generic architect tag for tables other than listings (2026-07-24, per Nick — offmarket leads
+/* Generic architect tag for tables other than listings (2026-07-24, per N — offmarket leads
    should carry the tag too, not just be matched against ones set elsewhere). No chain_checked/
    pulse-flag semantics here — that auto-flag is specifically tied to a SIGNED listing (see
    listingsNeedingChainCheck); an offmarket lead's architect tag just feeds the matching engine
@@ -10530,11 +10530,11 @@ function prospectChainHtml(pid) {
 /* Transaction chain (2026-07-24, gap fix): closed deals had NO chain UI at all and were excluded
    from every chain-matching scan (styleNeighbors/buildingNeighbors/convergenceSignals all only
    looked at listings/prospects/offmarket). Sold listings stay in DATA.listings so they were
-   already covered there -- but a deal like 4961 Cromwell Ave, which is filed ONLY as a
+   already covered there -- but a deal like 100 Sample Ave, which is filed ONLY as a
    transactions row (buyer intentionally not in the CRM, no listing/offmarket record exists), had
    no way to be tagged for future chain-prospecting even though the PROPERTY's architecture is not
    sensitive, only the buyer's identity is. Tagging the transaction's style/architect lets a future
-   Chislehurst-style match surface without touching the private buyer info on that same row. */
+   Placeholder-style match surface without touching the private buyer info on that same row. */
 function transactionChainHtml(tid) {
   var t = recOf('transactions', tid); if (!t) return '';
   var architect = t.extra && t.extra.architect;
@@ -10552,8 +10552,8 @@ function toggleChainChecked(sid) {
   l.extra.chain_checked = !l.extra.chain_checked;
   sb.from('listings').update({ extra: l.extra, updated_at: nowStamp() }).eq('id', sid).then(function () { renderBrowse(); });
 }
-/* Style/era chain (2026-07-24, per Nick — Cromwell/Chislehurst case): architect identity is too
-   narrow a key on its own. 4961 Cromwell (Marshall P. Wilkinson) and 2258 Chislehurst (different
+/* Style/era chain (2026-07-24, per N — Sample/Placeholder case): architect identity is too
+   narrow a key on its own. 100 Sample Ave (one named architect) and 200 Placeholder Dr (different
    architect, same Tudor-ish style, next door) are both real chain candidates even though they
    don't share an architect. `extra.style` is a free-text tag usable on listings AND prospects;
    styleNeighbors finds other tagged records that share a style AND resolve to the same
@@ -10561,9 +10561,9 @@ function toggleChainChecked(sid) {
    for everything else it resolves to a NEIGHBORHOOD centroid, not an exact parcel, so this can
    say "same style, same neighborhood," not "literally next door." Real block-level adjacency
    would need the regrid_parcels geocode adapter (already wired in enrich_v8) run on both records
-   for true lat/lng. Cromwell itself is intentionally NOT filed in Spiro OS (off-market, ultra-
-   private buyers, Nick will not use it to market his services) — style tagging works fine without
-   it existing as a record; Chislehurst just carries the tag on its own. */
+   for true lat/lng. Sample Ave itself is intentionally NOT filed in Spiro OS (off-market, ultra-
+   private buyers, N will not use it to market his services) — style tagging works fine without
+   it existing as a record; Placeholder Dr just carries the tag on its own. */
 function setRecordStyle(table, id) {
   var r = recOf(table, id); if (!r) return;
   var cur = (r.extra && r.extra.style) || '';
@@ -10573,14 +10573,14 @@ function setRecordStyle(table, id) {
   r.extra.style = v.trim() || null;
   sb.from(table).update({ extra: r.extra, updated_at: nowStamp() }).eq('id', id).then(function () { toast('Saved ✓'); renderBrowse(); });
 }
-/* Style FAMILIES (2026-07-24, per Nick — Cromwell is Mansard, Chislehurst is Tudor Revival, but
+/* Style FAMILIES (2026-07-24, per N — one house is Mansard, its neighbor is Tudor Revival, but
    buyers for either aren't searching by exact taxonomy; they're after "good bones, old house,
    character" vs. "clean-lined mid-century" vs. new construction, etc. Store the EXACT style as
    entered (that stays the source of truth, shown first) but widen MATCHING to also catch same-
    family records, not just same-label ones. Keyword buckets below are a starting curation from
    real architectural vocabulary, not exhaustive — add keywords as new styles get tagged and don't
    fit. A record can match a neighbor two ways: exact style (tightest — labeled "same style") or
-   same family only (broader — labeled "same family: X" so Nick can see it's a looser match, not
+   same family only (broader — labeled "same family: X" so N can see it's a looser match, not
    pretend precision the tag doesn't have). */
 var STYLE_FAMILIES = {
   'Period / old-world character': ['tudor', 'mansard', 'second empire', 'french normandy', 'normandy', 'provincial', 'storybook', 'chateau', 'chateauesque', 'english cottage', 'cottage', 'colonial revival', 'georgian', 'jacobethan'],
@@ -10618,9 +10618,9 @@ function styleChainHtml(table, id) {
 }
 
 /* ===== Building/complex chain (2026-07-24) ===== No new schema — `extra.building` is a free-text
-   tag (e.g. "Sun Tech Townhomes") usable on listings/prospects/offmarket, same convention as
-   architect/style. A listing in a tagged building (esp. a landmarked one, like 2433 28th St's
-   Sun Tech Townhomes) makes every OTHER unit's owner a natural prospect — small pool, real
+   tag (e.g. "Sample Townhomes") usable on listings/prospects/offmarket, same convention as
+   architect/style. A listing in a tagged building (esp. a landmarked one, like a sample building's
+   Sample Townhomes) makes every OTHER unit's owner a natural prospect — small pool, real
    icebreaker ("I have the listing in your building"). Matched by exact building-name text only,
    no distance check needed (same building name is already as specific a signal as this app has —
    tighter than any centroid-based proximity check could add). */
@@ -10647,7 +10647,7 @@ function buildingChainHtml(table, id) {
   h += '<div class="qi" style="cursor:pointer;" onclick="event.stopPropagation();setRecordBuilding(\'' + escJs(table) + '\',\'' + escJs(id) + '\')"><div class="txt"><div class="t1">' + esc(building) + '</div><div class="t2">tap to edit</div></div></div>';
   return h;
 }
-/* ===== Combined chain match list (2026-07-27, Nick-requested consolidation) =====
+/* ===== Combined chain match list (2026-07-27, N-requested consolidation) =====
    Replaces the three separate neighbor scanners (architect had none before this -- it was only
    ever surfaced at the area level via convergenceSignals, never as a per-record list; style used
    styleNeighbors; building used buildingNeighbors) with one core scan producing ONE ranked,
@@ -10657,7 +10657,7 @@ function buildingChainHtml(table, id) {
    buyer-to-property) and comps/press (not a matching chain at all) are deliberately NOT folded in
    here -- both are a different kind of thing, per the scope doc's own reasoning; folding them in
    would misrepresent what's actually being matched.
-   MATCH RULES, decided with Nick (2026-07-27) before writing this:
+   MATCH RULES, decided with N (2026-07-27) before writing this:
    - architect: EXACT match only, no distance check -- a specific architect's body of work across
      the whole city is treated as a meaningful signal regardless of how far apart two tagged
      records are (same rule as building, chosen explicitly over style's 2km radius).
@@ -10672,7 +10672,7 @@ function chainMatches(table, id) {
   var building = r.extra && r.extra.building;
   if (!architect && !style && !building) return [];
   var styleFamily = style ? styleFamilyOf(style) : null;
-  /* Precision fix (2026-08-02, chain audit per Nick): this used to call propPoint({address:...}),
+  /* Precision fix (2026-08-02, chain audit per N): this used to call propPoint({address:...}),
      a bare object stripped of everything else on the record -- so even for listings/offmarket rows
      that DO carry a real geocode (extra.lat/extra.lng, written at save time by
      geocodeRecordInBackground), propPoint never got the chance to use it and silently fell back to
@@ -10680,7 +10680,7 @@ function chainMatches(table, id) {
      lat/lng-first logic (see propPoint's definition) actually take effect.
      Follow-up (2026-08-02, later same day): propPoint() now also falls back to the linked
      properties.lat/lng spine via property_id (same join cmaResolveSubject() uses for CMA) before
-     giving up to the centroid -- discovered while validating fn_build_comps that 8 of Nick's own
+     giving up to the centroid -- discovered while validating fn_build_comps that 8 of N's own
      listings carry a confirmed geocode only as extra.postal_lat (a USPS/Census-verified value that
      backfills properties.lat, per fn_geo_spine_drift -- verified 0 rows drifting) with no
      extra.lat of their own, so the "real geocode when the record has one" comment above undersold
@@ -10719,9 +10719,9 @@ function chainMatches(table, id) {
       }
     });
   });
-  /* Architect Registry cross-reference (2026-08-02, chain audit per Nick — "make sure all the
+  /* Architect Registry cross-reference (2026-08-02, chain audit per N — "make sure all the
      chains incorporate all the data we have access to now"). Everything above only ever compares
-     Nick's OWN tagged CRM records against each other, so an architect tag with no second CRM
+     N's OWN tagged CRM records against each other, so an architect tag with no second CRM
      record sharing it always came back empty even when the 306-address Architect Registry already
      knows of other work by the same architect. Registry rows with NO existing CRM match
      (archExistingCrmMatches — same check the registry panel itself uses) are added here as a
@@ -10775,15 +10775,15 @@ function chainMatchListHtml(table, id) {
   return h;
 }
 
-/* ===== Adjacency-buyer chain (2026-07-24, per Nick) ===== Some HNW buyers want ANY property
-   contiguous with a specific parcel they already own — for privacy, not floor plan (2620 Benedict;
-   same instinct behind Cromwell). `extra.anchor_address` on a buyer records that standing interest;
+/* ===== Adjacency-buyer chain (2026-07-24, per N) ===== Some HNW buyers want ANY property
+   contiguous with a specific parcel they already own — for privacy, not floor plan (100 Example Canyon;
+   same instinct behind Sample Ave). `extra.anchor_address` on a buyer records that standing interest;
    anchorCandidates finds nearby prospects/listings/offmarket. SHIPPED APPROXIMATE, on purpose, per
-   Nick (2026-07-24) — but corrected 2026-07-24 before ship: the first draft matched via propPoint
+   N (2026-07-24) — but corrected 2026-07-24 before ship: the first draft matched via propPoint
    neighborhood-centroid distance, which is WRONG for this chain (verified against real data before
-   shipping, not shipped blind): most street addresses (e.g. "2620 Benedict Canyon Dr") don't match
-   any area_centroids/area_aliases name at all (Benedict, Cromwell aren't registered neighborhoods),
-   so propPoint returns null and the chain would silently find nothing for Nick's own example. Worse,
+   shipping, not shipped blind): most street addresses (e.g. "100 Example Canyon Dr") don't match
+   any area_centroids/area_aliases name at all (Example Canyon, Sample Ave aren't registered neighborhoods),
+   so propPoint returns null and the chain would silently find nothing for N's own example. Worse,
    when an address DOES match a centroid, propPoint collapses it to the neighborhood's single lat/lng
    point, so every other property in that same (often huge) named area would read as "0m away" —
    false adjacency, not real proximity. Fixed to match on same-street-name + nearby house number
@@ -10814,12 +10814,12 @@ function anchorCandidates(bid) {
   var aParts = streetParts(b.extra.anchor_address);
   var pp = propPoint({ address: b.extra.anchor_address }); /* may be null — only used as a secondary signal */
   var out = [];
-  /* 2026-07-24, per Nick: include transactions here too — matching is address-only (street+number
+  /* 2026-07-24, per N: include transactions here too — matching is address-only (street+number
      or lat/lng), same as every other table in this loop. The result objects below only ever carry
      {table, id, address, numDelta, distance_km, matchType} — no client_name/contact/buyer fields
-     are read or copied out of the transaction row, so a private off-book deal (e.g. Cromwell) can
+     are read or copied out of the transaction row, so a private off-book deal (e.g. Sample Ave) can
      surface as "something nearby" without leaking who was on it. Opening the actual record via
-     jumpToRecord still shows Nick the full transaction (as it should — he's the one using this),
+     jumpToRecord still shows N the full transaction (as it should — he's the one using this),
      this just controls what the CHAIN MATCH itself exposes. */
   ['listings', 'prospects', 'offmarket', 'transactions'].forEach(function (t) {
     (DATA[t] || []).forEach(function (o) {
@@ -10891,7 +10891,7 @@ function listingChainHtml(sid) {
    architect chain: once a listing is a real deal (Pending or Sold — an active listing hasn't
    "happened" yet) and hasn't been press-checked, it surfaces in "Who to call" as a research
    follow-up. Spiro OS can't run the actual press search itself (static PWA, no search of its own)
-   — this only auto-FLAGS the need; a Claude session or Nick does the lookup and taps
+   — this only auto-FLAGS the need; a Claude session or N does the lookup and taps
    "Mark press-checked" when done, same division of labor as the architect chain. */
 function listingsNeedingPressCheck() {
   return (DATA.listings || []).filter(function (l) { return (l.status === 'Pending' || l.status === 'Sold') && !(l.extra && l.extra.press_checked); });
@@ -10938,12 +10938,12 @@ function pressMentionsHtml(table, id) {
    No new schema. Every escrow (Pending or Sold — real contract prices, not asking prices) near a
    given address is reusable pricing evidence for the next CMA/pitch in that pocket. Distance via
    the existing centroid/haversine machinery (propPoint/haversineKm), same "same neighborhood"
-   radius convention as areaProximity. Scoped by Nick 2026-07-24: Pending only counts if a real
+   radius convention as areaProximity. Scoped by N 2026-07-24: Pending only counts if a real
    contract_price is on file — an asking price alone is not a comp, so a Pending escrow missing
    contract_price_num prompts to enter it rather than silently using the list price. */
 /* COMPS-ONLY POSITION LOOKUP (2026-07-30). propPoint() resolves an address by scanning it for a
    known area name, so it only works when the neighborhood is literally written in the string.
-   Almost none of Nick's records are: "220 N Cliffwood" contains no area token, so propPoint returns
+   Almost none of N's records are: "220 N Example" contains no area token, so propPoint returns
    null and the comps card rendered NOTHING — silently, with no error, for most records. That is why
    this panel felt dead long before the sold feed broke.
    Meanwhile 213 of 273 properties already carry rooftop lat/lng from the geocoding backfill, unused
@@ -10970,11 +10970,11 @@ function compsSpineIndex() {
 }
 /* RESOLVE BY STABLE KEY, NOT BY STRING (2026-07-30, second pass — the first one shipped broken).
    compsPoint() originally matched the subject into the geocoded spine by normalised address text.
-   Driven against Nick's REAL records an hour after shipping, it returned a position for ZERO of his
+   Driven against N's REAL records an hour after shipping, it returned a position for ZERO of his
    listings, so "Comps nearby" was still empty everywhere — the exact bug I had just claimed to fix.
    Two reasons, both string-matching failures: the property's address_key does not always normalise
    to the same text as the listing's address field, and the centroid fallback needs an area NAME
-   inside the address ("2433 28th Street #B" has none).
+   inside the address ("123 Example St #B" has none).
    Every listing/prospect/lead already carries property_id. Resolving through that is an ID join, not
    a spelling contest, and it is what the spine is FOR. Text matching stays as a fallback for records
    that were never linked to a property. */
@@ -11017,7 +11017,7 @@ function compsSignals(rec, excludeTxId) {
       status: tx.status, closing_date: tx.closing_date, distance_km: d, needs_price: !tx.contract_price_num
     });
   });
-  /* MLS SOLDS (2026-07-30). Everything above reads DATA.transactions -- Nick's own deals -- which
+  /* MLS SOLDS (2026-07-30). Everything above reads DATA.transactions -- N's own deals -- which
      meant "Comps nearby" was blank in any pocket he had never personally transacted in, i.e. most
      of them. The hotsheet has been ingesting real closed sales into market_events the whole time
      and NOTHING read them. Merged in here as a second source, clearly labelled, never blended:
@@ -11067,7 +11067,7 @@ function compsHtml(rec, excludeTxId) {
   var comps = compsSignals(rec, excludeTxId); if (!comps.length) return '';
   var mine = comps.filter(function (c) { return c.source !== 'mls'; }).length;
   var mls = comps.length - mine;
-  /* Say where the numbers come from in the header rather than making Nick infer it per row. If a
+  /* Say where the numbers come from in the header rather than making N infer it per row. If a
      pocket has 9 MLS solds and none of his own, that is worth knowing before he quotes any of it
      in a pitch -- his own contract prices he can vouch for personally; MLS solds he cannot. */
   var srcNote = [mine ? mine + ' of your deals' : '', mls ? mls + ' MLS sold' + (mls === 1 ? '' : 's') : ''].filter(Boolean).join(' + ');
@@ -11096,7 +11096,7 @@ function compsHtml(rec, excludeTxId) {
 /* ===== CMA engine (2026-08-01, geo added same day) =====
    Standalone comps_sets/comps_members-backed CMA, wired to the one-time 90-day listings_live
    backfill (3,705 rows, prompt_registry 'listings-live-seed-v1'/'comps-without-mls'). Deliberately
-   NOT the same code path as compsHtml() above -- that card is Nick's-own-deals + hotsheet-solds,
+   NOT the same code path as compsHtml() above -- that card is N's-own-deals + hotsheet-solds,
    already live, left alone. This is the separate, heavier "Run CMA" report: a value range with
    confidence, built server-side by fn_build_comps() (SECURITY DEFINER, owner-only).
    GEO IS NOW REAL for ~96% of listings_live (Census Bureau geocoder + TomTom fallback for the
@@ -11116,7 +11116,7 @@ function cmaResolveSubject(rec) {
   if (prop && prop.neighborhood) {
     neighborhood = prop.neighborhood;
   } else if (prop && prop.city) {
-    /* properties.neighborhood is unpopulated for every one of Nick's own listings (geocoding
+    /* properties.neighborhood is unpopulated for every one of N's own listings (geocoding
        backfill only ever wrote lat/lng/city/zip) -- try the city name directly first, since for
        this luxury-farm area set city and neighborhood are usually the same string ("Beverly Hills",
        "Santa Monica", "Malibu"). Only fall back to nearest-centroid-by-distance below, because that
@@ -11191,7 +11191,7 @@ function cmaHtml(sid) {
    Featuring another agent's listing on the Instagram account (with required credit, per the NAR
    Article 12 compliance pillar) is a relationship deposit — worth a durable record on the agent's
    own card, same jsonb-extra convention as everything else here. Log only, no reciprocity
-   nudge (Nick's call, 2026-07-24) — keeps it simple; revisit if it turns out to need a prompt. */
+   nudge (N's call, 2026-07-24) — keeps it simple; revisit if it turns out to need a prompt. */
 function agentIgFeatures(aid) {
   var a = recOf('agents', aid);
   return (a && a.extra && Array.isArray(a.extra.ig_features)) ? a.extra.ig_features : [];
@@ -11232,7 +11232,7 @@ function toggleShareHideAddress(sid) {
 }
 /* ===== Centralized "New Share" flow (2026-07-23) =====
    Replaces the old per-card recipient-picker + generate buttons (on every offmarket/buyer row)
-   AND the old "Build a share list" select-mode over the offmarket tab. Nick's ask: one place,
+   AND the old "Build a share list" select-mode over the offmarket tab. N's ask: one place,
    reached from the "⋮" dropdown's Share Links panel — pick who it's for, then what you're
    sharing (a buyer's criteria vs. properties), then (for properties) filter by My Listings vs.
    Off Market, then pick the item(s) and generate. Cards themselves keep only their own share
@@ -11425,7 +11425,7 @@ function newShareItemsStepHtml() {
 /* Per-link budget disclosure (2026-07-30). Sits on the link, not in settings, because the right
    answer genuinely varies: a co-op partner hunting off-market should probably see the real range;
    an agent on the other side of a deal should not learn what your buyer will actually pay.
-   Default stays the exact range, so nothing changes unless Nick chooses it. */
+   Default stays the exact range, so nothing changes unless N chooses it. */
 var BUDGET_DISPLAY_OPTS = [
   ['full', 'Exact range', 'e.g. $4,000,000 – $8,000,000'],
   ['rounded', 'Rounded', 'e.g. $4M – $8M'],
@@ -11500,7 +11500,7 @@ async function newShareGenerate() {
 /* -- Share Links dashboard: every link ever generated, its open count, and a one-tap revoke.
    Closes the loop on the whole trackable-link feature — until now the app could CREATE links
    and the edge function logged every open to share_link_views, but nothing surfaced that data
-   or let Nick kill a link (wrong recipient, stale deal, phone lost). Revoking just flips
+   or let N kill a link (wrong recipient, stale deal, phone lost). Revoking just flips
    share_links.archived — the `share` edge function checks that flag and 404s a revoked slug,
    so the old URL stops working immediately without deleting the click history. */
 function shareLinkLabel(l) {
@@ -11811,11 +11811,11 @@ var PH_STYLE_LABELS = { 'auto': 'Let Spiro choose', 'arnold': 'Arnold', 'pawson'
 var PH_STYLE_HINT = { 'auto': 'picks a designer from the architecture', 'arnold': 'warm tactile LA modern', 'pawson': 'monastic, light, near-empty', 'moser': 'organic Mediterranean', 'clements': 'soft modern, vintage soul', 'meyers': 'relaxed coastal classic', 'uniacke': 'quiet English luxury', 'sikes': 'classic American, blue & white' };
 function menuShowPhotos() { openPanel('photos-card'); if (PHOTOS) renderPhotos(); else fetchPhotos(false); }
 /* THE CANYON LINE content panel (2026-09-10). One house, two views: a hero house is a post AND a prospect.
-   fn_hero_search ranks by Nick's ask; tclDraft() calls fn_hero_post which creates/links the prospect (tier
+   fn_hero_search ranks by N's ask; tclDraft() calls fn_hero_post which creates/links the prospect (tier
    featured), drafts the owner note (never sent by the system), opens the featured-agent follow-up on
    'posted', and writes the tll.post signal. Nothing here touches Instagram. */
 /* HOUSE PAGE (2026-09-10): one place every address opens. fn_house_memory + fn_house_timeline over the
-   property spine — what Nick sold/listed here, buyers who wanted it, market history, the hero row and
+   property spine — what N sold/listed here, buyers who wanted it, market history, the hero row and
    Canyon Line posts, the prospect, and the full timeline. Any address in the app should route here.
    v5.259.0 (packet house_parcel): with switch house_parcel ON the page opens by the house RECORD (id) and adds a Parcel
    section (county facts, ready-to-show from fn_house_parcel). OFF = openHousePageLegacy, the page exactly as before. */
@@ -12111,7 +12111,7 @@ function phPollStop() { if (PH_POLL) { clearTimeout(PH_POLL); PH_POLL = null; } 
    background where the platform can kill it. phDrive keeps calling render_next until the job has all
    its variants, updating the panel after each. Multiple queued jobs (Stage all) run one after another. */
 var PH_QUEUE = [];
-/* Pre-render brief (2026-09-09, Nick: "there should be some prompted questions from the OS before it
+/* Pre-render brief (2026-09-09, N: "there should be some prompted questions from the OS before it
    renders"). One tap per question, all optional, remembered per property (staging_prefs listing:<id>.brief). */
 function phMineCrm() { return (PHOTOS && PHOTOS.mine_crm || []).filter(function (m) { return !/^(sold|leased|closed|expired|cancell?ed|withdrawn)/i.test(String(m.crm_status || '')); }); }
 function phQ(label, key, opts, cur, ref) { return '<div class="phq"><div class="phq-l">' + esc(label) + '</div><div style="display:flex;flex-wrap:wrap;gap:6px;">' + opts.map(function (o) { var on = cur === o[0]; return '<button class="qbtn' + (on ? ' done' : '') + '" onclick="' + ref + '=' + (on ? "''" : "'" + escJs(o[0]) + "'") + ';renderPhotos()">' + esc(o[1]) + '</button>'; }).join('') + '</div></div>'; }
@@ -12172,7 +12172,7 @@ async function phStageRun() { if (phStaging || !PH_JOB || !PH_JOB.compose) retur
 }
 async function phOpenJob(id) { phPollStop(); phStatus('Loading…'); var jr = await photoCall({ action: 'job', job_id: id }); phStatus(''); if (!jr.ok) { toast('Could not load job'); return; } PH_JOB = { job: jr.job, urls: jr.urls || {} }; renderPhotos(); phScrollTop(); var owed = (jr.job.status === 'running' || jr.job.status === 'queued') && (jr.job.variants || []).length < Number(jr.job.target_n || 3); if (owed) phDrive(id); }
 async function phPick(id, i, replace) { phStatus('Saving…'); var jr = await photoCall({ action: 'pick', job_id: id, variant: i, replace_original: !!replace }); phStatus(''); if (!jr.ok) { failToast('photo.pick', jr.error || 'pick failed', 'Could not save — try again'); return; } toast('Added to the listing — labeled “Virtually staged”'); PH_JOB = null; phPollStop(); photosAt = 0; await fetchPhotos(true); }
-/* Refine jobs (2026-09-09): the left image is the render being refined, not the room photo. Nick:
+/* Refine jobs (2026-09-09): the left image is the render being refined, not the room photo. N:
    "once it's refined, there's no option to choose the original rendering". Pick it via its parent job. */
 function phFileName(job, i) { var l = phListing(job.listing_id) || {}; var a = String(phLabel(l) || 'listing').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase(); return a + '-staged-' + (PH_STYLE_LABELS[job.style_resolved || job.style] || job.style || 'render').toLowerCase() + '-v' + (i + 1) + '.jpg'; }
 async function phPickParent(jobId, replace) {
@@ -12208,7 +12208,7 @@ async function phLearnedSave() { var ta = document.getElementById('ph-learned');
 async function phNotesOpen(listingId) { var jr = await photoCall({ action: 'prefs_get', key: 'listing:' + listingId }); var notes = (jr.ok && jr.value && jr.value.notes) || []; var v = prompt('Standing notes for staging THIS property (one per line). Applied to every photo here.', notes.join('\n')); if (v === null) return; var lines = v.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); var w = await photoCall({ action: 'prefs_set', key: 'listing:' + listingId, notes: lines }); toast(w.ok ? 'Saved ' + lines.length + ' note' + (lines.length === 1 ? '' : 's') + ' for this property' : 'Could not save'); }
 
 /* ---------- Buyer Portal overview (Phase 1: read-only view of the client portal, via portal-bridge) ----------
-   The browser never holds the portal's key. portal-bridge verifies Nick's owner JWT, then reads the
+   The browser never holds the portal's key. portal-bridge verifies N's owner JWT, then reads the
    portal project server-side. Fire-and-forget, cached, keeps last-good data on a hiccup. */
 var PORTAL_BRIDGE_FN = 'https://mtnkkeftmcfxeygkbkja.supabase.co/functions/v1/portal-bridge';
 var BUYER_ONBOARD_FN = 'https://mtnkkeftmcfxeygkbkja.supabase.co/functions/v1/buyer_onboard';
@@ -12487,7 +12487,7 @@ async function setBuyerActive(pid, active) {
   portalAt = 0; fetchPortal(false);
 }
 /* Convergence slice #1: onboard a buyer to the portal (create login + import brief) FROM Spiro OS —
-   no trip to nickspiro.com. Reversible; NO email fires (Nick shares the credentials himself). */
+   no trip to nickspiro.com. Reversible; NO email fires (N shares the credentials himself). */
 var onboardBusy = false;
 async function giveBuyerAccess(crmId) {
   if (onboardBusy) return;
@@ -12547,7 +12547,7 @@ async function refreshBuyerBrief(crmId) {
     photoLinksAt = 0; fetchPhotoLinks(true);
   } catch (e) { onboardBusy = false; toast('Could not refresh — try again'); }
 }
-/* Reset a buyer's portal password from Spiro OS. No email — Nick gets the new password to share. Reversible. */
+/* Reset a buyer's portal password from Spiro OS. No email — N gets the new password to share. Reversible. */
 async function resetBuyerPassword(pid) {
   if (onboardBusy) return;
   var b = portalBuyer(pid) || {};
@@ -12602,8 +12602,8 @@ async function unshareListing(buyerId, listingId) {
   var shared = ((pb && pb.shared_listings) || []).filter(function (s) { return String(s.id) === String(listingId); })[0];
   if (shared && shared.notified) {
     var what = shared.title || shared.area || 'this listing';
-    /* Phrased to dodge verb agreement: buyer names are as often a couple ("Nicole and Adam")
-       as a single person, and "Nicole and Adam has already been told" reads wrong. */
+    /* Phrased to dodge verb agreement: buyer names are as often a couple ("Pat and Lee")
+       as a single person, and "Pat and Lee has already been told" reads wrong. */
     if (!confirm('Already announced to ' + (pb ? pb.name : 'this buyer') + ': “' + what + '”.\n\nRemove it from their portal anyway?')) return;
   }
   portalWriteBusy = true;
@@ -12780,7 +12780,7 @@ function buyerLinkRows(bid) {
   return { linked: linked, suggested: suggested };
 }
 /* Sent-to-buyer tracking (2026-07-23): "linked" only ever meant "on the list" — nothing captured
-   whether Nick actually sent the listing to this buyer, or what they said back, so the same buyer
+   whether N actually sent the listing to this buyer, or what they said back, so the same buyer
    kept looking un-actioned forever and there was no prompt to circle back. sendStatusLine/sendActionsHtml
    render onto both directions of a linked pair (leadBuyersHtml below, and linkChip here) off the same
    sent_at/response/response_at/response_notes fields — stored on the junction row for offmarket-via-
@@ -12917,7 +12917,7 @@ function globalSearch() {
   (DATA.agents || []).forEach(function (r) { if (String(r.name || '').toLowerCase().indexOf(s) !== -1) push('agents', r.id, r.name || r.email || 'Agent', 'Agent'); });
   /* 2026-07-23: People (vendors, trusts/entities, past clients) used to be invisible to global
      search entirely — now that Agents/People both live a tap deeper in the "⋮" menu instead of a
-     visible tab, this search box is realistically the fastest way Nick finds a vendor by name, so
+     visible tab, this search box is realistically the fastest way N finds a vendor by name, so
      it needs to actually cover DATA.contacts. jumpToRecord('people', id) already works fine (it's
      just the generic default branch), nothing else to wire up. */
   (DATA.contacts || []).forEach(function (r) {
@@ -13097,7 +13097,7 @@ function buyerCriteriaHtml(id) {
   h += '<button class="qbtn" onclick="event.stopPropagation();criteriaForm(' + q + ')">' + (c ? 'Edit criteria' : 'Set match criteria') + '</button>';
   /* MOVED HERE (2026-07-23): "Find matches" used to be labeled "Propose matches" and hidden inside
      the generic "+ Add" menu under Properties for this buyer — nowhere near the Match Criteria
-     section where you'd actually go looking for it (confirmed: Nick went to this exact section
+     section where you'd actually go looking for it (confirmed: N went to this exact section
      looking for a way to see suggested listings and found nothing). It's the same proposeMatches()
      call as before, just surfaced where it's actually discoverable, and disabled with an explanation
      until the buyer has real matchable criteria (areas + budget) instead of silently doing nothing. */
@@ -13174,7 +13174,7 @@ function buyerLinksHtml(bid) {
 function buyerSuggestedHtml(bid) {
   var r = buyerLinkRows(bid);
   /* Address-less suggestions sort last (2026-07-23) — a property with no address isn't something
-     Nick can act on (nothing to show the buyer, nowhere to drive), so it shouldn't outrank a fully-
+     N can act on (nothing to show the buyer, nowhere to drive), so it shouldn't outrank a fully-
      addressed suggestion just because recLabel() found a fallback (name/owner_name) to display.
      Checked against the underlying record directly, not the label, since the label can be non-empty
      via that fallback even when the address itself is missing. */
@@ -13203,7 +13203,7 @@ function buyerSuggestedHtml(bid) {
     return '<div class="qi"><div class="txt"><div class="t1">' + tag + 'Suggested: ' + esc(s.label) + (s.score ? ' · fit ' + s.score + '/10' : '') + unpriced + '</div>'
       + addrLine
       + (s.rationale ? '<div class="t2">Why: ' + esc(s.rationale) + '</div>' : '') + '</div>'
-      /* "Shown" (2026-07-29): Nick had already walked Nicole and Adam through 570 Evelyn Pl, and the
+      /* "Shown" (2026-07-29): N had already walked Pat and Lee through 123 Example Pl, and the
          system had no idea — it kept offering his own listing back to him as a fresh idea, and the only
          reason it ever got recorded is that he mentioned it in conversation. One tap now does all three
          things he did by hand: marks the pairing real, stamps that it went out, and creates the
@@ -13219,7 +13219,7 @@ function buyerSuggestedHtml(bid) {
 }
 /* What Spiro believes (2026-09-10): the learning model's per-buyer beliefs, readable and correctable
    on the buyer page. "Wrong" writes an override (weight 0, evidence 999) which the nightly refresh
-   never overwrites, and logs a belief.override signal — Nick's corrections are the strongest signal. */
+   never overwrites, and logs a belief.override signal — N's corrections are the strongest signal. */
 var BELIEFS = null, BELIEFS_AT = 0, BELIEFS_G = {}, CRIT_PROPS = {};
 async function loadBeliefs(force) {
   if (BELIEFS && !force && Date.now() - BELIEFS_AT < 5 * 60 * 1000) return BELIEFS;
@@ -13231,7 +13231,7 @@ async function loadBeliefs(force) {
   return BELIEFS;
 }
 function beliefWeight(scopeType, scopeId, key) { if (!BELIEFS) { loadBeliefs(); return 0; } var w = 0; BELIEFS.forEach(function (b) { if (b.scope_type === scopeType && String(b.scope_id) === String(scopeId) && b.key === key && !(b.value && b.value.override)) w = Number(b.weight || 0); }); return w; }
-/* #2 contact cadence: suggested due date from when Nick actually resolves follow-ups for this record */
+/* #2 contact cadence: suggested due date from when N actually resolves follow-ups for this record */
 function cadenceSuggest(recType, recId) { if (!BELIEFS) return null; var c = null; BELIEFS.forEach(function (b) { if (b.scope_type === recType && String(b.scope_id) === String(recId) && b.key === 'contact_cadence' && (b.confidence || 0) >= 0.5) c = b.value; }); if (!c) return null; var d = new Date(); var add = ((Number(c.dow) - d.getDay()) + 7) % 7 || 7; d.setDate(d.getDate() + add); return { date: d.toISOString().slice(0, 10), hour: Number(c.hour_pt), dow: Number(c.dow) }; }
 /* #4 criteria proposals */
 async function loadCriteriaProposals(bid) { if (CRIT_PROPS[bid] && Date.now() - CRIT_PROPS[bid].at < 5 * 60 * 1000) return; CRIT_PROPS[bid] = { at: Date.now(), rows: [] }; var r = await sb.rpc('fn_criteria_proposals', { p_buyer: bid }); CRIT_PROPS[bid] = { at: Date.now(), rows: r.error ? [] : (r.data || []) }; if (typeof renderAll === 'function') renderAll(); }
@@ -13363,7 +13363,7 @@ async function removeAgentDeal(did, aid) {
   renderBrowse(); toast('Removed');
 }
 /* #8: infer which LA areas an agent works, from the neighborhoods named in the off-market listings
-   they've brought Nick + their past deals (uses centroidsIn's street-name-guarded matcher). */
+   they've brought N + their past deals (uses centroidsIn's street-name-guarded matcher). */
 function agentAreas(aid) {
   var tally = {}, texts = [];
   (DATA.agent_leads || []).forEach(function (o) { if (String(o.list_agent_id) === String(aid)) texts.push(o.address_area || ''); });
@@ -13439,7 +13439,7 @@ function listAgentHtml(oid) {
     if (isForwardedNotMine(o)) h += '<div class="hint" style="color:var(--clay);margin-bottom:4px;">&#9888; Forwarded pocket listing &mdash; you&rsquo;re not the listing agent. Identify who represents it:</div>';
     /* One-tap confirm link: prefer the model's suggested listing agent, else the "where you heard
        it" name if it reads like a person. The name is read from the record (not embedded in the
-       onclick), so apostrophe names like O'Connor can't break the button. */
+       onclick), so apostrophe names like O'Example can't break the button. */
     var sug = (o.extra && o.extra.suggested_list_agent && String(o.extra.suggested_list_agent).trim()) || '';
     var src = String(o.source || '').trim();
     var cand = sug || (looksLikeAgentName(src) ? src : '');
@@ -13477,7 +13477,7 @@ function listAgentFilter(oid) {
   list.innerHTML = h || '<div class="hint">Type a name to add them.</div>';
 }
 /* Adds an agent to this lead — becomes the primary (list_agent_id) if none is set yet, otherwise
-   joins as an additional rep via property_listing_agents. The distinction is invisible to Nick;
+   joins as an additional rep via property_listing_agents. The distinction is invisible to N;
    it only exists so existing agent-matching/specialization logic (which reads list_agent_id)
    keeps working unchanged. */
 async function addListingAgent(oid, agentId) {
@@ -13529,7 +13529,7 @@ async function removeListingAgent(oid, agentId) {
   logEvent('offmarket', oid, 'lead.coagent_removed', 'Removed agent ' + (recLabel('agents', agentId) || ''));
   renderBrowse(); toast('Removed');
 }
-/* Client on a DEAL (transactions.client_contact_id / client_name) — the actual person Nick
+/* Client on a DEAL (transactions.client_contact_id / client_name) — the actual person N
    represented, distinct from the other-side agent below. Links to the `contacts` table (no new
    silo), so the SAME client can be assigned across multiple deals (e.g. the buyer on one escrow
    who's also the seller on another) — picking the same contact both times is what makes that
@@ -13601,7 +13601,7 @@ async function setClient(sid, contactId) {
   renderBrowse(); toast('Client assigned ✓');
 }
 /* Buyer's-agent / co-op agent on a DEAL (transactions.coop_agent_id). SINGLE agent — the other side of
-   this escrow: the buyer's agent when Nick reps the seller, the listing agent when he reps the buyer.
+   this escrow: the buyer's agent when N reps the seller, the listing agent when he reps the buyer.
    Reuses resolveOrCreateAgent so it never duplicates a person, and the agents table (no new silo). */
 function coopSideWord(tx) { return /buyer/i.test(tx && tx.side || '') ? 'listing agent' : 'buyer’s agent'; }
 function coopAgentHtml(tx) {
@@ -13666,7 +13666,7 @@ async function setCoopAgent(sid, agentId) {
    (transaction_parties), not fixed columns, because a deal can have >1 of a role (e.g. two
    lenders: buy-side pre-approval + list-side backup). Never gated -- a deal with zero roster
    still works, just has fewer reminder-target buttons once those are built. Per "TC Week 3 deep
-   scope" (Notion, 2026-08-01), approved by Nick same day. */
+   scope" (Notion, 2026-08-01), approved by N same day. */
 var TC_ROSTER_ROLES = [['escrow_officer', 'Escrow officer'], ['lender', 'Lender'], ['title_officer', 'Title officer'], ['trust_attorney', 'Trust attorney'], ['other', 'Other']];
 function tcRosterRoleLabel(role) { var m = null; TC_ROSTER_ROLES.forEach(function (r) { if (r[0] === role) m = r[1]; }); return m || role; }
 function dealRosterHtml(tid) {
@@ -13888,7 +13888,7 @@ function agentSignalsHtml(aid) {
     + '<span class="chip' + (e.high_end_only ? ' on' : '') + '" onclick="event.stopPropagation();agentToggleHighEnd(\'' + escJs(aid) + '\')">high-end only</span> '
     + '<span class="hint">suggest only above </span><input type="text" value="' + esc(minp ? Number(minp).toLocaleString() : '') + '" placeholder="10M" style="width:76px;" onclick="event.stopPropagation()" onchange="agentSetMinPrice(\'' + escJs(aid) + '\',this.value)"></div>';
 }
-/* Editable enrichment: brokerage from email domain, name best-guess from local part — a SUGGESTION Nick applies. */
+/* Editable enrichment: brokerage from email domain, name best-guess from local part — a SUGGESTION N applies. */
 function suggestFromEmail(email) {
   var m = String(email || '').toLowerCase().match(/^([^@\s]+)@([^@\s]+)$/); if (!m) return null;
   var local = m[1], domain = m[2], brokerage = BROKERAGE_DOMAINS[domain] || '';
@@ -13988,7 +13988,7 @@ function rankAgentsForListing(inp) {
    band fit, area fit, relationship signals, reciprocity) but scores a BUYER's need against an
    agent's specialization instead of a single listing's price/address — used when sharing a
    buyer's criteria rather than a property. Suggestion-only: doesn't change what the recipient
-   sees (Nick decided the allowlist stays identical, named agent or anonymous, same day). */
+   sees (N decided the allowlist stays identical, named agent or anonymous, same day). */
 function rankAgentsForBuyerNeed(buyer) {
   var lo = Number(buyer && buyer.budget_min_num) || 0, hi = Number(buyer && buyer.budget_max_num) || 0;
   var areaToks = String((buyer && buyer.areas) || '').toLowerCase().split(/[,;/]+/).map(function (s) { return s.trim(); }).filter(function (s) { return s.length > 2; });
@@ -14019,9 +14019,9 @@ function rankAgentsForBuyerNeed(buyer) {
   return out.sort(function (x, y) { return y.score - x.score; });
 }
 /* ===== Chunk C (overnight): pricing-preview workflow on a listing. Pick suggested agents ->
-   draft a copyable invite Nick SENDS himself (never auto-send, button-triggered-email rule) ->
+   draft a copyable invite N SENDS himself (never auto-send, button-triggered-email rule) ->
    mark invited. Tracking writes to listing_preview_agents IF present; guarded to no-op until that
-   table is added (DDL is Nick-OK-gated; migration staged in /migrations, NOT applied). ===== */
+   table is added (DDL is N-OK-gated; migration staged in /migrations, NOT applied). ===== */
 var PREVIEW_SEL = {};   /* listingId -> { agentId: true } transient selection */
 var PP_SELECTED_LISTING = null;   /* which listing the Pricing Preview dashboard (menuShowPricingPreview) is showing */
 /* One-line breadcrumb on the listing card itself (2026-07-24) — the full pricing-preview workflow
@@ -14108,7 +14108,7 @@ function openLinkPicker(bid) {
   var r = buyerLinkRows(bid), have = {};
   r.linked.forEach(function (l) { have[l.type + ':' + l.id] = 1; });
   var opts = '';
-  /* matches.target_type CHECK extended to listings|offmarket|prospects (migration matches_allow_prospects_target, Nick-approved 2026-07-17) */
+  /* matches.target_type CHECK extended to listings|offmarket|prospects (migration matches_allow_prospects_target, N-approved 2026-07-17) */
   var groups = LINK_GROUPS;
   groups.forEach(function (g) {
     var rows = (DATA[g[0]] || []).filter(function (x) { return !have[g[0] + ':' + String(x.id)]; });
@@ -14163,7 +14163,7 @@ async function saveLink() {
   linkTarget = null; closeForm(); await loadAll(false); toast('Linked ✓');
 }
 /* Multi-buyer counterpart to saveLink() above, for the 'buyerlinks' checkbox field on the lead
-   form (2026-08-15, per Nick -- "when adding a lead I should be able to link my buyers to it,
+   form (2026-08-15, per N -- "when adding a lead I should be able to link my buyers to it,
    more than one at the same time"). Diffs the checked set against who's already linked (DATA.links
    = offmarket_potential_buyers) rather than blindly inserting, so re-saving an edited lead adds
    newly-checked buyers and drops newly-unchecked ones without duplicating or erroring on rows that
@@ -14273,7 +14273,7 @@ function reEsc(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 var AREA_WORD_SUFFIX = '(?![a-z0-9])(?!\\s+(?:blvd|boulevard|ave|avenue|st|street|dr|drive|rd|road|way|pl|place|ct|court|ln|lane|ter|terrace|cir|circle|hwy|highway)\\b)';
 /* Centroids whose neighborhood name appears in a free-text string (buyer areas / property address),
    as a whole word and NOT used as a street name (so "1200 S Venice Blvd" doesn't resolve to Venice).
-   Area aliases (2026-07-22): what Nick actually types is often a colloquial/abbreviated name that
+   Area aliases (2026-07-22): what N actually types is often a colloquial/abbreviated name that
    doesn't literally match a canonical centroid — "BHPO", "Brentwood Flats", "WeHo" — rather than
    requiring an exact canonical name every time, area_aliases maps those to the one established
    centroid each should resolve to, so free-text input auto-sorts into the fixed area list instead
@@ -14367,7 +14367,7 @@ function scoreMatch(buyer, prop) {
   if (score < 1) score = 1;
   return { score: score, rationale: bits.join(' · ') || 'general fit', areaPts: ap.pts, mustHit: mustHit };
 }
-/* Outliers (2026-09-05, per Nick — "none of those are area matches"): the concentrated,
+/* Outliers (2026-09-05, per N — "none of those are area matches"): the concentrated,
    area-specific search (areaPts>0) is the primary pool and always wins the top slots. A
    candidate with ZERO area relevance is still allowed through, but only if it fully satisfies
    another one of the buyer's own explicit criteria (a stated must-have hit) — "within budget"
@@ -14516,10 +14516,10 @@ function renderActivity() {
 /* ---------- browse ---------- */
 /* Re-engage, Market, and People (2026-07-23) intentionally left out of the visible tab
    strip — they're reached via the "More" dropdown instead (menuGoReengage/
-   menuGoMarket/menuGoPeople), since Nick found them easy to miss in a scrolling tab row and
+   menuGoMarket/menuGoPeople), since N found them easy to miss in a scrolling tab row and
    doesn't check them every day. browseTab can still be set to any of these (setTab still works,
    renderBrowse still knows how to render them) — this array only controls which buttons render
-   in the scrollable tab strip. Order below (Listings, Buyers, Leads, Prospects) is Nick's
+   in the scrollable tab strip. Order below (Listings, Buyers, Leads, Prospects) is N's
    requested priority order — his four daily-use pipelines. */
 var TABS = [
   ['listings', 'Listings'], ['buyers', 'Buyers'], ['offmarket', 'Leads'], ['prospects', 'Prospects']
@@ -14557,10 +14557,10 @@ function renderTabs() {
 }
 
 /* ---------- off-market browser (2026-11-05) ----------
-   public.off_market_listings: 548 rows from two feeds -- Rebingy pocket listings (Carolwood's own
+   public.off_market_listings: 548 rows from two feeds -- Rebingy pocket listings (the brokerage's own
    pocket-listing network: the agent to call is on the row) and TAN (an agent broadcast network: no
    contact details, but a known MLS debut date on 47 rows). It is NOT the `offmarket` table behind the
-   Leads tab -- that is Nick's own hand-entered leads. Naming here is deliberately "om" / "OM" so the two
+   Leads tab -- that is N's own hand-entered leads. Naming here is deliberately "om" / "OM" so the two
    cannot be confused in code.
    Loaded lazily and cached like fetchMarket (read-only; the matcher owns the writes). The card is a
    panel reached from the Listings tab's "Off-market" chip or the More menu -- not a sixth tab.
@@ -14608,7 +14608,7 @@ async function fetchOffMarket(force) {
 }
 function menuGoOffMarket() { openPanel('offmkt-card'); omRender(); fetchOffMarket(false); }
 function menuGoOffMarketDebuts() { OM.seg = 'debut'; menuGoOffMarket(); }
-/* Status, collapsed to what Nick needs to know: is this something he can act on today? */
+/* Status, collapsed to what N needs to know: is this something he can act on today? */
 function omState(r) {
   if (r.status === 'expired') return 'expired';
   if (r.status === 'hold') return 'hold';
@@ -14768,7 +14768,7 @@ function omRowHtml(r, opts) {
   det += line('Photos', r.image_count ? String(r.image_count) : '');
   if (wh) det += '<div class="om-note">The listing agent withheld the address. Call for it.</div>';
   if (r.description) det += '<div class="om-desc">' + esc(r.description) + '</div>';
-  /* parse_notes are deliberately NOT shown: they are ingest diagnostics Nick cannot act on. */
+  /* parse_notes are deliberately NOT shown: they are ingest diagnostics N cannot act on. */
   if (r.first_image_url) det += '<img class="om-img" loading="lazy" alt="" src="' + esc(r.first_image_url) + '" onerror="this.style.display=\'none\'">';
   var dateTag = opts.dateTag ? '<span class="om-date">' + esc(opts.dateTag) + '</span>' : '';
   return '<div class="row om-row' + (st !== 'live' ? ' om-dim' : '') + (OM.open && OM.open[domId] ? ' open' : '') + '" id="' + esc(domId) + '" onclick="omToggle(\'' + escJs(domId) + '\')">'
@@ -15059,7 +15059,7 @@ function renderOmSoon() {
 /* ---------- off-market that fits a buyer (2026-11-05) ----------
    READ-ONLY against the matcher: fn_match_gate (NULL = passes, text = the reason it is blocked) and
    fn_match_score (jsonb: score, why, known, confidence). Nothing here writes to `matches`, and nothing
-   runs until Nick taps -- the matcher has no bulk form, so one buyer costs one gate call per candidate
+   runs until N taps -- the matcher has no bulk form, so one buyer costs one gate call per candidate
    (up to ~230), run 10 at a time and cached for 10 minutes. A proper fn_offmarket_for_buyer(p_buyer)
    RPC would make this one call; until it exists this is the honest cheap way.
    KNOWN LIMIT, not a bug: off-market property_facts rows carry no flags, so a buyer's dealbreakers
@@ -15185,11 +15185,11 @@ async function submitHotsheetPaste() {
   }
 }
 /* Market review queue (2026-07-24) — replaces the old read-only marketHtml(). Needs-review events
-   (review_status='pending') group together up top so Nick can parse the day's new events in one
+   (review_status='pending') group together up top so N can parse the day's new events in one
    pass; dismissed/flagged ones collapse into a lighter "Already reviewed" section below, kept
    around (not deleted) so a dismiss or a flag is undoable. */
 function marketEventFlaggedIds(e) {
-  /* Multi-buyer flag (2026-07-24, per Nick: "wanted to add one property to both Pauline and Owen").
+  /* Multi-buyer flag (2026-07-24, per N: "wanted to add one property to both two buyers").
      flagged_buyer_ids is the live array field; flagged_buyer_id is the older single-value column,
      kept only as a fallback for any row that predates the migration/backfill. */
   if (e.flagged_buyer_ids && e.flagged_buyer_ids.length) return e.flagged_buyer_ids;
@@ -15202,7 +15202,7 @@ function marketEventLine(e) {
     actions = '<button class="qbtn" onclick="event.stopPropagation();dismissMarketEvent(\'' + escJs(e.id) + '\')">&times; Not interesting</button>'
       + '<button class="qbtn done" onclick="event.stopPropagation();openFlagMarketEvent(\'' + escJs(e.id) + '\')">Flag for buyer</button>';
   } else if (e.review_status === 'dismissed') {
-    /* Show the reason back. A captured signal Nick can't see is indistinguishable from one that
+    /* Show the reason back. A captured signal N can't see is indistinguishable from one that
        was never captured -- which is exactly how the buyer-match version went 157 dismissals
        without anyone noticing it had recorded nothing. */
     var dl = MARKET_DISMISS_LABEL[e.dismiss_reason];
@@ -15212,7 +15212,7 @@ function marketEventLine(e) {
     actions = '<span class="hint">Flagged for ' + esc(flagNames.join(', ') || 'a buyer') + '</span> <button class="qbtn" onclick="event.stopPropagation();undoMarketEventReview(\'' + escJs(e.id) + '\')">Undo</button>'
       + ' <button class="qbtn" onclick="event.stopPropagation();openFlagMarketEvent(\'' + escJs(e.id) + '\')">Edit</button>';
   }
-  /* Tracking folder (2026-07-24, per Nick) — orthogonal to review_status/buyer-flag: a property
+  /* Tracking folder (2026-07-24, per N) — orthogonal to review_status/buyer-flag: a property
      can be tracked whether it's pending, dismissed-for-buyer-matching, or flagged, so this button
      renders on every row regardless of which `actions` branch above fired. Toggle button, not a
      third swipe direction (two is already the natural limit on a phone). */
@@ -15220,7 +15220,7 @@ function marketEventLine(e) {
   actions += (actions ? ' ' : '') + (tr
     ? '<button class="qbtn done" onclick="event.stopPropagation();openTrackMarketEvent(\'' + escJs(e.id) + '\')">&#9733; Tracked' + (tr.outcome ? ' (' + esc(tr.outcome === 'converted' ? 'converted' : 'went nowhere') + ')' : '') + '</button>'
     : '<button class="qbtn" onclick="event.stopPropagation();openTrackMarketEvent(\'' + escJs(e.id) + '\')">&#9734; Track</button>');
-  /* Swipe (2026-07-24, per Nick, "like on an iPhone"): pending rows only -- mkt-swipe class + data-id
+  /* Swipe (2026-07-24, per N, "like on an iPhone"): pending rows only -- mkt-swipe class + data-id
      is what the delegated touch handler (bindMarketSwipe(), defined near renderMarketReview) looks
      for. Swipe right-to-left = dismiss, left-to-right = open the buyer-flag picker; buttons stay as
      the non-touch/discoverable fallback, swipe is additive not a replacement. */
@@ -15230,7 +15230,7 @@ function marketEventLine(e) {
     + '<div id="mtrack-' + esc(String(e.id)) + '" style="flex-basis:100%;"></div>'
     + '<div id="mflag-' + esc(String(e.id)) + '" style="flex-basis:100%;"></div></div></div>';
 }
-/* MARKET DISMISS REASONS (2026-07-30, Nick: "no option of why im dismissing available in market
+/* MARKET DISMISS REASONS (2026-07-30, N: "no option of why im dismissing available in market
    tab"). This is the surface he actually triages every day -- 62 items pending when he raised it --
    and it recorded nothing but the fact of the dismissal. Buyer-match dismissals got reason chips in
    Phase C; this one was missed, and it is the higher-volume of the two by an order of magnitude.
@@ -15271,7 +15271,7 @@ async function sendMarketDismiss(id, reason) {
 }
 async function undoMarketEventReview(id) {
   /* Via the RPC so the reason is cleared with the status. Undoing a dismissal but leaving
-     dismiss_reason behind would leave a stale "not my area" attached to an event Nick just said he
+     dismiss_reason behind would leave a stale "not my area" attached to an event N just said he
      DOES care about — and fn_market_dismiss_patterns would count it against that neighborhood. */
   var r = await sb.rpc('fn_undismiss_market_event', { p_id: id });
   if (r && r.error) { toast('Could not undo'); return; }
@@ -15280,10 +15280,10 @@ async function undoMarketEventReview(id) {
   renderMarketReview(); toast('Back to needs-review');
 }
 var flagMarketEventId = null;
-/* Multi-buyer flag (2026-07-24, per Nick: "wanted to add one property to both Pauline and Owen") --
+/* Multi-buyer flag (2026-07-24, per N: "wanted to add one property to both two buyers") --
    checkboxes instead of a single <select>, pre-checked with whoever's already flagged so re-opening
    via "Edit" shows the current state rather than starting blank. */
-/* Rank buyers against the property being flagged (2026-07-30, per Nick: "it'd be frustrating to
+/* Rank buyers against the property being flagged (2026-07-30, per N: "it'd be frustrating to
    flag a $2m property and not have my $1.5-$3m buyers suggested first").
    This list was alphabetical, which is not an order — it is the absence of one. With 25 buyers the
    right person sat wherever the alphabet put them, while the picker's entire job is to answer
@@ -15293,7 +15293,7 @@ var flagMarketEventId = null;
    same sort, so this file has one ranking idiom rather than two.
 
    NOBODY IS HIDDEN. Out-of-budget buyers fall to the bottom at 55% opacity; they do not disappear.
-   Nick flags things for reasons the scorer cannot see — a friend, a referral source, someone who
+   N flags things for reasons the scorer cannot see — a friend, a referral source, someone who
    said "anything on that street" — and a picker that silently omits a buyer is one that quietly
    loses a legitimate flag. Ranking is a suggestion; filtering would be a decision.
 
@@ -15405,7 +15405,7 @@ async function confirmFlagMarketEvent() {
   renderMarketReview(); toast('Flagged for ' + names);
 }
 
-/* ===== Market tracking folder (2026-07-24, per Nick: "some properties I just want to track, look
+/* ===== Market tracking folder (2026-07-24, per N: "some properties I just want to track, look
    further into, review at a later date") ===== Separate from the buyer-flag/dismiss review flow --
    a property can be tracked whether it's pending, dismissed, or flagged for a buyer, since "worth
    watching myself" is a different question than "does a buyer want this." Stored in the market_
@@ -15420,7 +15420,7 @@ async function confirmFlagMarketEvent() {
    FEEDBACK LOOP a future model would need: tag the reason at save time (below), record the real
    outcome later (markMarketTrackOutcome) once you know what happened. That pairing -- reason +
    eventual outcome -- is the raw material for "which reasons actually convert," computed straight
-   from Nick's own judgment rather than a third-party score. */
+   from N's own judgment rather than a third-party score. */
 var MARKET_TRACK_REASONS = [
   ['good_bones', 'Good bones / underpriced'],
   ['style_architect', 'Architect or style I track'],
@@ -15435,7 +15435,7 @@ function trackedMarketEvents() {
     .sort(function (a, b) { return String((marketEventTracking(b) || {}).tracked_at || '').localeCompare(String((marketEventTracking(a) || {}).tracked_at || '')); });
 }
 var trackMarketEventId = null;
-/* TRACK OPENED A SCREEN AWAY FROM THE BUTTON (2026-07-30, Nick: "wont let me click track on this").
+/* TRACK OPENED A SCREEN AWAY FROM THE BUTTON (2026-07-30, N: "wont let me click track on this").
    It did let him. insertAdjacentHTML('afterbegin') put the picker at the TOP of the market list while
    he was looking at a row further down — measured on his own session: the picker landed 887px above
    the button he pressed, on an 880px viewport. Exactly one screen out of sight. The button took
@@ -15563,7 +15563,7 @@ function marketTrackingHtml() {
   }).join('');
   return h;
 }
-/* Swipe-to-triage on the Market panel (2026-07-24, per Nick: "swipe from right to left like on an
+/* Swipe-to-triage on the Market panel (2026-07-24, per N: "swipe from right to left like on an
    iPhone to show disinterest, swipe left to right opens buyer match dropdown"). Delegated touch
    listeners on the stable #market-body container -- its children get replaced wholesale by
    innerHTML on every render, so per-row listeners would go stale the moment a row re-renders;
@@ -15616,7 +15616,7 @@ function renderMarketReview() {
 }
 
 /* ===== Climate & Rates (2026-07-24) =====
-   Low-priority, dropdown-only, "mostly for machine learning" per Nick -- surfaces two free $0
+   Low-priority, dropdown-only, "mostly for machine learning" per N -- surfaces two free $0
    enrichment feeds rather than building them as portal-facing features. Mortgage rates already sync
    weekly into market_rates via the existing fred-sync fn (built earlier, never had a UI); flood risk
    is the new fema-flood-lookup fn, looked up per geocoded record and cached forever so repeat opens
@@ -15729,7 +15729,7 @@ var browseHot = false;
 var propSeg = 'active';   /* #7: which layer of the Listings hub is showing: active listings | escrow | past */
 var rowTable = 'buyers';  /* the table the current rows actually belong to (differs from browseTab inside the hub) */
 function isPastTx(t) { return /closed|sold|leased/i.test(String((t && t.status) || '')); }
-/* DOCUMENT ANCHORS ARE NOT ESCROWS (2026-07-30, Nick: "what's listed is often rejected offers and
+/* DOCUMENT ANCHORS ARE NOT ESCROWS (2026-07-30, N: "what's listed is often rejected offers and
    not actual deals that went under contract ... not a lot of value in having them easily referenced
    all the time like that").
    dsApprove() creates a transactions row purely so a DocuSign envelope has somewhere to hang — it
@@ -15737,7 +15737,7 @@ function isPastTx(t) { return /closed|sold|leased/i.test(String((t && t.status) 
    them exist (docs back to 2022) and every one was rendering in the Escrows segment as if it were
    live, drowning the 1 real escrow. This is a display bug in MY design, not bad data entry.
    Identified by POSITIVE evidence of never having been confirmed — reconstructed flag AND blank
-   status AND no escrow-open date AND no contract price — so the moment Nick fills any of those in
+   status AND no escrow-open date AND no contract price — so the moment N fills any of those in
    (it really was a deal), the row promotes itself into Escrows with no extra step.
    They are NOT archived: `loadAll()` drops archived transactions from DATA entirely, which would
    also hide the 42 envelopes anchored to them (see the transaction_id filter in the deal panel).
@@ -15769,7 +15769,7 @@ function isLiveEscrowTx(t) { return !isPastTx(t) && !isDocAnchorTx(t) && !isLost
 function isLease(l) { return !!(l && /^lease$/i.test(String(l.listing_type || ''))); }
 function listingPrice(l) { var m = money(l && l.price); return m ? (isLease(l) ? m + '/mo' : m) : ''; }
 function isPrepListing(l) { return !!(l && l.status === 'Prep'); }
-/* 2026-09-09 (Nick: "220 N Cliffwood still in my listings even though it's closed"): Sold/Leased/Closed
+/* 2026-09-09 (N: "220 N Example still in my listings even though it's closed"): Sold/Leased/Closed
    listings leave the active list; they're reachable under Past sales and in Photos via "All". */
 function isClosedListing(l) { return !!(l && /^(sold|leased|closed|expired|cancell?ed|withdrawn)/i.test(String(l.status || ''))); }
 /* Listings status display order (2026-07-27): Pending, Active, Coming Soon, Off Market, then
@@ -15796,7 +15796,7 @@ function propNav() {
   return '<div class="chip-row" style="margin-bottom:8px;"><span class="chip-label">View</span> '
     + seg('prep', 'Prep', prepN) + seg('active', 'Listings', activeN) + seg('escrow', 'Escrows', escN) + seg('past', 'Past sales', pastN)
     + '<span class="filter-chip" onclick="menuGoOffMarket()" style="cursor:pointer;">Off-market' + (OM.rows.length ? ' ' + OM.rows.length : '') + ' &rsaquo;</span>'
-    /* Only rendered when the bucket is non-empty — once Nick has triaged them the chip disappears
+    /* Only rendered when the bucket is non-empty — once N has triaged them the chip disappears
        on its own rather than sitting there forever as an empty fifth tab. */
     + (docN ? seg('docs', 'Unconfirmed', docN) : '')
     + (lostLaneOn() ? seg('lost', 'Lost offers', (DATA.transactions || []).filter(isLostLaneTx).length) : '')
@@ -15811,7 +15811,7 @@ function setTab(t) {
 }
 /* Expanded rows persist across re-renders (match approve/deny, background sync, photo-link
    arrival) so you can clear a buyer's whole suggestion list without the card snapping shut.
-   Accordion behavior (2026-07-22, Nick's request): opening a row now collapses whichever other
+   Accordion behavior (2026-07-22, N's request): opening a row now collapses whichever other
    row was open in the same list, so flipping through buyers one at a time doesn't leave a trail
    of half-open cards behind — same idea as a native Mail/Notes list, tap the next one and the
    last one puts itself away. */
@@ -15825,7 +15825,7 @@ function openListingPage(id) {
   logEvent('listings', id, 'listing.opened', 'Opened listing page: ' + (recLabel('listings', id) || id));
 }
 var LISTING_TAB = 'overview';
-/* Listing page layout (2026-09-09, Nick: "this page doesn't quite feel designed… reorganize how this
+/* Listing page layout (2026-09-09, N: "this page doesn't quite feel designed… reorganize how this
    data is displayed… optimize for functionality"). recordExtras() still generates every block (one
    source of truth with the other record views); this splits its output at each section label and
    deals the sections into tabs by intent. Anything unrecognised lands in Overview so nothing is lost. */
@@ -15932,7 +15932,7 @@ function rowHtml(nm, side, sub, det, hot, id, actions) {
     var pl = PHOTOLINKS[portalRef(rowTable, String(id))];
     if (pl && pl.urls && pl.urls.length) cov = '<img class="rowthumb" loading="lazy" src="' + esc(pl.urls[0]) + '">';
   }
-  /* Swipe-to-archive (2026-07-24) scoped to Prospects + Leads only, per Nick's call — every other
+  /* Swipe-to-archive (2026-07-24) scoped to Prospects + Leads only, per N's call — every other
      rowTable (buyers/listings/transactions/agents) renders through this same function untouched. */
   var swipeCls = (rowTable === 'prospects' || rowTable === 'offmarket') ? ' arch-swipe' : '';
   var onclick = (rowTable === 'listings') ? 'openListingPage(\'' + escJs(String(id)) + '\')' : 'toggleRow(this)';
@@ -15948,7 +15948,7 @@ function rowHtml(nm, side, sub, det, hot, id, actions) {
    when more than one appears (e.g. "Bird Streets" over a broader containing area). Group open/closed
    state rides the same openSections/toggleSec() mechanism as per-record sub-sections, prefixed
    'leadgrp-' so the two never collide.
-   Coordinate fallback (2026-08-15, per Nick -- entered a lead, couldn't find it in the grouped
+   Coordinate fallback (2026-08-15, per N -- entered a lead, couldn't find it in the grouped
    view). Text matching alone left any lead typed as a bare street address (no neighborhood word
    in the text) stuck in "Other" even once it's geocoded, because this function never consulted
    coordinates -- unlike propPoint()/the buyer-matcher elsewhere in this file, which already fall
@@ -16110,12 +16110,12 @@ function prospectControls(all) {
    Derives the street from each walk-by prospect's address and groups them, so a scatter of
    on-foot photos becomes a ranked list of pockets worth farming. Free, read-only. */
 function streetOf(addr) {
-  var s = String(addr || '').split(',')[0].trim();          // "1100 Amherst Ave"
+  var s = String(addr || '').split(',')[0].trim();          // "1100 Example Ave"
   s = s.replace(/^\s*\d+[\d\-]*\s*/, '');                    // drop leading house number
   s = s.replace(/\s+(apt|unit|ste|suite|#)\.?\s*\S+$/i, ''); // drop trailing unit
   return s.trim();
 }
-/* City from a formatted address: "1100 Amherst Ave, Los Angeles, CA 90049" -> "Los Angeles". */
+/* City from a formatted address: "1100 Example Ave, Los Angeles, CA 90049" -> "Los Angeles". */
 function cityOf(addr) {
   var parts = String(addr || '').split(',');
   if (parts.length >= 3) return parts[1].trim();          // number+street , CITY , CA zip
@@ -16185,7 +16185,7 @@ function farmingPinDetail(id) {
     + '<div style="margin-top:8px;"><button class="qbtn" onclick="jumpToRecord(\'prospects\',\'' + escJs(String(p.id)) + '\')">View full record</button></div>'
     + '</div>';
 }
-/* Tracerfy hand-off, scoped to what's actually on this map (2026-07-24, per Nick — "farms to parse
+/* Tracerfy hand-off, scoped to what's actually on this map (2026-07-24, per N — "farms to parse
    through and send to Tracerfy"). The underlying scan/batch mechanics already existed for ALL
    active prospects (tracerfyReadinessScan/copyTracerfyBatch, in the Data Coverage panel) — this
    isn't a new subsystem, just the same read-only, never-spends check filtered down to the leads
@@ -16253,11 +16253,11 @@ function renderFarming() {
 }
 /* ---- Farm the whole street: pull every parcel on it (FREE, into To-review), dedupe against
    existing prospects, confirm before adding. Owner names/phones stay a SEPARATE paid skip-trace
-   step Nick triggers per street — this loop never spends. ---- */
+   step N triggers per street — this loop never spends. ---- */
 var STREET_PARCELS_FN = 'https://mtnkkeftmcfxeygkbkja.supabase.co/functions/v1/street_parcels';
 var farmBusy = false;
 /* Compact match key: house number + first real street-name word (skips N/S/E/W direction).
-   "1000 AMHERST AVE LOS ANGELES CA 90049" and "1000 Amherst Ave, LA" both -> "1000 AMHERST". */
+   "1000 EXAMPLE AVE LOS ANGELES CA 90049" and "1000 Example Ave, LA" both -> "1000 EXAMPLE". */
 function addrKey(addr) {
   var s = String(addr || '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
   var m = s.match(/^(\d+)\s+(.*)$/); if (!m) return s;
@@ -16280,10 +16280,10 @@ function titleAddr(s) {
    with city = cityOf(p.address) from walkByPockets() -- and cityOf() only returns anything when the
    address ALREADY has 3 comma parts, which a pre-farm walk-by lead usually doesn't. So `city` came
    through empty, this function's old `if (city)` branch never ran, and every parcel on the street
-   was inserted as the raw title-cased county string with no comma at all: "107 N Cliffwood Ave Los
+   was inserted as the raw title-cased county string with no comma at all: "107 N Example Ave Los
    Angeles CA 90049" x 50, in prospects.address AND (via linkSpines) properties.display_address --
    which then failed geo-backfill's street-name guard, because "Los Angeles CA 90049" got parsed as
-   if it were part of the street. Nick caught this from the live data, not from a test. */
+   if it were part of the street. N caught this from the live data, not from a test. */
 var KNOWN_PARCEL_CITIES = ['Los Angeles', 'West Hollywood', 'Beverly Hills', 'Culver City',
   'Santa Monica', 'Malibu', 'Manhattan Beach'];
 /* Rebuild a clean "line1, City, CA zip" from a comma-less parcel string. Tries the passed `city`
@@ -16325,7 +16325,7 @@ async function farmStreet(street, city, anchor) {
   if (!parcels.length) { toast('No parcels found on ' + street + (city ? ' in ' + city : '') + ' — check the street name'); return; }
   /* Records, not text (row 109): a parcel is "already in your list" only when its APN matches a prospect's stored APN (a record
      id). A parcel whose address merely reads like a prospect's is still offered, and counted as a possible match in the
-     confirmation so Nick sees it; nothing is skipped on text. Within one pull, parcels dedupe by APN only. */
+     confirmation so N sees it; nothing is skipped on text. Within one pull, parcels dedupe by APN only. */
   var seenApn = {}, prospectKeys = {};
   (DATA.prospects || []).forEach(function (p) {
     var a = p.extra && p.extra.apn; if (a) seenApn[String(a)] = true;
@@ -16429,8 +16429,8 @@ var LA_RFA = { R1: 0.45, R1V: 0.45, R1F: 0.45, R1R: 0.45, R1H: 0.45, RS: 0.45, R
    while reviewing a live deal's permit report. Before this, R1V2/R1F3/R1R1/etc. all silently fell
    through to the flat 0.45 LA_RFA['R1V'|'R1F'|'R1R'] entry above (rfaFor's prefix-match: "R1V2"
    starts with "R1V") — wrong for most of them, since these three tables scale from .65 down to .30
-   by variant number AND lot-size tier, not a flat citywide number. Confirmed against 12506 Appleton
-   Way (R1V2, 5,755 sf lot): table says 5,755 x .55 = 3,165 sf, exactly matching the architect's own
+   by variant number AND lot-size tier, not a flat citywide number. Confirmed against a sample
+   lot (R1V2, 5,755 sf lot): table says 5,755 x .55 = 3,165 sf, exactly matching the architect's own
    as-built RFA calc in that deal's permit history — the flat-.45 fallback would have said 2,590 sf,
    575 sf (18%) short.
    All three variation letters (V=variable-mass, F=front-mass, R=rear-mass) share the IDENTICAL ratio
@@ -16500,12 +16500,12 @@ function densityFor(zone) {
 }
 /* Intensity tiers, for the "zoned above current use" arbitrage flag. Higher rank = more intensive allowed use. */
 var USE_RANK = { single_family: 1, multifamily: 2, commercial_mixed: 3 };
-/* A UNIT IS NOT A PARCEL (2026-07-30, Nick: "the underbuilt is also wrong for the 28th street condo
-   in errols buyer profile").
-   He was right, and it was not a rounding error. 2433 28th Street #B is a 1,770 sq ft CONDO. The
+/* A UNIT IS NOT A PARCEL (2026-07-30, N: "the underbuilt is also wrong for the sample-street condo
+   in a buyer profile").
+   He was right, and it was not a rounding error. 123 Example St #B is a 1,770 sq ft CONDO. The
    estimate stored against it read: lot 45,256 sq ft, existing 32,000 sq ft, 58,512 sq ft untapped,
    underbuilt TRUE, plus a 1,200 sq ft ADU allowance. Those numbers describe the whole building and
-   the whole parcel — neither of which Errol owns. Told to a client, that is a serious claim about
+   the whole parcel — neither of which the client owns. Told to a client, that is a serious claim about
    development rights that do not exist.
    Cause: computeBuildable() assumed every record is a fee-simple parcel. Nothing ever asked whether
    the thing being measured is a UNIT INSIDE one. FAR maths on a condo is meaningless in principle,
@@ -16588,7 +16588,7 @@ function computeBuildable(inp) {
        - HOA / CC&R covenant: some enclaves (Trousdale, Bel Air, Beverly Park and similar) carry
          private deed restrictions that cap size or massing tighter than LAMC zoning allows. No
          public GIS layer publishes these, so there is nothing to auto-detect — this has to be a
-         manual flag Nick sets when he knows or suspects one applies (see buildableForm).
+         manual flag N sets when he knows or suspects one applies (see buildableForm).
      Detection is manual-only by necessity (no data source exists to check automatically), but once
      flagged the raw FAR numbers still compute and display — only the underbuilt CLAIM is suppressed,
      same asymmetry as the unit guard: a missed flag costs a caveat that should have shown; a false
@@ -16694,7 +16694,7 @@ function buildablePanel(table, id) {
   var h = '<div class="flabel" style="margin-top:12px;">Buildable <span class="hint" style="font-weight:400;text-transform:none;letter-spacing:0;">&mdash; LA estimate, verify with the City</span></div>';
   /* Stored estimates made BEFORE the unit guard (2026-07-30) still carry fabricated numbers, and
      re-detecting here is what makes them safe without a migration over every record: the panel is
-     the thing Nick reads, so the panel refuses to repeat a claim it can now tell is wrong. */
+     the thing N reads, so the panel refuses to repeat a claim it can now tell is wrong. */
   var isUnit = b && (b.is_unit || looksLikeUnit({ address: x.address || x.address_area || '',
     property_type: (e.property_type || ''), hoa_monthly: e.hoa_monthly }));
   if (b && isUnit) {
@@ -16894,7 +16894,7 @@ function printBuildable(table, id) {
 
 /* ---------- Permit Ledger (2026-08-18): LADBS public permit history, pulled live + free via the
    permit_history edge fn (same public PERMIT_FC_PRO ArcGIS FeatureServer LADBS's own "Permit &
-   Inspection Report" reads from). Origin: Nick's third-party permit researcher spends ~1.5 of his
+   Inspection Report" reads from). Origin: N's third-party permit researcher spends ~1.5 of his
    ~2.5 billed hours per property pulling exactly this (public permit history + a ZIMAS-style parcel
    profile) at $525/property. This automates that half for free; the other half of his work (RFA/
    floor-area code math against an actual proposed addition, plot-plan ADU siting) needs the
@@ -16952,7 +16952,7 @@ async function permitLedgerAutoFill(table, id) {
        both panels on the same property only spends one Google Maps geocode, not two. Address text is
        always included too (even alongside cached lat/lng) so the edge fn's address-format fallback
        has something to search on if the spatial lookup comes back empty — added 2026-08-18 after
-       12506 Appleton Way's permit never surfaced spatially; see permit_history fn comments. */
+       a sample lot's permit never surfaced spatially; see permit_history fn comments. */
     var look = BLD_LOOKUP[id];
     var body = (look && isFinite(look.lat) && isFinite(look.lng)) ? { lat: look.lat, lng: look.lng, address: addr } : { address: addr };
     var r = await withTimeout(fetch(PERMIT_HISTORY_FN, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok }, body: JSON.stringify(body) }), 20000, { ok: false });
@@ -17021,13 +17021,13 @@ function printPermitLedger(table, id) {
 }
 
 /* ===== Floor Plan (2026-09-04): AI-seeded, hand-editable room layout per property. ===============
-   Origin: Nick wants (1) a floor-plan graphic to use as a listing photo, (2) something to plan
+   Origin: N wants (1) a floor-plan graphic to use as a listing photo, (2) something to plan
    renovations against, (3) a richer browsing aid for buyers. Researched build-vs-buy first: every
    tool that produces MEASURED floor plans (CubiCasa, Matterport, Polycam, iGUIDE) requires an
    on-site LiDAR scan or walkthrough video captured AT the property -- none of them generate real
-   dimensions from static photos taken after the fact. Confirmed with Nick: v1 works from photos
+   dimensions from static photos taken after the fact. Confirmed with N: v1 works from photos
    only and is explicitly labeled "approximate" everywhere it's shown; a measured-scan path (e.g.
-   CubiCasa) is a possible future addition, not built here. Editor style confirmed with Nick:
+   CubiCasa) is a possible future addition, not built here. Editor style confirmed with N:
    simple snap-to-grid rectangular rooms (drag to move, one corner handle to resize), not freeform
    wall-drawing -- fastest to learn, covers most homes.
    Data lives in the record's own extra.floor_plan (same convention as extra.buildable/extra.
@@ -17297,7 +17297,7 @@ async function fpSave() {
   render();
 }
 
-/* Listing-grade floor plan graphic (2026-09-09 night build). Nick's reason #1 for the feature was a
+/* Listing-grade floor plan graphic (2026-09-09 night build). N's reason #1 for the feature was a
    plan he can drop into the listing photos. This renders the room rectangles as a designed plate:
    cream ground, walls as thick dark strokes, room names in small caps, a title block with the address
    and the "approximate" disclosure, Spiro mark. Exports as a 2400x1600 JPG (3:2, MLS-friendly).
@@ -17377,8 +17377,8 @@ function printFloorPlan(table, id) {
   catch (e) { toast('Could not open floor plan'); }
 }
 
-/* ===== Underbuilt + stalled-permit callout (2026-08-18, per Nick — "should there be a chain
-   created between the underbuilt and permit ledger") ===== Answer settled with Nick: NOT a chain in
+/* ===== Underbuilt + stalled-permit callout (2026-08-18, per N — "should there be a chain
+   created between the underbuilt and permit ledger") ===== Answer settled with N: NOT a chain in
    the chainMatches() sense — that engine links DIFFERENT records by a shared identity tag
    (architect/style/building), and underbuilt + permit history are both facts about ONE record, so
    there's no second record to match against; treating "also underbuilt" as a chainable tag would
@@ -17611,7 +17611,7 @@ function exportPursuingLetters() {
 
 /* ===== Engage list (2026-07-23): people you're CURRENTLY warming up with — chatting, might list
    with you or buy through you — a different plane from Re-engage below (past clients who didn't
-   transact). Scoped via 8 direct questions to Nick: manual-tag only (no auto-detection yet), same
+   transact). Scoped via 8 direct questions to N: manual-tag only (no auto-detection yet), same
    view as Re-engage in two sections, any contact can be tagged, buyer/seller split like Re-engage,
    actions are draft note / promote to a real Buyer or Prospect record / set a follow-up reminder /
    snooze-dismiss, no auto-expiry for v1, tag button lives on every Contact card, and promoting
@@ -17713,7 +17713,7 @@ function engageHtml() {
 }
 /* ===== Re-engage queue: warm past clients who didn't transact (a different plane than prospecting).
    Buyers who wrote offers but never closed; sellers who listed but didn't sell. Detected from DocuSign,
-   tagged on contacts.extra.reengage, VERIFIED here by Nick (mark / not now). Draft note is button-only. ===== */
+   tagged on contacts.extra.reengage, VERIFIED here by N (mark / not now). Draft note is button-only. ===== */
 function reengageList() { return (DATA.contacts || []).filter(function (c) { return c.extra && c.extra.reengage && !c.extra.merged_into; }); }
 function reengageContact(id) { var r = null; reengageList().forEach(function (c) { if (String(c.id) === String(id)) r = c; }); return r; }
 function reengageHtml() {
@@ -17796,7 +17796,7 @@ function peopleList(q) {
     if (q && String(c.display_name || '').toLowerCase().indexOf(q) < 0 && String(c.email || '').toLowerCase().indexOf(q) < 0) continue;
     mapped.push({ c: c, w: personWeight(c) });
   }
-  /* 2026-07-23 (Nick): agents should also show up in Contacts, not just the Agents view behind
+  /* 2026-07-23 (N): agents should also show up in Contacts, not just the Agents view behind
      the "⋮" menu. Most agents were never given a linked contacts row (contact_id is optional on
      `agents`, see CONTACT_FIELD) — only add a synthetic entry for the ones with NO linked contact,
      so an agent who *does* have one doesn't show up twice (their real contact row already carries
@@ -17882,7 +17882,7 @@ function personExtras(id) {
     }).join('');
   }
   h += contactExternalHtml(id);
-  /* Engage tag entry point (2026-07-23) — every Contact card gets this, per Nick's scoping call.
+  /* Engage tag entry point (2026-07-23) — every Contact card gets this, per N's scoping call.
      Shows current status + actions if already tagged active; otherwise two small buttons to tag
      them, since (unlike Re-engage) there's no auto-detected "candidate" stage for Engage. */
   var eng = (c.extra && c.extra.engage) || null;
@@ -17907,7 +17907,7 @@ function personExtras(id) {
   h += '<div style="margin-top:12px;"><button class="qbtn" onclick="event.stopPropagation();personMergePicker(\'' + escJs(id) + '\')">Same as another person? Merge…</button></div><div id="merge-box-' + esc(id) + '" data-open="0"></div>';
   return h;
 }
-/* Known context (2026-07-22): personRoles() only knows about deals Nick actually has a record
+/* Known context (2026-07-22): personRoles() only knows about deals N actually has a record
    for (buyer/seller/escrow rows) — but he sometimes has context on a client's other property that
    he isn't repping (a business partner holds it instead) and wants that visible on the contact
    card anyway. There's no transactional data to link, so this is a plain free-text log on the
@@ -18087,9 +18087,9 @@ async function mergeGroupKeep(groupKey, keepId) {
   browseTab = 'people'; openRids[String(keepId)] = true; renderTabs(); renderBrowse();
   toast(okAll ? 'Merged ✓' : 'Merged with some issues — check the card');
 }
-/* ---- File DocuSign documents under a Property (Nick-verified): documents carry an address in
-   their name; group the unfiled ones by parsed address and let Nick anchor each to a parcel. The
-   address parse is fuzzy, so nothing auto-files — Nick confirms, matching the flywheel's rule. ---- */
+/* ---- File DocuSign documents under a Property (N-verified): documents carry an address in
+   their name; group the unfiled ones by parsed address and let N anchor each to a parcel. The
+   address parse is fuzzy, so nothing auto-files — N confirms, matching the flywheel's rule. ---- */
 function cleanDocAddr(a) {
   a = String(a || '').replace(/\b(lease|docs?|copy|compressed|fully|executed|signed|final|typeable|receipt|advisory|forms?|rpa|offer|counter|addendum|amendment|nda|disclosures?|package)\b.*$/i, '');
   return a.replace(/[^0-9a-zA-Z.'\- ]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -18103,7 +18103,7 @@ function docsToAnchor() {
     var addr = esignAddr(e.doc_name); if (!docStreetOk(addr)) return;
     var k = propKey(addr); if (!k) return;
     var g = null;
-    var un = addrUnit(addr);   /* row 109: two different stated units are two houses; text only groups docs for Nick to confirm */
+    var un = addrUnit(addr);   /* row 109: two different stated units are two houses; text only groups docs for N to confirm */
     for (var i = 0; i < groups.length; i++) { if ((groups[i].unit || '') === un && (groups[i].key === k || propVariant(groups[i].key, k))) { g = groups[i]; break; } }
     if (!g) { g = { key: k, address: addr, count: 0, ids: [], client: '', unit: un }; groups.push(g); }
     if (propTokens(k).length > propTokens(g.key).length) g.key = k;   /* keep the most complete spelling */
@@ -18142,7 +18142,7 @@ async function anchorDocProperty(idx) {
   toast('Filed ✓ — documents anchored to ' + g.address);
 }
 /* ===== Closed-deal -> farm-the-block flywheel: mine DocuSign for likely-closed deals, log them
-   (Nick-verified) as Closed escrows anchored to the Property, then farm the surrounding block. ===== */
+   (N-verified) as Closed escrows anchored to the Property, then farm the surrounding block. ===== */
 var CLOSE_RX = /(close of escrow|fully executed|final walkthrough|full contingency removal|acceptance of|\bcoe\b)/i;
 function scanAddress(docName) {
   var m = String(docName || '').match(/(\d{2,6}\s+[NSEWnsew]?\.?\s*[A-Za-z][A-Za-z0-9.'\- ]{2,}?)(?=\s*[|,\/]|$)/);
@@ -18198,7 +18198,7 @@ function closedDealsToLogHtml() {
   return '<div style="margin-bottom:10px;">' + h + '</div>';
 }
 function propKey(a) { return String(a || '').toLowerCase().split(',')[0].replace(/\s+#.*$/, '').replace(/\s+/g, ' ').trim(); }
-/* Records, not text (CLAUDE.md §2, row 109). propKey drops the unit, so "1 W Century Dr #17C" and "#17D" read the same;
+/* Records, not text (CLAUDE.md §2, row 109). propKey drops the unit, so "1 W Example Dr #17C" and "#17D" read the same;
    text is only ever a CANDIDATE finder. sameHouseIds() answers from property_id: true / false when both sides carry
    one, null when either is missing (unknown, never "same"). addrUnit() lets a text candidate be rejected when the two
    units are stated and differ; it never makes anything the same. */
@@ -18380,7 +18380,7 @@ async function reconcileSpines() {
 }
 function propTokens(k) { return String(k || '').split(/\s+/).filter(Boolean); }
 /* Two address keys are the same parcel when the house number matches AND the shorter's token
-   sequence is a prefix of the longer's — so "3276 mandeville" == "3276 mandeville canyon rd",
+   sequence is a prefix of the longer's — so "1234 example" == "1234 example canyon rd",
    but "100 oak st" != "100 oak ave". Properties are the source of truth; documents seek them. */
 function propVariant(ka, kb) {
   var ta = propTokens(ka), tb = propTokens(kb);
@@ -18466,7 +18466,7 @@ function browseFilterInput() {
   if (browseFilterTimer) clearTimeout(browseFilterTimer);
   browseFilterTimer = setTimeout(function () { browseFilterTimer = null; renderBrowse(); }, 130);
 }
-/* #5: buyer ordering in Nick's admin list — switchable by actively-looking, VIP, budget, or type.
+/* #5: buyer ordering in N's admin list — switchable by actively-looking, VIP, budget, or type.
    VIP is a manual flag stored on buyers.extra.vip (no schema). */
 var buyerSort = 'active';
 function setBuyerSort(s) { buyerSort = s; renderBrowse(); }
@@ -18616,7 +18616,7 @@ async function archiveRecord(table, id, label) {
 }
 
 /* ---------- Swipe-to-archive (2026-07-24, Prospects + Leads) ----------
-   "Delete" here always means archive, never a real delete (Nick's call) — a swipe just sets
+   "Delete" here always means archive, never a real delete (N's call) — a swipe just sets
    archived=true/archived_at=now, same as archiveDuplicate above, but with a one-motion undo-toast
    instead of a blocking confirm() (confirm() would kill the fluid swipe feel). Optimistic: the row
    disappears from DATA/the list immediately, then the server call fires; if it fails, the row is
@@ -18642,7 +18642,7 @@ function swipeArchive(table, id, label) {
 }
 /* Delegated touch listener on the stable #browse container -- same pattern as bindMarketSwipe()
    (market events). Only rows carrying .arch-swipe engage (rowHtml() adds that class only when
-   rowTable is 'prospects' or 'offmarket', per Nick's scoping decision — buyers/listings/agents/
+   rowTable is 'prospects' or 'offmarket', per N's scoping decision — buyers/listings/agents/
    transactions rows are untouched). Left-swipe-only commits (iOS convention for destructive
    actions); a right-swipe just snaps back with no effect. */
 bindSwipeGesture({
@@ -18663,7 +18663,7 @@ bindSwipeGesture({
 
 /* ---------- Archived view (2026-07-24) -- the safety net + the periodic-compression sweep ----------
    Restorable, browsable list of everything archived (by swipe or by the older archiveDuplicate
-   path) for prospects and offmarket leads. "Periodically swept to be compressed" (Nick's ask) is
+   path) for prospects and offmarket leads. "Periodically swept to be compressed" (N's ask) is
    done live/computed rather than as a separate scheduled job: anything archived over 90 days ago
    renders collapsed into one grouped-by-month line instead of its own full row. Nothing is ever
    deleted or trimmed server-side -- this is presentation-only compression, so it's fully reversible
@@ -18719,13 +18719,13 @@ function renderBrowse() {
     reopenSections();
     return;
   }
-  /* Leads, grouped by neighborhood (2026-07-24, per Nick) -- the flat list had no way to parse a
+  /* Leads, grouped by neighborhood (2026-07-24, per N) -- the flat list had no way to parse a
      big lead book at a glance, and clicking through one at a time to find "what's in Bird Streets"
      was the actual complaint. Groups collapse behind the same toggleSec()/openSections() mechanism
      used for per-record sub-sections elsewhere, so state survives re-renders the same way. Neighborhood
      is inferred from address_area via the existing centroidsIn() matcher (same one propPoint() and
-     buyer-area matching already use) -- Nick's own address_area convention already puts the
-     neighborhood right in the text ("9146 St. Ives Dr — Bird Streets"), so this needs no new data
+     buyer-area matching already use) -- N's own address_area convention already puts the
+     neighborhood right in the text ("123 Example St — Bird Streets"), so this needs no new data
      entry. Leads with no recognized neighborhood fall into an "Other" bucket rather than being lost. */
   if (browseTab === 'offmarket') {
     rowTable = 'offmarket';
@@ -18767,7 +18767,7 @@ function renderBrowse() {
          : (propSeg === 'docs') ? (DATA.transactions || []).filter(isDocAnchorTx)
                                     .sort(function (a, b) { return String(a.address || '').localeCompare(String(b.address || '')); })
          : (DATA.transactions || []).filter(isPastTx);
-    /* Listings status order (2026-07-27, requested by Nick from a screenshot showing an
+    /* Listings status order (2026-07-27, requested by N from a screenshot showing an
        unordered/insertion-order list): Pending, Active, Coming Soon, Off Market, then any other
        status (e.g. Sold showing up here would be unusual, but sorts last rather than randomly). */
     if (propSeg === 'active') {
@@ -18862,7 +18862,7 @@ function renderBrowse() {
          transaction_deadlines) used to be third in the subtitle behind status/client, and a second,
          sometimes-disagreeing raw x.contingency_date was separately printed below in det -- two
          "contingency" dates could appear on the same card. Deadline now leads the subtitle (the
-         single fact Nick needs fastest on a scan); the redundant contingency_date line is dropped
+         single fact N needs fastest on a scan); the redundant contingency_date line is dropped
          from det since nextDl already supersedes it. */
       sub = [nextDl ? nextDl.kind + ' ' + fmtDate(nextDl.due) : (x.closing_date ? 'closes ' + fmtDate(x.closing_date) : ''), x.status, x.client_name, tcGlance].filter(Boolean).join(' · ');
       det = x.notes || '';
@@ -18870,7 +18870,7 @@ function renderBrowse() {
          above resolves to an empty string and the row renders as a bare address with nothing to
          tell one from another (the same nameless-row problem the Market tab had). Substitute the
          only facts these rows actually carry: how many documents are filed here and when the last
-         one was signed — which is also exactly what Nick needs to recognise the deal. */
+         one was signed — which is also exactly what N needs to recognise the deal. */
       if (propSeg === 'lost') {
         var ld = lostTxDate(x);
         sub = [x.client_name, ld ? fmtDate(String(ld).slice(0, 10)) : ''].filter(Boolean).join(' · ');

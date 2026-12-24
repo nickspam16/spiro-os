@@ -60,7 +60,7 @@ await page.evaluate((R) => { window.__over.fn_listing_build_read = { data: R.bui
   const t = await text();
   assert.ok(t.includes('Built out: little or no room to add (zoning not confirmed)'), '2: server headline');
   assert.equal((t.match(/Built out: little or no room to add/g) || []).length, 1, '2: headline not repeated in the lines');
-  assert.ok(t.includes('Lot 15,782 sq ft, zone RE40-1-H-HCR') && t.includes('Estimate: verify with the City or an architect.'), '2: server lines');
+  assert.ok(t.includes('Lot 10,000 sq ft, zone RE40-1-H-HCR') && t.includes('Estimate: verify with the City or an architect.'), '2: server lines');
   assert.ok(!/Estimate buildable|Recalculate|Print report|58,512|Underbuilt/.test(t), '2: no old buttons, no numbers from the stored estimate');
   assert.ok(!/\bFAR\b|ratio|%/.test(t), '2: no jargon');
   const again = await mount('b1'); assert.ok(again.includes('Built out'), '2: a second render uses the cached answer');

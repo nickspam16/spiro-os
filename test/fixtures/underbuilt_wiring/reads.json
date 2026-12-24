@@ -3,7 +3,7 @@
     "lines":["About 1,900 sq ft more could be added","Lot 7,500 sq ft, zone R1-1 (City zoning map), about 3,375 sq ft allowed, 1,475 built","May say: room to expand, buyer to verify.","Estimate: verify with the City or an architect."],
     "parcels":[{"ain":"1111111111","county_address":"1 TEST ST, LOS ANGELES CA","buildable":{"state":"estimate"}}]},
   "builtout": {"state":"ok","underbuilt":false,"headline":"Built out: little or no room to add (zoning not confirmed)",
-    "lines":["Built out: little or no room to add (zoning not confirmed)","Lot 15,782 sq ft, zone RE40-1-H-HCR (nearby lots, not confirmed), about 3,867 sq ft allowed, 4,502 built","Leave room to build out of the marketing.","Estimate: verify with the City or an architect."],
+    "lines":["Built out: little or no room to add (zoning not confirmed)","Lot 10,000 sq ft, zone RE40-1-H-HCR (nearby lots, not confirmed), about 3,867 sq ft allowed, 3,000 built","Leave room to build out of the marketing.","Estimate: verify with the City or an architect."],
     "parcels":[{"ain":"2222222222","county_address":"2 TEST ST","buildable":{"state":"estimate"}}]},
   "unit": {"state":"ok","underbuilt":false,"headline":"Belongs to the building, not this unit",
     "lines":["Belongs to the building, not this unit","Leave room to build out of the marketing: a unit does not own the lot."],

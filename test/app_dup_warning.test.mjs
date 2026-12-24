@@ -30,19 +30,19 @@ const run = (fx) => page.evaluate((fx) => {
 }, fx);
 const empty = { offmarket: [], listings: [], prospects: [], transactions: [] };
 
-// 1. Tigertail: listing + prospect, same property_id, different roles -> grouped, no warning
+// 1. Sample: listing + prospect, same property_id, different roles -> grouped, no warning
 let r = await run({ ...empty,
-  listings: [{ id: 'b24e05e1', address: '940 N Tigertail Rd', property_id: 'a7fe6b11' }],
-  prospects: [{ id: '30fb8fec', address: '940 N Tigertail Rd, Los Angeles, CA 90049', property_id: 'a7fe6b11' }] });
-assert.equal(r.dups, 0, 'Tigertail must not be a duplicate');
-assert.equal(r.roles, 1, 'Tigertail must be one grouped house');
+  listings: [{ id: 'b24e05e1', address: '100 N Sample Rd', property_id: 'a7fe6b11' }],
+  prospects: [{ id: '30fb8fec', address: '100 N Sample Rd, Los Angeles, CA 90049', property_id: 'a7fe6b11' }] });
+assert.equal(r.dups, 0, 'Sample must not be a duplicate');
+assert.equal(r.roles, 1, 'Sample must be one grouped house');
 assert.ok(!r.html.includes('⚠') && !r.html.includes('9888') && !r.html.includes('more than one record'), 'no warning');
 assert.ok(r.html.includes('Listing') && r.html.includes('Prospect'), 'both roles shown');
 
 // 2. 17C / 17D: different property_ids -> nothing
 r = await run({ ...empty, prospects: [
-  { id: 'p1', address: '1 W Century Dr #17C', property_id: 'ad27b7f4' },
-  { id: 'p2', address: '1 W Century Dr #17D', property_id: '9693b173' }] });
+  { id: 'p1', address: '1 W Sample Dr #17C', property_id: 'ad27b7f4' },
+  { id: 'p2', address: '1 W Sample Dr #17D', property_id: '9693b173' }] });
 assert.equal(r.dups, 0); assert.equal(r.roles, 0); assert.equal(r.html, '', 'nothing rendered');
 
 // 3. True duplicate: same property_id, same role -> warning

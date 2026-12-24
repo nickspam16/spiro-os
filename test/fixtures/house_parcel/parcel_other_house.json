@@ -5,11 +5,11 @@
     ],
     "apn_note": {
         "kind": "other_house",
-        "text": "Parcel number on file (4370-010-020) belongs to a different house: 1605 Lindamere Pl.",
-        "address": "1605 Lindamere Pl",
+        "text": "Parcel number on file (0000-000-000) belongs to a different house: 100 Sample Pl.",
+        "address": "100 Sample Pl",
         "property_id": "64e91e25-e6d9-4c25-b421-9af18a5a81a6"
     },
-    "apn_on_file": "4370-010-020",
+    "apn_on_file": "0000-000-000",
     "empty_facts": [
         {
             "key": "parcel_number",

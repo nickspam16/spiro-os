@@ -55,17 +55,17 @@ const labels = (sel) => page.evaluate((sel) => [...document.querySelectorAll(sel
 
 // ---- HP-APP 1. Switch off: today's page, exactly two text rpcs, no Parcel ----
 await reset();
-await page.evaluate(() => { window.SWITCHES = {}; openHousePage('1605 Lindamere Pl'); });
+await page.evaluate(() => { window.SWITCHES = {}; openHousePage('100 Sample Pl'); });
 await settle();
 {
   const c = await page.evaluate(() => window.__rpc.filter(c => c.name !== 'fn_app_switches'));
   assert.deepEqual(c.map(x => x.name), ['fn_house_memory', 'fn_house_timeline'], '1: switch off calls only the two text functions');
-  assert.ok(c.every(x => x.args.p_address === '1605 Lindamere Pl'), '1: both carry p_address');
+  assert.ok(c.every(x => x.args.p_address === '100 Sample Pl'), '1: both carry p_address');
   assert.deepEqual(await labels('#house-body .flabel'), ['Memory', 'Timeline'], '1: no Parcel label with the switch off');
   assert.equal(await page.evaluate(() => document.getElementById('hp-parcel')), null, '1: no parcel element');
   // the caller on the listing page passes the id, but with the switch off it must still use the text path
   await reset();
-  await page.evaluate((id) => { openHouse(id, '1605 Lindamere Pl'); }, LIND); await settle();
+  await page.evaluate((id) => { openHouse(id, '100 Sample Pl'); }, LIND); await settle();
   assert.deepEqual(await calls(), ['fn_house_memory', 'fn_house_timeline'], '1: openHouse with the switch off is the old page');
 }
 
@@ -80,7 +80,7 @@ await settle();
   assert.ok(c.every(x => !('p_address' in x.args)), '2: no call carries p_address');
   assert.ok(!c.some(x => x.name === 'fn_house_candidates'), '2: candidates not asked when the id is known');
   const title = await page.evaluate(() => document.getElementById('house-title').textContent);
-  assert.equal(title, '1605 Lindamere Pl', '2: title is the record address'); assert.ok(!/ANY TEXT/.test(title));
+  assert.equal(title, '100 Sample Pl', '2: title is the record address'); assert.ok(!/ANY TEXT/.test(title));
 }
 
 // ---- HP-APP 7 (id path). One house.opened row carrying the house ----
@@ -99,14 +99,14 @@ await settle();
   const l = await labels('#hp-parcel .hp-l');
   assert.deepEqual(l, ['Parcel number', 'Lot size', 'Year built', 'Use', 'Beds / baths', 'Home size', 'Assessed value', 'Last changed hands', 'Zoning', 'Owner of record', 'Owned for'], '3: eleven labels in order');
   const t = await body();
-  for (const s of ['4370-010-020', '15,782 sq ft (0.36 acres)', '1965', 'Residential · Single', '5 bed / 5 bath', '4,502 sq ft', '$4,080,710 (2026 tax roll)',
+  for (const s of ['0000-000-000', '10,000 sq ft (0.23 acres)', '1965', 'Residential · Single', '5 bed / 5 bath', '3,000 sq ft', '$1,000,000 (2026 tax roll)',
     'Between Jul 2005 and Jun 2006', 'Not on file yet', 'TEST OWNER', 'About 21 years', 'County estimate from the tax roll. The county record carries no sale date or price.', 'County record · checked Sep 12, 2026'])
     assert.ok(t.includes(s), '3: shows "' + s + '"');
 }
 
 // ---- HP-APP 4. Empty state: never a blank ----
 await reset();
-await page.evaluate((e) => { window.__over.fn_house_parcel = { data: e, error: null }; window.SWITCHES = { house_parcel: true }; openHouse('395f4a3e-7f69-4410-b76f-2ff63087aa21', '2433 28th St #B'); }, FX.empty);
+await page.evaluate((e) => { window.__over.fn_house_parcel = { data: e, error: null }; window.SWITCHES = { house_parcel: true }; openHouse('395f4a3e-7f69-4410-b76f-2ff63087aa21', '200 Example St #B'); }, FX.empty);
 await settle();
 {
   assert.deepEqual((await labels('#house-body .flabel')), ['Memory', 'Parcel', 'Timeline'], '4: Parcel label present');
@@ -121,7 +121,7 @@ await settle();
 
 // ---- HP-APP 5. Twins: a pick list, never a merge ----
 await reset();
-await page.evaluate(() => { window.SWITCHES = { house_parcel: true }; openHouse(null, '1501 Beverly Dr'); });
+await page.evaluate(() => { window.SWITCHES = { house_parcel: true }; openHouse(null, '1501 Sample Dr'); });
 await settle();
 {
   assert.ok((await body()).includes('3 houses match this address'), '5: says 3 houses match');
@@ -141,7 +141,7 @@ await settle();
 }
 // one address that resolves to a single house: via = address
 await reset();
-await page.evaluate((id) => { window.__over.fn_house_candidates = { data: { state: 'one', property_id: id, candidates: [{ property_id: id }] }, error: null }; window.SWITCHES = { house_parcel: true }; openHouse(null, '1605 Lindamere Pl'); }, LIND);
+await page.evaluate((id) => { window.__over.fn_house_candidates = { data: { state: 'one', property_id: id, candidates: [{ property_id: id }] }, error: null }; window.SWITCHES = { house_parcel: true }; openHouse(null, '100 Sample Pl'); }, LIND);
 await settle();
 {
   const ev = await page.evaluate(() => window.__events.filter(e => e.event_type === 'house.opened'));
@@ -190,7 +190,7 @@ for (const [name, data] of [['ok', FX.ok], ['multi', FX.multi]]) {
   }
 }
 await reset();
-await page.evaluate(() => { window.SWITCHES = { house_parcel: true }; openHouse(null, '1501 Beverly Dr'); });
+await page.evaluate(() => { window.SWITCHES = { house_parcel: true }; openHouse(null, '1501 Sample Dr'); });
 await settle();
 {
   const hs = await page.evaluate(() => [...document.querySelectorAll('.hp-pick')].map(e => e.getBoundingClientRect().height));
@@ -223,7 +223,7 @@ await settle();
   await page.evaluate((ok) => { window.__over.fn_house_parcel = { data: ok, error: null }; [...document.querySelectorAll('#hp-parcel button')].find(b => /Retry/.test(b.textContent)).click(); }, FX.ok);
   await settle();
   assert.equal(await page.evaluate(() => window.__rpc.filter(c => c.name === 'fn_house_parcel').length), n0 + 1, '9b: Retry calls fn_house_parcel again');
-  assert.ok((await body()).includes('15,782 sq ft (0.36 acres)'), '9b: parcel shows after Retry');
+  assert.ok((await body()).includes('10,000 sq ft (0.23 acres)'), '9b: parcel shows after Retry');
 }
 // ---- HP-APP 9c. Parcel number of another house: a note and a link by id ----
 await reset();

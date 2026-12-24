@@ -1,14 +1,14 @@
 {
  "hero": null,
  "posts": 0,
- "address": "1605 Lindamere Pl",
+ "address": "100 Sample Pl",
  "signals": 0,
  "prospect": null,
  "nick_sold": [
   {
    "side": "Buyer",
    "status": "Closed",
-   "price": 4100000,
+   "price": 1000000,
    "closed": "2019-05-02",
    "client": "TEST CLIENT"
   }
