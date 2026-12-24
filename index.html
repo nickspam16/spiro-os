@@ -494,6 +494,8 @@ details.om-passed[open]>summary .om-chev{transform:rotate(90deg)}
   #tabbar .tb-n:empty { display: none; }
   /* Content must not hide behind a fixed bar — the classic way a tab bar eats the last card. */
   #screen-app { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+  /* Messages sit above the bar, not on it or behind the home indicator. */
+  #toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* ---- 2026-11-05 type and chrome pass ---------------------------------------------------------
@@ -2760,7 +2762,7 @@ function rcOfferOnLeave() {
   RC.offered = true;
   var old = document.getElementById('rc-banner'); if (old) old.remove();
   var b = document.createElement('div'); b.id = 'rc-banner'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'Buyer check-in');
-  b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:72px;z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px;box-shadow:0 4px 18px rgba(0,0,0,.18);';
+  b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom, 0px));z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px;box-shadow:0 4px 18px rgba(0,0,0,.18);';
   b.innerHTML = '<div style="font-family:var(--serif);font-size:17px;">Quick check on the buyers you just judged?</div>'
     + '<div style="display:flex;gap:8px;margin-top:10px;"><button class="qbtn done" style="min-height:44px;padding:0 18px;font-weight:600;" onclick="rcStart()">Start</button>'
     + '<button class="qbtn" style="min-height:44px;padding:0 18px;" onclick="rcDismiss()">Not now</button></div>';
@@ -19088,7 +19090,7 @@ function updShowBar(v) {
   var el = document.getElementById('ver'); if (el) el.textContent = 'Spiro OS ' + String(APP_VERSION).split(' - ')[0] + ' \u00b7 ' + UPD_NOTE;
   if (document.getElementById('upd-bar')) return;
   var b = document.createElement('div'); b.id = 'upd-bar';
-  b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#222;color:#fff;padding:12px 14px;border-radius:12px;font-size:15px;text-align:center;';
+  b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom, 0px));z-index:9999;background:#222;color:#fff;padding:12px 14px;border-radius:12px;font-size:15px;text-align:center;';
   b.innerHTML = 'New version ready \u2014 <span id="upd-go" style="text-decoration:underline;font-weight:600;cursor:pointer;">Refresh</span>';
   document.body.appendChild(b);
   document.getElementById('upd-go').addEventListener('click', function () { updReload(); });
