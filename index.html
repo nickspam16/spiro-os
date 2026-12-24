@@ -1892,8 +1892,14 @@ function mtInBudget(b, price) {
   if (lo == null && hi == null) return false;
   return (lo == null || price >= lo) && (hi == null || price <= hi);
 }
+/* The same box can sit in a hidden list (or a screen left behind) and on the screen in front. Take the one shown. */
+function shownById(id) {
+  var all = document.querySelectorAll('[id="' + id + '"]');
+  for (var i = 0; i < all.length; i++) if (all[i].getClientRects().length) return all[i];
+  return all[0] || null;
+}
 function mtMove(matchId) {
-  var host = document.getElementById('dismiss-' + matchId);
+  var host = shownById('dismiss-' + matchId);
   if (!host) return;
   if (host.innerHTML && host.getAttribute('data-mode') === 'move') { host.innerHTML = ''; host.removeAttribute('data-mode'); return; }
   host.setAttribute('data-mode', 'move');
@@ -14429,7 +14435,7 @@ var DISMISS_CHIPS = [
   ['not_now', 'Not looking now'], ['already_knows', 'Already knows it'], ['other', 'Something else']
 ];
 function dismissMatch(matchId) {
-  var host = document.getElementById('dismiss-' + matchId);
+  var host = shownById('dismiss-' + matchId);
   if (!host) { return sendDismiss(matchId, null); }   /* no room to ask — behave as before */
   if (host.innerHTML && host.getAttribute('data-mode') !== 'move') { host.innerHTML = ''; host.removeAttribute('data-mode'); return; }
   host.setAttribute('data-mode', 'dismiss');
