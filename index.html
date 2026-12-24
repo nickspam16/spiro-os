@@ -5660,14 +5660,16 @@ async function loadAll(manual) {
   if (myToken !== loadToken) return;
   var okCount = 0;
   for (var i = 0; i < res.length; i++) {
-    if (!res[i].error && res[i].data) { DATA[names[i]] = res[i].data; okCount++; }
+    if (!res[i].error && res[i].data) { DATA[names[i]] = res[i].data; if (names[i] !== 'properties') okCount++; } /* 'properties' is a placeholder that always succeeds, so it proves nothing */
   }
   if (okCount > 0) { try { await loadReferencedProperties(); } catch (e) { reportError('loadReferencedProperties', e, {toast:false}); } }
   if (okCount === 0) {
     /* Total failure: keep any previously-loaded data on screen (stale-but-usable) and flag it, rather than wiping the UI. */
     lastLoadPartial = true;
     renderSyncAge();
-    if (!lastLoad) {
+    var unreached = !navigator.onLine || res.some(function (x) { return x.error && /load failed|fetch|network|timeout/i.test(String(x.error.message || '')); });
+    if (!lastLoad && !bootedFromCache && unreached) document.getElementById('queue').innerHTML = '<div class="empty">Couldn&rsquo;t reach the server. Tap &#8635; to try again.</div>';
+    else if (!lastLoad && !bootedFromCache) {
       /* Force this open regardless of the collapsed-by-default state (2026-08-02) -- a lockout
          message must never be silently hidden behind a collapsed card. */
       var qEl = document.getElementById('queue'), qCaret = document.getElementById('focus-caret');
@@ -5680,7 +5682,7 @@ async function loadAll(manual) {
     return;
   }
   lastLoad = Date.now();
-  lastLoadPartial = okCount < res.length; /* some tables refreshed, some didn't */
+  lastLoadPartial = okCount < res.length - 1; /* some tables refreshed, some didn't */
   bootedFromCache = false;   /* live data on screen now; the staleness banner stands down */
   render();
   if (!MT_DEEP_DONE) { MT_DEEP_DONE = true; mtDeepLink(); alertsDeepLink(); }   /* #triage-deck: first complete load only */
@@ -5699,7 +5701,7 @@ async function loadAll(manual) {
   fetchFeedHealth(); fetchAddressCandidates(); fetchDuplicateContacts();       /* scheduled-job health; renders as an alert atop Today's Focus */
   flushOfflineCaptures();  /* file any notes captured while offline */
   if (manual) reconcileSpines(); /* self-heal: link any create-path misses to existing people/parcels */
-  if (manual) toast('Refreshed');
+  if (manual) toast(lastLoadPartial ? 'Some things didn’t refresh — tap ⟳ to retry' : 'Refreshed');
 }
 
 /* ---------- render ---------- */
