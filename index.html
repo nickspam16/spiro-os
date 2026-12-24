@@ -5054,7 +5054,7 @@ var sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 var pendingEmail = '';
-var DATA = { feedHealth: [], addrCandidates: [], dupContacts: [], followups: [], buyers: [], listings: [], offmarket: [], transactions: [], prospects: [], captures: [], events: [], memories: [], graveyard: [], links: [], matches: [], transaction_deadlines: [], esign_envelopes: [], showings: [], open_houses: [], area_centroids: [], app_config: [], agents: [], agent_deals: [], contacts: [], properties: [], agent_leads: [], property_photos: [], listing_agents: [], share_links: [], share_link_views: [], area_aliases: [], calendar_suggestions: [], prospects_archived: [], offmarket_archived: [], transaction_tasks: [], tc_task_templates: [], transaction_commission_items: [], tc_template_feedback: [], market_solds: [], transaction_documents: [], tc_document_templates: [], transaction_parties: [] };
+var DATA = { feedHealth: [], addrCandidates: [], dupContacts: [], followups: [], buyers: [], listings: [], offmarket: [], transactions: [], prospects: [], captures: [], events: [], memories: [], graveyard: [], links: [], matches: [], transaction_deadlines: [], esign_envelopes: [], showings: [], open_houses: [], area_centroids: [], app_config: [], agents: [], agent_deals: [], contacts: [], properties: [], agent_leads: [], property_photos: [], listing_agents: [], share_links: [], share_link_views: [], area_aliases: [], calendar_suggestions: [], prospects_archived: [], offmarket_archived: [], transaction_tasks: [], tc_task_templates: [], transaction_commission_items: [], tc_template_feedback: [], market_solds: [], transaction_documents: [], tc_document_templates: [], transaction_parties: [], owner_card: [] };
 var lastLoad = 0;
 var lastLoadPartial = false; /* S8: true when the last loadAll couldn't refresh every table (flaky net / partial failure) */
 /* 2026-07-23: was 'buyers' — a leftover from before the Records tab order changed. Reordering
@@ -5509,6 +5509,30 @@ async function hydrateFromCache() {
    then saves again.
    Every call takes a ticket; only the newest ticket is allowed to write into DATA. */
 var loadToken = 0;
+/* OWNER DETAILS. Name, brokerage, licence, phone and addresses are not written in this public file: they are read from one
+   owner-only record (app_config.owner_card). DATA.owner_card is a one-item list so the saved copy keeps it for offline use.
+   A failed read keeps what is already there; a missing record gives neutral wording. */
+async function loadOwnerCard() {
+  try {
+    var r = await withTimeout(sb.from('app_config').select('owner_card').eq('id', 1), 8000, { error: { message: 'timeout' } });
+    if (r.error || !r.data) return; /* silent-ok: keep the saved copy; loadAll reports a failed connection itself */
+    var c = r.data[0] && r.data[0].owner_card;
+    DATA.owner_card = c ? [c] : [];
+  } catch (e) { reportError('loadOwnerCard', e, {toast:false}); }
+}
+function ownerCard() {
+  var c = (DATA.owner_card && DATA.owner_card[0]) || {};
+  return { name: c.name || 'Your name', brokerage: c.brokerage || 'Your brokerage', licence: c.licence || '', phone: c.phone || '', email: c.email || '',
+    first: c.first_name || '', intake: c.intake_email || '', skipEmail: c.signer_skip_email || [], skipName: c.signer_skip_name || [], marks: c.forward_marks || [] };
+}
+function ownerFooter() {
+  var o = ownerCard();
+  return esc([o.name, o.brokerage, o.licence ? 'DRE# ' + o.licence : '', o.phone, o.email].filter(Boolean).join(' · '));
+}
+function ownerSig() {
+  var o = ownerCard(), last = [o.phone, o.email].filter(Boolean).join('  ·  ');
+  return ['Warmly,\n', o.name, o.brokerage, o.licence ? 'DRE# ' + o.licence : '', last].filter(Boolean).join('\n');
+}
 /* BUYER COMPLETENESS (Packet F, 2026-11-07). N's standing rule: new buyer input must audit for missing info so a buyer
    never silently fails to match. The server (fn_buyer_completeness_all) reads exactly what the matcher reads; this only
    shows the result under the buyer with a Fix button that opens the edit form. Detect and report: it never blocks a save. */
@@ -5570,6 +5594,7 @@ async function loadAll(manual) {
   t.textContent = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getDay()] + ', ' + MO[d.getMonth()] + ' ' + d.getDate();
   /* Wrap every query in a timeout so one hung request can't block the whole load;
      a timed-out query resolves as an error and is simply skipped by okCount below. */
+  var ownerRead = loadOwnerCard();
   var res = await Promise.all([
     sb.from('followups').select('*').in('status', ['open', 'snoozed']),
     sb.from('buyers').select('id,name,contact,status,budget_min,budget_max,budget_min_num,budget_max_num,areas,must_haves,timeline,notes,contact_id,extra,matching_paused_reason').not('archived', 'is', true).order('created_at', { ascending: false }),
@@ -5671,7 +5696,8 @@ async function loadAll(manual) {
   /* A newer load has been issued while this one was in flight. Its results are the fresher
      truth, so this response is dropped entirely rather than partially applied — writing even
      some of these arrays would leave DATA a mix of two different points in time. */
-  if (myToken !== loadToken) return;
+  await ownerRead;
+  if (myToken !== loadToken) return; /* silent-ok: a newer load has taken over */
   var okCount = 0;
   for (var i = 0; i < res.length; i++) {
     if (!res[i].error && res[i].data) { DATA[names[i]] = res[i].data; if (names[i] !== 'properties') okCount++; } /* 'properties' is a placeholder that always succeeds, so it proves nothing */
@@ -9483,7 +9509,7 @@ function draftTcReminder(sid, target) {
   var body = item
     ? '"' + item.label + '" is coming up' + (item.due_date ? ' (due ' + fmtDate(item.due_date) + ')' : '') + ' on ' + (tx.address || 'the transaction') + '. Let me know if there is anything you need from me to keep things moving.'
     : 'Just checking in on ' + (tx.address || 'the transaction') + ' — let me know if you need anything from my end.';
-  var draft = (firstName ? 'Hi ' + firstName + ',\n\n' : 'Hi,\n\n') + body + '\n\nBest,\nNick';
+  var draft = (firstName ? 'Hi ' + firstName + ',\n\n' : 'Hi,\n\n') + body + '\\n\\nBest,' + (ownerCard().first ? '\\n' + ownerCard().first : '');
   box.innerHTML = '<textarea class="letterbox" id="tcr-' + esc(sid) + '" onclick="event.stopPropagation();">' + esc(draft) + '</textarea>'
     + '<div style="margin-top:6px;"><button class="qbtn done" onclick="event.stopPropagation();copyTcReminder(' + "'" + sid + "')\">Copy</button>"
     + '<span class="hint" style="margin-left:8px;">Editable draft — copy and send yourself. Nothing is sent automatically.</span></div>';
@@ -9558,13 +9584,13 @@ function tcGateForm(id) {
   var box = document.getElementById('tcg-' + id); if (!box) return;
   box.innerHTML = '<div style="margin-top:6px;padding:8px;border:1px solid var(--line);background:var(--panel);border-radius:var(--radius);width:100%;" onclick="event.stopPropagation()">'
     + '<div class="hint" style="margin-bottom:6px;">This step protects real money or a real legal signature — confirm you actually verified it, not just checking a box.</div>'
-    + '<label class="hint">Verified by </label><input type="text" id="tcg-by-' + id + '" value="Nick" style="margin:0 8px 6px 0;width:100px;">'
+    + '<label class="hint">Verified by </label><input type="text" id="tcg-by-' + id + '" value="' + esc(ownerCard().first) + '" style="margin:0 8px 6px 0;width:100px;">'
     + '<label class="hint">How </label><input type="text" id="tcg-method-' + id + '" placeholder="e.g. called escrow officer at the number on file" style="margin:0 8px 6px 0;width:240px;"><br>'
     + '<button class="qbtn done" onclick="event.stopPropagation();tcGateSubmit(' + "'" + id + "')\">Confirm &amp; complete</button> "
     + '<button class="qbtn" onclick="event.stopPropagation();document.getElementById(' + "'tcg-" + id + "').innerHTML=''\">Cancel</button></div>";
 }
 async function tcGateSubmit(id) {
-  var by = (document.getElementById('tcg-by-' + id) || {}).value || 'Nick';
+  var by = (document.getElementById('tcg-by-' + id) || {}).value || ownerCard().first || 'Owner';
   var method = (document.getElementById('tcg-method-' + id) || {}).value || '';
   if (!method.trim()) { toast('Describe how it was verified — this record matters'); return; }
   var confirmation = { verified_by: by, method: method, verified_at: nowStamp() };
@@ -12065,7 +12091,7 @@ function renderPhotos() { try {
   h += '<div class="lphero" style="padding-top:0;"><div class="lphero-main"><button class="hbtn" style="margin-bottom:10px;" onclick="PHOTOS_SEL=null;PH_JOB=null;renderPhotos();photoSign()">&larr; Listings</button><h1 class="lpaddr">' + esc(phLabel(l)) + '</h1><div class="lpsub">' + esc([crmRow && crmRow.listing_type === 'Lease' ? 'Lease' : '', crmRow ? crmRow.crm_status : null, 'portal: ' + l.status, l.n + ' photo' + (l.n === 1 ? '' : 's') + (stagedN ? ', ' + stagedN + ' staged' : '')].filter(Boolean).join(' · ')) + '</div></div><div class="lpprice">' + esc(l.price || (crmRow && crmRow.price ? money(crmRow.price) + (crmRow.listing_type === 'Lease' ? '/mo' : '') : '')) + '</div></div>';
   h += '<div class="lpactions"><label class="qbtn" style="cursor:pointer;">Add photos<input type="file" accept="image/*" multiple style="display:none;" onchange="phUpload(\'' + l.id + '\', this.files)"></label>' + (origN > 1 ? '<button class="qbtn" onclick="phStageAllOpen()">Stage all ' + origN + '</button>' : '') + '<button class="qbtn" onclick="phNotesOpen(\'' + l.id + '\')">Notes for staging</button></div>';
   if (PH_JOB) h += phJobHtml(PH_JOB, l);
-  if (!l.photos.length) h += '<div class="empty" style="margin-top:10px;">No photos yet. Tap <b>Add photos</b>, forward the listing email to followupspiro@gmail.com, or drop photos in the Drive folder under “' + esc(phLabel(l)) + '”.</div>';
+  if (!l.photos.length) h += '<div class="empty" style="margin-top:10px;">No photos yet. Tap <b>Add photos</b>, ' + (ownerCard().intake ? 'forward the listing email to ' + esc(ownerCard().intake) + ', or ' : 'or ') + 'drop photos in the Drive folder under “' + esc(phLabel(l)) + '”.</div>';
   else { h += '<div class="hint" style="margin:10px 0 4px;">First photo is the hero. Tap a photo to view it. ★ hero · ↑↓ order · ✕ remove (file kept) · <b>Stage</b> furnishes it.</div><div class="phgrid">';
     l.photos.forEach(function (p, i) { h += '<div class="phcell">' + phImg(p.path, 'onclick="phBig(\'' + escJs(p.path) + '\')"') + (p.kind === 'staged' ? '<span class="phbadge">Staged</span>' : '') + (i === 0 ? '<span class="phbadge hero">Hero</span>' : '') + '<div class="phacts">' + (i > 0 ? '<button onclick="phHero(\'' + l.id + '\',\'' + escJs(p.path) + '\')" title="Make hero">★</button><button onclick="phMove(\'' + l.id + '\',' + i + ',-1)" title="Move up">↑</button>' : '') + (i < l.photos.length - 1 ? '<button onclick="phMove(\'' + l.id + '\',' + i + ',1)" title="Move down">↓</button>' : '') + '<button onclick="phRemove(\'' + l.id + '\',\'' + escJs(p.path) + '\')" title="Remove">✕</button>' + (p.kind !== 'staged' ? '<button class="stage" onclick="phStageOpen(\'' + escJs(p.path) + '\')">Stage</button>' : '') + '</div></div>'; });
     h += '</div>'; }
@@ -13429,14 +13455,14 @@ function looksLikeAgentName(s) {
   if (!/^[A-Za-z][A-Za-z.'\-]+(\s+[A-Za-z][A-Za-z.'\-]+){1,3}$/.test(s)) return false;
   return !/\b(tan|mls|dinner|party|email|text|zillow|redfin|instagram|open house|caravan)\b/i.test(s);
 }
-/* #13: a lead forwarded from your TAN inbox can get mis-labeled as "self-shared, courtesy Nicholas
-   Spiro" by the email ingester — but a forwarded pocket listing is someone ELSE's. Flag it so it
+/* #13: a lead forwarded from your TAN inbox can get mis-labeled as "self-shared, courtesy (owner)
+   " by the email ingester — but a forwarded pocket listing is someone ELSE's. Flag it so it
    never reads as yours and prompt to identify the real agent. (Durable fix is the ingester prompt.) */
 function isForwardedNotMine(o) {
   if (!o || o.list_agent_id) return false;
   if (o.extra && o.extra.suggested_list_agent) return false;
   var t = ((o.source || '') + ' ' + (o.notes || '')).toLowerCase();
-  return /self-shared|courtesy nick|nicholas spiro|forwarded/.test(t);
+  return /self-shared|forwarded/.test(t) || ownerCard().marks.some(function (m) { return t.indexOf(String(m).toLowerCase()) >= 0; });
 }
 /* Agents representing this lead — ONE unified list/picker (previously a "List agent" field with
    a visually separate "Co-listing agents" block below it, which felt like two different features
@@ -14094,7 +14120,7 @@ function previewDraft(listingId) {
     + (x.price ? 'Asking: ' + listingPrice(x) + '\n' : '')
     + [facts, x.sqft ? Number(x.sqft).toLocaleString() + ' sqft' : ''].filter(Boolean).join(' · ') + '\n\n'
     + (x.notes ? x.notes + '\n\n' : '')
-    + 'Sharing privately before it hits the market — if you have a buyer in this range, let me know and I’ll send details.\n\n' + SPIRO_SIG;
+    + 'Sharing privately before it hits the market — if you have a buyer in this range, let me know and I’ll send details.\n\n' + ownerSig();
   var box = document.getElementById('prev-draft-' + listingId); if (!box) return;
   box.innerHTML = '<div style="margin-top:8px;padding:10px;border:1px solid var(--line);background:var(--panel);border-radius:var(--radius);" onclick="event.stopPropagation()">'
     + (names.length ? '<div class="hint" style="margin-bottom:6px;">For: ' + esc(names.join(', ')) + '</div>' : '<div class="hint" style="margin-bottom:6px;">Pick agents above, or use this as a template.</div>')
@@ -14187,7 +14213,7 @@ async function saveLinkNow() {
   if (type === 'offmarket') {
     r = await sb.from('offmarket_potential_buyers').insert({ offmarket_id: tid, buyer_id: bid }).select('buyer_id');
   } else {
-    r = await sb.from('matches').insert({ buyer_id: bid, target_type: type, target_id: tid, score: null, rationale: 'Linked by Nick in the app', status: 'confirmed' }).select('id');
+    r = await sb.from('matches').insert({ buyer_id: bid, target_type: type, target_id: tid, score: null, rationale: 'Linked by ' + (ownerCard().first || 'the owner') + ' in the app', status: 'confirmed' }).select('id');
   }
   if (r.error) { err.textContent = humanSaveError(r.error.message); return; }
   logEvent('buyers', bid, 'buyer.linked', (recLabel('buyers', bid) || 'Buyer') + ' ↔ ' + (recLabel(type, tid) || tid));
@@ -15057,7 +15083,7 @@ async function omPickSave() {
     if (fresh.length) {
       var addr = r.address_withheld ? null : (r.address || null);
       var rows = fresh.map(function (b) {
-        var row = { buyer_id: b, target_type: OM_T, target_id: r.id, score: null, rationale: 'Assigned by Nick from the off-market browser', status: 'confirmed', match_source: OM_SRC, target_ref: omHere(r) || null, target_address: addr };
+        var row = { buyer_id: b, target_type: OM_T, target_id: r.id, score: null, rationale: 'Assigned by ' + (ownerCard().first || 'the owner') + ' from the off-market browser', status: 'confirmed', match_source: OM_SRC, target_ref: omHere(r) || null, target_address: addr };
         if (r.property_id) row.property_id = r.property_id;
         return row;
       });
@@ -16926,12 +16952,12 @@ function printBuildable(table, id) {
     + 'h2{font-size:15px;margin:18px 0 6px}table{width:100%;border-collapse:collapse}td{padding:6px 0;border-bottom:1px solid #D9D4C8}.big{font-size:18px;color:#2C3B2D;margin:10px 0}'
     + '.note{font-size:11px;color:#8A8273;margin-top:20px;line-height:1.5}.bar{position:sticky;top:0;background:#1E2C1E;color:#F3EDDE;padding:10px 14px;font-family:-apple-system,Helvetica,sans-serif;font-size:13px}.bar button{margin-left:12px}@media print{.bar{display:none}}</style></head><body>'
     + '<div class="bar">Buildable estimate for ' + addr + ' — press Print (or Cmd/Ctrl+P).<button onclick="window.print()">Print</button></div>'
-    + '<div style="padding:0 4px"><div class="mast"><div class="k">Spiro · Carolwood Estates</div><h1>Buildable Potential</h1></div>'
+    + '<div style="padding:0 4px"><div class="mast"><div class="k">Spiro · ' + esc(ownerCard().brokerage) + '</div><h1>Buildable Potential</h1></div>'
     + '<div class="k" style="letter-spacing:.14em;text-transform:uppercase;font-size:11px;color:#8A8273">Property</div><div style="font-size:16px;margin-bottom:6px">' + addr + '</div>'
     + '<div class="big">' + (b.underbuilt ? 'Underbuilt — ' : '') + esc(s.head) + '</div>'
     + '<table>' + body + '</table>'
     + '<p class="note">Estimate only, prepared as a courtesy. Figures are derived from generalized Los Angeles floor-area ratios and public parcel data, do not account for every overlay, variance, hillside, or specific-plan condition, and are not a guarantee of what may be built. Verify allowable development with the City of Los Angeles and a licensed architect before relying on these numbers.</p>'
-    + '<p class="note">Nick Spiro · Carolwood Estates · DRE# 02148302 · 310.866.2485 · NickSpiro@me.com</p></div></body></html>';
+    + '<p class="note">' + ownerFooter() + '</p></div></body></html>';
   try { var url = URL.createObjectURL(new Blob([html], { type: 'text/html' })); var w = window.open(url, '_blank'); if (!w) { var a = document.createElement('a'); a.href = url; a.download = 'buildable-report.html'; document.body.appendChild(a); a.click(); a.remove(); toast('Report downloaded'); } else toast('Opened report to print'); logEvent(table, id, 'buildable.report', 'Printed buildable report: ' + (x.address || '')); }
   catch (e) { toast('Could not open report'); }
 }
@@ -17051,7 +17077,7 @@ function printPermitLedger(table, id) {
     + 'h2{font-size:13px;margin:18px 0 6px;letter-spacing:.12em;text-transform:uppercase;color:#2C3B2D}table{width:100%;border-collapse:collapse;font-size:13px}td{padding:6px 4px;border-bottom:1px solid #D9D4C8;vertical-align:top}.note2{font-size:10px;color:#8A8273}'
     + '.note{font-size:11px;color:#8A8273;margin-top:20px;line-height:1.5}.bar{position:sticky;top:0;background:#1E2C1E;color:#F3EDDE;padding:10px 14px;font-family:-apple-system,Helvetica,sans-serif;font-size:13px}.bar button{margin-left:12px}@media print{.bar{display:none}}</style></head><body>'
     + '<div class="bar">Permit Ledger for ' + addr + ' — press Print (or Cmd/Ctrl+P).<button onclick="window.print()">Print</button></div>'
-    + '<div style="padding:0 4px"><div class="mast"><div class="k">Spiro · Carolwood Estates</div><h1>Permit Ledger</h1></div>'
+    + '<div style="padding:0 4px"><div class="mast"><div class="k">Spiro · ' + esc(ownerCard().brokerage) + '</div><h1>Permit Ledger</h1></div>'
     + '<div class="k" style="letter-spacing:.14em;text-transform:uppercase;font-size:11px;color:#8A8273">Property</div><div style="font-size:16px;margin-bottom:6px">' + addr + '</div>'
     + (profileRows ? '<h2>Parcel Profile</h2><table>' + profileRows + '</table>' : '')
     + '<h2>Permit History (' + (Number(pl.permit_count) || 0) + ')</h2>' + totalsLine
@@ -17059,7 +17085,7 @@ function printPermitLedger(table, id) {
     + (pl.match_method === 'address_fallback' ? '<div class="note2" style="margin-top:4px;">Matched by address text, not location — the parcel-location lookup returned nothing for this address and a text match against LADBS&rsquo;s own record was used instead.</div>' : '')
     + '<p class="note">Scope: City of Los Angeles (LADBS) building permits only. Beverly Hills, Santa Monica, Culver City, Malibu, and unincorporated LA County are separate permitting authorities not covered by this report &mdash; a blank permit history for a property outside LA City proper reflects jurisdiction, not necessarily a clean record.</p>'
     + '<p class="note">Permit history pulled live from LADBS&rsquo;s public permit records (PCIS via the City&rsquo;s PERMIT_FC_PRO service). Zoning/parcel figures, where shown, are estimates from public GIS data. Neither is a substitute for an official City of Los Angeles Department of Building &amp; Safety records request, a title report, or review by a licensed architect before a purchase, sale, or permit-submission decision.</p>'
-    + '<p class="note">Nick Spiro · Carolwood Estates · DRE# 02148302 · 310.866.2485 · NickSpiro@me.com</p></div></body></html>';
+    + '<p class="note">' + ownerFooter() + '</p></div></body></html>';
   try { var url = URL.createObjectURL(new Blob([html], { type: 'text/html' })); var w = window.open(url, '_blank'); if (!w) { var a = document.createElement('a'); a.href = url; a.download = 'permit-ledger.html'; document.body.appendChild(a); a.click(); a.remove(); toast('Report downloaded'); } else toast('Opened report to print'); logEvent(table, id, 'permit_ledger.report', 'Printed permit ledger: ' + (x.address || '')); }
   catch (e) { toast('Could not open report'); }
 }
@@ -17379,8 +17405,8 @@ function floorPlanPlateSvg(x) {
     + '<text x="' + pad + '" y="' + (ty + 42) + '" font-family="Cormorant Garamond, Baskerville, Georgia, serif" font-size="64" fill="#2A2B24">' + addr + '</text>'
     + (sub ? '<text x="' + pad + '" y="' + (ty + 96) + '" font-family="Cormorant Garamond, Baskerville, Georgia, serif" font-size="30" letter-spacing="2" fill="#6F6A5C">' + sub + '</text>' : '')
     + '<text x="' + pad + '" y="' + (ty + 146) + '" font-family="Cormorant Garamond, Baskerville, Georgia, serif" font-size="24" letter-spacing="4" fill="#8A8273">' + esc(note.toUpperCase()) + '</text>'
-    + '<text x="' + (W - pad) + '" y="' + (ty + 42) + '" text-anchor="end" font-family="Cormorant Garamond, Baskerville, Georgia, serif" font-size="30" letter-spacing="6" fill="#2A2B24">NICK SPIRO</text>'
-    + '<text x="' + (W - pad) + '" y="' + (ty + 84) + '" text-anchor="end" font-family="Cormorant Garamond, Baskerville, Georgia, serif" font-size="22" letter-spacing="5" fill="#8A8273">CAROLWOOD ESTATES  ·  DRE 02148302</text>'
+    + '<text x="' + (W - pad) + '" y="' + (ty + 42) + '" text-anchor="end" font-family="Cormorant Garamond, Baskerville, Georgia, serif" font-size="30" letter-spacing="6" fill="#2A2B24">' + esc(ownerCard().name.toUpperCase()) + '</text>'
+    + '<text x="' + (W - pad) + '" y="' + (ty + 84) + '" text-anchor="end" font-family="Cormorant Garamond, Baskerville, Georgia, serif" font-size="22" letter-spacing="5" fill="#8A8273">' + esc([ownerCard().brokerage.toUpperCase(), ownerCard().licence ? 'DRE ' + ownerCard().licence : ''].filter(Boolean).join('  ·  ')) + '</text>'
     + '</svg>';
 }
 async function exportFloorPlanImage(table, id) {
@@ -17412,11 +17438,11 @@ function printFloorPlan(table, id) {
     + '.mast{border-bottom:2px solid #2C3B2D;padding-bottom:8px;margin-bottom:18px}.mast .k{letter-spacing:.16em;text-transform:uppercase;font-size:11px;color:#8A8273}.mast h1{margin:2px 0 0;font-size:22px}'
     + '.note{font-size:11px;color:#8A8273;margin-top:16px;line-height:1.5}.bar{position:sticky;top:0;background:#1E2C1E;color:#F3EDDE;padding:10px 14px;font-family:-apple-system,Helvetica,sans-serif;font-size:13px}.bar button{margin-left:12px}@media print{.bar{display:none}}</style></head><body>'
     + '<div class="bar">Floor plan for ' + addr + ' — press Print (or Cmd/Ctrl+P).<button onclick="window.print()">Print</button></div>'
-    + '<div style="padding:0 4px"><div class="mast"><div class="k">Spiro · Carolwood Estates</div><h1>Floor Plan</h1></div>'
+    + '<div style="padding:0 4px"><div class="mast"><div class="k">Spiro · ' + esc(ownerCard().brokerage) + '</div><h1>Floor Plan</h1></div>'
     + '<div class="k" style="letter-spacing:.14em;text-transform:uppercase;font-size:11px;color:#8A8273">Property</div><div style="font-size:16px;margin-bottom:10px">' + addr + '</div>'
     + '<svg viewBox="0 0 1000 1000" style="width:100%;max-width:640px;display:block;">' + rects + '</svg>'
     + '<p class="note">Approximate layout' + (fp.accuracy === 'measured' ? '' : ', generated from photos and not a measured survey') + ' — for illustrative purposes only. Verify actual dimensions before relying on this for construction, permitting, or renovation decisions.</p>'
-    + '<p class="note">Nick Spiro · Carolwood Estates · DRE# 02148302 · 310.866.2485 · NickSpiro@me.com</p></div></body></html>';
+    + '<p class="note">' + ownerFooter() + '</p></div></body></html>';
   try { var url = URL.createObjectURL(new Blob([html], { type: 'text/html' })); var w = window.open(url, '_blank'); if (!w) { var a = document.createElement('a'); a.href = url; a.download = 'floor-plan.html'; document.body.appendChild(a); a.click(); a.remove(); toast('Report downloaded'); } else toast('Opened floor plan to print'); logEvent(table, id, 'floor_plan.printed', 'Printed floor plan: ' + (x.address || x.address_area || '')); }
   catch (e) { toast('Could not open floor plan'); }
 }
@@ -17473,7 +17499,6 @@ function underbuiltPermitCalloutHtml(table, id) {
 }
 
 /* ---------- Mail-first outreach letter drafts (seller leads). DRAFT ONLY — nothing sends. ---------- */
-var SPIRO_SIG = 'Warmly,\n\nNick Spiro\nCarolwood Estates\nDRE# 02148302\n310.866.2485  ·  NickSpiro@me.com';
 function letterStreet(x) { return String(x.address || '').split(',')[0].trim() || 'your home'; }
 function letterSalutation(x) {
   var n = (x.owner_name || '').trim();
@@ -17493,7 +17518,7 @@ function generateLetter(x) {
   } else {
     body = 'I noticed your home at ' + addr + ' recently came off the market. In my experience, a wonderful home sometimes does not sell the first time for reasons that have little to do with the home itself — pricing, timing, or the way it was presented. I specialize in this area, and I would welcome the chance to share, candidly, what I would do differently. If you remain open to a sale, I would be glad to offer a complimentary, no-obligation opinion of value.';
   }
-  return letterSalutation(x) + ',\n\nI am Nick Spiro, a real estate advisor with Carolwood Estates. ' + body + '\n\n' + SPIRO_SIG;
+  return letterSalutation(x) + ',\n\nI am ' + ownerCard().name + ', a real estate advisor with ' + ownerCard().brokerage + '. ' + body + '\n\n' + ownerSig();
 }
 function draftLetter(id) {
   var x = null; (DATA.prospects || []).forEach(function (p) { if (String(p.id) === id) x = p; });
@@ -17687,8 +17712,8 @@ function engageDraft(id) {
   var type = (c.extra && c.extra.engage && c.extra.engage.type) || 'buyer';
   var nm = String(c.display_name || '').split(',')[0].split(' ')[0] || 'there';
   var body = type === 'seller'
-    ? 'Hi ' + nm + ',\n\nGreat catching up recently — wanted to follow up while it\'s fresh. Whenever you\'re ready to talk about listing, I\'d love to walk you through what I\'m seeing in the market and how I\'d approach it. No pressure, just say the word.\n\nBest,\n' + SPIRO_SIG
-    : 'Hi ' + nm + ',\n\nGreat catching up recently — wanted to follow up while it\'s fresh. If you\'re still looking, I\'d love to put together some options that fit what we talked about. Let me know what\'s a good next step.\n\nBest,\n' + SPIRO_SIG;
+    ? 'Hi ' + nm + ',\n\nGreat catching up recently — wanted to follow up while it\'s fresh. Whenever you\'re ready to talk about listing, I\'d love to walk you through what I\'m seeing in the market and how I\'d approach it. No pressure, just say the word.\n\nBest,\n' + ownerSig()
+    : 'Hi ' + nm + ',\n\nGreat catching up recently — wanted to follow up while it\'s fresh. If you\'re still looking, I\'d love to put together some options that fit what we talked about. Let me know what\'s a good next step.\n\nBest,\n' + ownerSig();
   var box = document.getElementById('engage-draft-' + id); if (!box) return;
   box.innerHTML = '<div style="margin-top:6px;padding:10px;border:1px solid var(--line);background:var(--panel);border-radius:var(--radius);" onclick="event.stopPropagation()">'
     + '<div class="hint" style="margin-bottom:6px;">Personal check-in note — you send it. Nothing goes out from here.</div>'
@@ -17803,8 +17828,8 @@ function reengageDraft(id) {
   var c = reengageContact(id); if (!c) return;
   var r = (c.extra && c.extra.reengage) || {}, nm = String(c.display_name || '').split(',')[0].split(' ')[0] || 'there';
   var body = r.type === 'seller'
-    ? 'Hi ' + nm + ',\n\nI’ve been thinking about your place. The market has moved since we last had it out there, and I’m seeing renewed demand in your area. If you’re open to it, I’d love to reconnect and share what’s changed — no pressure, just a fresh read on where things stand.\n\nBest,\n' + SPIRO_SIG
-    : 'Hi ' + nm + ',\n\nI’ve been thinking about your search. A lot has shifted since we were writing offers together, and a few things came up that made me think of you. If you’re still open to the right opportunity, I’d love to reconnect — even just to recalibrate on what you’re looking for.\n\nBest,\n' + SPIRO_SIG;
+    ? 'Hi ' + nm + ',\n\nI’ve been thinking about your place. The market has moved since we last had it out there, and I’m seeing renewed demand in your area. If you’re open to it, I’d love to reconnect and share what’s changed — no pressure, just a fresh read on where things stand.\n\nBest,\n' + ownerSig()
+    : 'Hi ' + nm + ',\n\nI’ve been thinking about your search. A lot has shifted since we were writing offers together, and a few things came up that made me think of you. If you’re still open to the right opportunity, I’d love to reconnect — even just to recalibrate on what you’re looking for.\n\nBest,\n' + ownerSig();
   var box = document.getElementById('reengage-draft-' + id); if (!box) return;
   box.innerHTML = '<div style="margin-top:6px;padding:10px;border:1px solid var(--line);background:var(--panel);border-radius:var(--radius);" onclick="event.stopPropagation()">'
     + '<div class="hint" style="margin-bottom:6px;">Personal re-engagement note — you send it. Nothing goes out from here.</div>'
@@ -18193,13 +18218,12 @@ function scanAddress(docName) {
   return m ? m[1].replace(/\s+/g, ' ').trim() : '';
 }
 function envClient(e) {
-  var sg = (e.recipients && e.recipients.signers) || [];
+  var sg = (e.recipients && e.recipients.signers) || [], o = ownerCard();
+  if (!o.skipEmail.length && !o.skipName.length) return ''; /* no owner record: the owner cannot be told from the client, so name nobody */
+  var has = function (list, v) { return list.some(function (m) { return v.indexOf(String(m).toLowerCase()) >= 0; }); };
   for (var i = 0; i < sg.length; i++) {
     var em = String(sg[i].email || '').toLowerCase(), nm = sg[i].name || '';
-    if (!nm) continue;
-    if (em.indexOf('nickspiro') >= 0 || em.indexOf('nick.spiro') >= 0 || em.indexOf('@carolwoodre') >= 0 || em.indexOf('@compass') >= 0 || em.indexOf('stephensigoloff') >= 0) continue;
-    var low = nm.toLowerCase();
-    if (low.indexOf('nicholas spiro') >= 0 || low.indexOf('sigoloff') >= 0 || low.indexOf('nick segal') >= 0) continue;
+    if (!nm || has(o.skipEmail, em) || has(o.skipName, nm.toLowerCase())) continue;
     return nm;
   }
   return '';

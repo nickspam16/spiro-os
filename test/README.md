@@ -56,3 +56,6 @@ breakages (truncation, a planted service-role JWT, a deleted `escJs`, an un-esca
 syntax error, an unpinned CDN URL, and others) were each confirmed to turn it red, and to be caught by
 the specific assertion meant to catch them. If you add a check, break it once on purpose before you
 trust it.
+
+## Owner details
+The owner's name, brokerage, licence, phone and addresses are read from `app_config.owner_card`, not written in the app. Apply that column and fill it **before** publishing a build that reads it, or reports print neutral wording.

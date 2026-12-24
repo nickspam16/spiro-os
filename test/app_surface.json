@@ -5,6 +5,7 @@
 {"object":"agents","kind":"table_read","cols":"id,name,brokerage,email,phone,areas,price_min,price_max,price_min_num,price_max_num,buyer_notes,relationship,notes,extra,contact_id","ops":null,"args":null},
 {"object":"agents","kind":"table_write","cols":null,"ops":["insert","update"],"args":null},
 {"object":"app_config","kind":"table_read","cols":"id","ops":null,"args":null},
+{"object":"app_config","kind":"table_read","cols":"owner_card","ops":null,"args":null},
 {"object":"app_config","kind":"table_read","cols":"zipform_webhook_url,ics_feed_token","ops":null,"args":null},
 {"object":"app_config","kind":"table_write","cols":null,"ops":["update"],"args":null},
 {"object":"architect_ig_content","kind":"table_read","cols":"id,architect,years,photo_subject,image_url,credit_note,source_url,needs_license_check,one_liner,ig_hook,content_status","ops":null,"args":null},
