@@ -21,8 +21,8 @@ test('trying again after a lost reply adds one record; an undo that does not sav
       await twice(() => { put('roster-role-t1', 'other'); put('roster-q-t1', 'Hotel Sample'); return addTransactionParty('t1', ''); });
       out.party = rows('transaction_parties', (x) => x.label === 'Hotel Sample');
       await twice(() => resolveOrCreateVendor('India Sample'));
-      await twice(() => resolveOrCreateClient('Juliet Sample'));
-      out.people = [rows('contacts', (x) => x.display_name === 'India Sample'), rows('contacts', (x) => x.display_name === 'Juliet Sample')];
+      await twice(() => resolveOrCreateClient('Kilo Sample'));
+      out.people = [rows('contacts', (x) => x.display_name === 'India Sample'), rows('contacts', (x) => x.display_name === 'Kilo Sample')];
       await twice(() => { put('ta-note', 'made-up note'); return saveTcTemplateNote('deposit', 'ta-note'); });
       out.note = rows('tc_template_feedback', (x) => x.note === 'made-up note');
       await twice(() => { DATA.calendar_suggestions[0] = Object.assign(DATA.calendar_suggestions[0] || { id: 'cs1' }, { status: 'pending', event_type: 'open_house', matched_listing_id: 'l1', start_ts: '2031-03-01T18:00:00+00:00', title: 'Made-up open house' }); return confirmCalendarSuggestion('cs1'); });
